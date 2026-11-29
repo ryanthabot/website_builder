@@ -1,0 +1,279 @@
+/* The owner's pages (plan.md O.5). Tokens only, as every stylesheet of the library is: the layout lint reads this file
+   (tests/unit/lint.test.ts). Every colour is a pair the library holds: --ink, --body, --muted and --action-text on the
+   three light bands, --on-action on --action, and the roles of the dark bands on the footer. */
+
+/* On the app's own pages (a private link, an admin page) the home page's content is hidden. With no script at all, it is not. */
+html[data-route="app"] [data-route="home"] { display: none; }
+
+/* ---------- The header ---------- */
+.pg-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding-block: 0.85rem;
+  border-block-end: var(--border-w) var(--border-style) var(--line);
+  background: var(--header-bg);
+  backdrop-filter: blur(12px);
+}
+.pg-header-inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); }
+.pg-wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-lg);
+  color: var(--ink);
+}
+.pg-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); margin-inline-start: auto; }
+.pg-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding-inline: 0.25rem;
+  margin-inline-start: -0.25rem;
+  border-radius: var(--radius-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink);
+}
+.pg-nav a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.pg-start { margin-inline-start: var(--space-gap); }
+@media (max-width: 48rem) {
+  /* A phone: the name and the button on the first line, the links on the second. Nothing waits for a script to appear. */
+  .pg-header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .pg-nav { grid-column: 1 / -1; grid-row: 2; margin-inline-start: -0.25rem; }
+  .pg-start { grid-column: 2; grid-row: 1; margin-inline-start: 0; padding-inline: var(--pad-item); }
+}
+
+/* ---------- An opening: the home page's, a page's title, the not-found page ---------- */
+/* The page fills the window, so that the footer of a short page (the not-found page) sits at its foot and not above blank room. */
+body.pg { min-height: 100vh; display: flex; flex-direction: column; }
+body.pg > main { flex: 1 1 auto; }
+/* A page that is nothing but its title (the not-found page): the tinted band itself takes the room down to the footer, with its title in the middle of it, so no blank page shows under the band. */
+body.pg > main:has(> .pg-opening-page:only-child) { display: flex; flex-direction: column; }
+body.pg > main:has(> .pg-opening-page:only-child) > .pg-opening-page { display: grid; flex: 1 1 auto; align-content: center; }
+.pg-opening { padding-block: var(--space-content); }
+/* The measures are the kit's (starter styles.css, lines 175, 181 and 492): a hero's copy in 40rem, a section's title in 42rem. */
+.pg-opening-inner { display: grid; gap: var(--space-gap); max-inline-size: 40rem; }
+/* The title of a page of words stands in a box of the same width as the column of its text, 42rem, and in the same place: the two are centred in the page alike, so the title stands exactly over its text. */
+.pg-opening-page .pg-opening-inner { max-inline-size: 42rem; margin-inline: auto; }
+.pg-opening-page { background: var(--tint); border-block-end: var(--border-w) var(--border-style) var(--line); }
+.pg-opening h1 { font-size: var(--text-2xl); }
+.pg-lede { max-inline-size: 36em; font-size: var(--text-lg); line-height: var(--leading-normal); color: var(--body); }
+.pg-opening-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); padding-block-start: var(--space-gap); }
+
+/* ---------- A text a person reads ---------- */
+/* One column, in the middle. Its measure is 42rem: what the plan gives a page of mostly words (D.3, `.ui-prose`, 68ch,
+   which is 42rem in this body size) and what the kit gives a section's head.
+   The box is wider than its text by the library's gutter on each side, because `.ui-container` pads it by the gutter. So
+   the text begins under the title, whose box is 42rem with no padding. With the box at 42rem the text stood one gutter
+   (40px at 1280) to the right of the title.
+   The rule is written under body.pg on purpose. On the home page the designer's own code loads the library's base again,
+   after this stylesheet, and `.ui-container` there sets the same property (max-width) on the same element: a rule of one
+   class would lose to it by order alone. Under body.pg the page's rule wins whatever the order. */
+body.pg .pg-prose { display: grid; gap: var(--space-gap); max-inline-size: calc(42rem + 2 * var(--gutter)); padding-block: var(--space-content) var(--space-section); }
+/* A list of pages (the blog's) has the room of a page of words, in the same width. */
+body.pg .pg-page { padding-block: var(--space-content) var(--space-section); }
+.pg-prose > :first-child { margin-block-start: 0; }
+.pg-prose h2 { margin-block-start: var(--space-content); font-size: var(--text-xl); }
+.pg-prose h3 { margin-block-start: var(--space-gap); font-size: var(--text-lg); }
+.pg-prose ul, .pg-prose ol { display: grid; gap: 0.5rem; padding-inline-start: 1.5rem; }
+.pg-prose ul { list-style: disc; }
+.pg-prose ol { list-style: decimal; }
+.pg-prose li::marker { color: var(--action-text); }
+/* Links are the colour of their text everywhere (D.1), so a link inside a text is told apart by its underline. */
+.pg-prose a {
+  color: var(--action-text);
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+}
+.pg-prose a:hover { text-decoration-thickness: 0.14em; }
+.pg-prose strong { font-weight: var(--weight-bold); color: var(--ink); }
+.pg-prose blockquote { padding-inline-start: var(--pad-item); border-inline-start: 0.2em solid var(--line-strong); color: var(--body); }
+.pg-prose code { padding: 0.1em 0.35em; border-radius: var(--radius-sm); background: var(--tint); font-family: var(--font-body); font-size: var(--text-sm); }
+.pg-prose pre { overflow-x: auto; padding: var(--pad-item); border-radius: var(--radius-md); background: var(--tint); }
+.pg-prose img { border-radius: var(--radius-md); }
+/* The first line of a legal page: the day it was last changed (src/pages/legal.ts). */
+.pg-updated { font-size: var(--text-sm); color: var(--muted); }
+/* A blank, [SAMPLE: …], is shown as a highlighted mark, so nobody mistakes it for finished text. */
+.pg-blank {
+  padding: 0.05em 0.25em;
+  border-radius: var(--radius-sm);
+  background: var(--highlight);
+  color: var(--on-highlight);
+  font-weight: var(--weight-medium);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* A table sits in a box that scrolls inside the column, so a wide table never widens the page. The box takes the keyboard's focus. */
+.pg-table { overflow-x: auto; border: var(--border-w) var(--border-style) var(--line); border-radius: var(--card-radius); }
+.pg-table table { width: 100%; border-collapse: collapse; font-size: inherit; }
+.pg-table th, .pg-table td { padding: var(--space-gap) var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); text-align: start; vertical-align: top; }
+.pg-table th { font-weight: var(--weight-bold); color: var(--ink); }
+.pg-table tbody tr:last-child td { border-block-end: 0; }
+.pg-table:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
+/* Below 560px a table that carries the name of each cell (the Cookie policy's, src/pages/cookies.ts) is stacked: each row is
+   a block and each cell stands under its own name, so nothing is hidden beyond the right edge of the screen. A table
+   written in Markdown has no names on its cells, and keeps its row of names and its box that scrolls inside. */
+.pg-cell-name { display: none; }
+@media (max-width: 35rem) {
+  .pg-table-stacked, .pg-table-stacked tbody, .pg-table-stacked tr, .pg-table-stacked td { display: block; }
+  .pg-table-stacked thead { display: none; }
+  /* The caption is a line of its own above the rows, whole: left as the table's caption inside a table made a block, it
+     took a narrow box of its own, one word a line, and its first word was cut by the card. */
+  .pg-table-stacked caption { display: block; padding: var(--pad-item) var(--pad-item) 0; text-align: start; }
+  .pg-table-stacked tbody tr { padding: var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
+  .pg-table-stacked tbody tr:last-child { border-block-end: 0; }
+  .pg-table-stacked td { padding: 0; border: 0; }
+  .pg-table-stacked td + td { margin-block-start: var(--space-gap); }
+  .pg-cell-name { display: block; margin-block-end: 0.15rem; font-size: var(--text-sm); color: var(--muted); font-weight: var(--weight-bold); }
+}
+
+/* ---------- The cookie banner, when a tool is switched on ---------- */
+/* The two choices are one control, drawn twice (Appendix M.4: the same size, and only the fill differs). Two rules of the
+   library stand in the way on these pages. A choice's edge is as wide as a button's, and under Sunlit a button has no
+   edge. And the edge of "Reject" takes the colour of a field from `.ui-consent-reject`, which loses by its place in the
+   cascade to `.ui-consent button`, where the edge is transparent. So "Reject", which has no fill, was plain text beside
+   a filled "Accept". Here each choice has the line's own width of edge, and "Reject" the edge of a field, which is held
+   to 3:1 on the banner's fill. */
+.ui-consent button { border-width: var(--border-w); }
+.ui-consent .ui-consent-reject { border-color: var(--input-border); }
+
+/* ---------- The home page, after the designer ---------- */
+.pg-after { display: grid; gap: var(--space-content); padding-block: var(--space-content) var(--space-section); }
+body.pg .pg-after-text { padding-block: 0; }
+/* Every section of the home page has one size of title, the size of a title in the text. */
+.pg-faq-section, .pg-posts-section { padding-block: var(--space-content) 0; }
+.pg-faq-section h2, .pg-posts-section h2 { font-size: var(--text-xl); }
+.pg-faq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-gap); }
+.pg-faq-item {
+  display: grid;
+  align-content: start;
+  gap: var(--space-gap);
+  padding: var(--pad-card);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+}
+.pg-faq-item h3 { font-size: var(--text-lg); line-height: var(--leading-snug); }
+.pg-faq-item p { color: var(--body); }
+
+/* ---------- The designer's place ---------- */
+/* Until its code arrives, the visitor sees a picture of the designer, with a note for a browser that runs no script. */
+.pg-designer-fallback {
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.pg-noscript { padding: var(--pad-card); text-align: center; font-weight: var(--weight-medium); color: var(--ink); }
+/* On a phone the picture is the phone's own (home-plugin.ts: a <picture> whose source is chosen under 48rem), 780 by 1040.
+   Its box is given that shape before the picture arrives, so nothing moves when it does. */
+@media (max-width: 48rem) {
+  .pg-designer-fallback img { aspect-ratio: 780 / 1040; }
+}
+/* On the home page the designer stands between the opening and the rest. While the start screen shows, and until the
+   designer arrives, its place is the page's column: the room a `.ui-container` leaves its content, the container centred
+   in the window and the gutter inside it. So the card, and the picture that stands in its place, have their edge where
+   the hero's title and the wordmark begin. (With the gutter alone round the place, the card was as wide as its content
+   and stood 13px inside the column.) From the first step on the tool has the whole width, as it had before: that is also
+   the width tests/e2e/preview.spec.ts reads a scroll position at, to the pixel (with the gutter round the steps too, the
+   preview was 80px narrower at 1280 and the test read the view one pixel off). Its tool (issue #234) asks for the whole
+   window; inside the home page its start screen takes only the room it needs, as a card. The card is the start screen's
+   alone (the main that holds the start block): every other step draws a main of its own, in the tool's own layout. */
+.pg-designer { padding-block: 0; }
+html[data-route="home"] .pg-designer:is(:has(.b-start-wrap), :not(:has(.b-tool))) {
+  padding-inline: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+}
+html[data-route="home"] .b-tool.b-page { min-height: 0; }
+html[data-route="home"] .b-main:has(> .b-start-wrap) {
+  inline-size: 100%;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  min-height: 0;
+  padding: var(--pad-card);
+  border: var(--border-w) var(--border-style) var(--line);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+/* The tool's bar carries the steps and each step's action, so it stays on the home page, and shows no name a second time:
+   the page's own header carries the name. The designer's headings sit one level under the page's own h1 (StepShell and
+   StartPage place them by the route). */
+html[data-route="home"] .b-bar .b-brand { display: none; }
+/* While a design is open on the home page (the tool says so on <html>, `data-design="open"`: src/builder/app.tsx), the
+   tool's bar is the one bar that sticks at the top of the window, with the step's action always at hand (issue #234,
+   target 1): the wording step is more than 5000px tall, and its one "Next" stood at the top only, out of reach at the
+   foot. For the same time the page's own header is neither sticky nor carries "Start designing" (the page showed it
+   twice, there and in the hero): the tool's bar carries the action. On the start screen, with no design open, the header
+   is as it is, and the bar is not drawn. The design step keeps the window's height, its bar inside it, as the tool made
+   it: nothing stands over it now, and the tool brings itself to the top of the window on each step. */
+html[data-route="home"][data-design="open"] .b-bar { position: sticky; top: 0; }
+html[data-route="home"][data-design="open"] .pg-header { position: static; }
+html[data-route="home"][data-design="open"] .pg-header .pg-start { display: none; }
+/* And the page keeps no room under its own header for what is scrolled into view (the library's base leaves 5.5rem):
+   the tool's bar is the first thing in the tool, and it comes to the top of the window itself. */
+html[data-route="home"][data-design="open"] { scroll-padding-top: 0; }
+/* On the start screen the bar has nothing to carry: no step, no action, and no name (hidden just above). There it is not
+   drawn, so no empty band stands over the card; from the first step on, it carries the steps and is back. */
+html[data-route="home"] .b-tool.b-page:has(.b-start-wrap) > .b-bar { display: none; }
+/* The start screen's sentence and its button stand centred in the card, the button under the sentence. */
+html[data-route="home"] .b-start { justify-items: center; text-align: center; }
+/* The start screen's own title is not shown on the home page: the hero's h1 stands right above the card, and the plan's rule for this page is that the designer's headings sit one level under it. The title is the first heading of its kind in the block, whatever its level (an h2 here, by the rule above). */
+html[data-route="home"] .b-start > :is(h1, h2):first-of-type { display: none; }
+html[data-route="home"] .b-industry h3 { font-size: var(--text-lg); }
+
+/* ---------- Posts: the blog's list, a post, the home page's three newest ---------- */
+.pg-posts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-gap); }
+.pg-post-item {
+  display: grid;
+  align-content: start;
+  gap: var(--space-gap);
+  padding: var(--pad-card);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+}
+.pg-post-title { font-size: var(--text-lg); line-height: var(--leading-snug); }
+/* A post's title is its link, and it is told apart by its underline, as every link inside a text. */
+.pg-post-title a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 0.2em; }
+.pg-post-title a:hover { text-decoration-thickness: 0.14em; }
+.pg-post-meta { font-size: var(--text-sm); color: var(--muted); }
+/* The posts' lists and the lists inside a post carry no marker. */
+.pg-posts, .pg-post-more ul { padding-inline-start: 0; list-style: none; }
+.pg-post-cover { max-inline-size: 46rem; overflow: hidden; border-radius: var(--card-radius); }
+.pg-post-cover img { width: 100%; height: auto; }
+.pg-post-tags { font-size: var(--text-sm); color: var(--muted); }
+/* "Read next" and the way to the designer stand inside the article's column, under its text, in the same width: the box
+   wider than its text by the gutter on each side, as the text's is. */
+body.pg .pg-post-more { max-inline-size: calc(42rem + 2 * var(--gutter)); padding-block: 0 var(--space-section); }
+.pg-post-more-heading { font-size: var(--text-xl); }
+.pg-post-start { padding-block-start: var(--space-content); }
+
+/* ---------- The footer ---------- */
+.pg-footer { padding-block: var(--space-content); background: var(--deeper); color: var(--on-dark-soft); }
+.pg-footer-inner { display: grid; gap: var(--space-gap); }
+.pg-footer-name { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-lg); color: var(--on-dark); }
+.pg-footer-contact { font-size: var(--text-sm); }
+/* The dot between the address and the address to write to is bound to what follows it (render.ts), so a line never ends
+   with it. On a phone the two stand on their own lines as a rule, and there the dot is not shown at all. */
+@media (max-width: 48rem) {
+  .pg-footer-contact .pg-sep { display: none; }
+}
+.pg-footer-contact a { text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 0.2em; }
+.pg-footer-nav, .pg-footer-legal { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+.pg-footer a { display: inline-flex; align-items: center; min-height: var(--tap-min); margin-inline-start: -0.5rem; padding-inline: 0.5rem; border-radius: var(--radius-sm); font-weight: var(--weight-medium); color: var(--on-dark); }
+.pg-footer a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+/* The ring of the keyboard's focus is --ink, which cannot be seen on the dark footer: there it takes the ring of a dark band. */
+.pg-footer :focus-visible { outline-color: var(--action-light); }
+@media (min-width: 48.01rem) {
+  .pg-footer-inner { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .pg-footer-contact { grid-column: 1; }
+  .pg-footer-nav { grid-column: 2; grid-row: 1; justify-content: end; }
+  .pg-footer-legal { grid-column: 1 / -1; }
+}

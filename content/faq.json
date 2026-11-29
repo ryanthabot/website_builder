@@ -1,0 +1,34 @@
+[
+  {
+    "question": "Do I need an account to use the builder?",
+    "answer": "No. The builder works without an account. To keep a design, save it and keep the private link it gives you: that link opens the design again."
+  },
+  {
+    "question": "Does it work on a phone?",
+    "answer": "Yes. The builder is a web page made for a phone first. You can change every section, type your wording and upload photos from your phone, and see the page at a phone width and at a desk width."
+  },
+  {
+    "question": "Do I have to pay to design my website?",
+    "answer": "No. Designing a page and sending it cost nothing. Payment happens outside the builder, and only after you and the owner have agreed on what you are buying."
+  },
+  {
+    "question": "What should I have ready before I start?",
+    "answer": "Your business name, a short description of what you offer, your prices if you want them shown, your opening hours, your address or the areas you serve, and a few photos. You can leave anything out: it is left off the site."
+  },
+  {
+    "question": "Can I come back to a design later?",
+    "answer": "Yes. Save the design and keep its private link. The link is the key to the design, so keep it to yourself: anyone who has it can open the design, comment on it and change it."
+  },
+  {
+    "question": "Is my design public?",
+    "answer": "No. A saved design opens only through its private link. Private links and the admin pages are kept out of search engines."
+  },
+  {
+    "question": "What happens to photos I upload but never send?",
+    "answer": "Photos stay in your browser until you save or send the design. A draft that is never sent, and its photos, are deleted after 30 days."
+  },
+  {
+    "question": "What does the finished website include?",
+    "answer": "One page and four legal pages: a privacy policy, terms of use, a cookie policy and an accessibility statement. Its contact form sends each message to an email address you choose."
+  }
+]

@@ -85,12 +85,14 @@ test('a browser that opens a private link or an admin page is given the app page
   // A browser's request carries `Sec-Fetch-Mode: navigate`, which the asset layer answers itself unless the path runs
   // the Worker first. So `/admin` must be in `run_worker_first` on its own: `/admin/*` does not match it.
   for (const path of ['/d/anything', '/admin', '/admin/designs/abc']) {
-    // The page that is open may leave on its own at any moment (issue #279): the admin shell, opened with no session,
-    // goes to the login page once the server says that nobody is signed in, which can be after its load. A page that
-    // leaves while the next navigation is on its way aborts that navigation, and that reads as a fault of the server.
-    // So the frame is emptied first: about:blank has no script to leave. The answer is then read at the navigation's
-    // commit, its own status and headers, however late the server answers; and the document is read once it is there:
-    // `#app` is in the markup of every app page, whichever one the page went to.
+    // The answer is read when the browser has it, not when the page has loaded: an admin page without a session sends
+    // the visitor to the login page as soon as the server has answered, and from Task 3.9 on (PR #248) every app page
+    // carries the home page's head, so that answer comes before `load` and the redirect would abort this navigation.
+    // The page that is open may also leave later, at any moment (issue #279): while the NEXT navigation is on its way,
+    // that aborts the next one instead (ERR_ABORTED at /admin/designs/abc, in three runs of CI). So the frame is
+    // emptied first: about:blank has no script to leave. The answer is read at the navigation's commit, its own status
+    // and headers, however late the server answers; and the document is read once it is there: `#app` is in the markup
+    // of every app page, whichever one the page went to.
     await page.goto('about:blank');
     const res = await page.goto(path, { waitUntil: 'commit' });
     expect(res?.status(), path).toBe(200);

@@ -14,10 +14,28 @@ function addressLines(address: SiteContent['address']): string[] {
 }
 
 /** Where the button goes: the link the client gave, or a search for the address they typed, which a phone opens in its maps app. */
-function directions(location: ContentOf<'location'>, lines: string[]): string | undefined {
-  const url = shown(location.directionsUrl);
+function wayThere(link: string | undefined, lines: string[]): string | undefined {
+  const url = shown(link);
   if (url) return url;
   return lines.length > 0 ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(lines.join(', ')) : undefined;
+}
+
+/** One row of the list: a place with its name, what the client gave for it and the way there. */
+type Row = { name: string; lines: string[]; hours: { days: string; time: string }[]; href: string | undefined };
+
+/**
+ * The places of the section, as rows (issue #217): each place that has an address or hours. A place with neither is
+ * drawn for nobody. The switches of the section hold for each place as they hold for the site's own address and hours.
+ * With no place that has something to show, the list is empty, and the section draws the one place the site holds.
+ */
+function placeRows(location: ContentOf<'location'>, site: SiteContent): Row[] {
+  return (location.places ?? []).flatMap((place): Row[] => {
+    const lines = location.showAddress === false ? [] : kept([shown(place.address)]);
+    const hours = location.showHours === false ? [] : (place.hours ?? []);
+    if (lines.length === 0 && hours.length === 0) return [];
+    // A place with no name of its own is named with the business name, as the one place of the site is.
+    return [{ name: shown(place.name) ?? site.businessName, lines, hours, href: wayThere(place.directionsUrl, lines) }];
+  });
 }
 
 export default function Location9({ section, content, site, ctx }: LayoutProps) {
@@ -28,7 +46,13 @@ export default function Location9({ section, content, site, ctx }: LayoutProps) 
   // A switch the client did not touch is on, as a blank design starts with it on.
   const lines = location.showAddress === false ? [] : addressLines(site.address);
   const hours = location.showHours === false ? [] : (site.hours ?? []);
-  const href = directions(location, lines);
+  const places = placeRows(location, site);
+  /*
+   * A row for a place, as the row of a list of locations: its name, then its address, its hours and the way there,
+   * each in a cell of its own. Where the client gave several places, the list holds them; where they gave none, it
+   * holds the one place the site carries, named with the business name.
+   */
+  const rows: Row[] = places.length > 0 ? places : lines.length > 0 || hours.length > 0 ? [{ name: site.businessName, lines, hours, href: wayThere(location.directionsUrl, lines) }] : [];
   return (
     <Section section={section} meta={meta} aria-labelledby={heading ? `${section.id}-heading` : undefined}>
       <Container class="s-location-9-inner">
@@ -37,19 +61,14 @@ export default function Location9({ section, content, site, ctx }: LayoutProps) 
             {heading}
           </h2>
         ) : null}
-        {/*
-          * A row for a place, as the row of a list of locations: its name, then its address, its hours and the way there,
-          * each in a cell of its own. The content carries one address and one set of hours (B.1), so today the list holds
-          * the one place the client gave, named with the business name.
-          */}
-        {lines.length > 0 || hours.length > 0 ? (
-          <div class="s-location-9-row">
-            <p class="s-location-9-name">{site.businessName}</p>
-            {lines.length > 0 ? (
+        {rows.map((row, at) => (
+          <div class="s-location-9-row" key={at}>
+            <p class="s-location-9-name">{row.name}</p>
+            {row.lines.length > 0 ? (
               <div class="s-location-9-cell">
                 <p class="ui-eyebrow">Address</p>
                 <p class="s-location-9-lines">
-                  {lines.map((line, index) => (
+                  {row.lines.map((line, index) => (
                     <span class="s-location-9-line" key={index}>
                       {line}
                     </span>
@@ -57,26 +76,26 @@ export default function Location9({ section, content, site, ctx }: LayoutProps) 
                 </p>
               </div>
             ) : null}
-            {hours.length > 0 ? (
+            {row.hours.length > 0 ? (
               <div class="s-location-9-cell">
                 <p class="ui-eyebrow">Hours</p>
                 <ul class="s-location-9-hours">
-                  {hours.map((row, index) => (
+                  {row.hours.map((row_, index) => (
                     <li key={index}>
-                      <span class="s-location-9-days">{row.days}</span>
-                      <span class="s-location-9-time">{row.time}</span>
+                      <span class="s-location-9-days">{row_.days}</span>
+                      <span class="s-location-9-time">{row_.time}</span>
                     </li>
                   ))}
                 </ul>
               </div>
             ) : null}
-            {href ? (
+            {row.href ? (
               <div class="s-location-9-cell">
-                <Button href={href}>Get directions</Button>
+                <Button href={row.href}>Get directions</Button>
               </div>
             ) : null}
           </div>
-        ) : null}
+        ))}
         {note ? (
           <p class="s-location-9-note" {...isSample(ctx, section.id, 'note', note)}>
             {note}

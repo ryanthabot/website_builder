@@ -30,6 +30,8 @@ const PRICE_FIXTURES: unknown[] = [
   { kind: 'fixed', amount: '45' }, { kind: 'range', low: '125', high: '175' }, { kind: 'from', amount: '75' }, { kind: 'quote' },
 ];
 const ICON_FIXTURES = ['check', 'star', 'clock', 'phone', 'mail', 'leaf'];
+// Dates the rule of B.3 accepts, in the three forms of date.ts: a year, a year and a month, and a full date.
+const DATE_FIXTURES = ['2012', '2015-03', '2018-06-14'];
 
 function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
   const optional = rule.required !== true;
@@ -38,6 +40,11 @@ function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
   switch (rule.type) {
     case 'photo':
       return skip ? undefined : { photoId: `p-${rule.path.replace(/[^a-z0-9]+/g, '-')}-${index}`, alt: `A test photo for ${rule.label.toLowerCase()}` };
+    case 'date':
+      // A date is not a text: the rule of B.3 holds it to the forms of date.ts, which refuse the characters of the special
+      // size. So every size gives a date that passes, the longest one where the long size fills what it can.
+      if (skip) return undefined;
+      return size === 'long' ? DATE_FIXTURES.at(-1) : DATE_FIXTURES[index % DATE_FIXTURES.length];
     case 'boolean':
       return rule.example !== 'false';
     case 'button':
@@ -97,13 +104,20 @@ function build(rules: FieldRule[], lists: Record<string, ListRule>, size: Fixtur
       return item;
     });
   }
-  // Lists inside items, such as "items.*.tags".
+  // Lists inside items: "items.*.tags", whose item is one value, and "places.*.hours", whose row holds fields of its own.
   for (const [key, rule] of Object.entries(lists)) {
     if (!key.includes('.*.')) continue;
     const [outer, inner] = key.split('.*.') as [string, string];
+    const off = key.length + 3;
     const itemRule = rules.find((r) => r.path === `${key}.*`);
+    const rowFields = rules.filter((r) => r.path.startsWith(`${key}.*.`) && !r.path.slice(off).includes('.'));
     for (const item of (out[outer] as Record<string, unknown>[] | undefined) ?? []) {
-      if (itemRule) item[inner] = Array.from({ length: howMany(rule, size) }, (_, i) => valueFor(itemRule, size, i));
+      item[inner] = Array.from({ length: howMany(rule, size) }, (_, i) => {
+        if (itemRule) return valueFor(itemRule, size, i);
+        const row: Record<string, unknown> = {};
+        for (const field of rowFields) row[field.path.slice(off)] = valueFor(field, size, i);
+        return row;
+      });
     }
   }
   for (const rule of rules) {

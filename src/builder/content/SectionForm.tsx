@@ -5,7 +5,7 @@ import { validateContent, type ContentIssue } from '../../site/spec/validate';
 import { SECTION_NAMES } from '../../site/contract/section';
 import { rulesOf, splitRules, stepOfIssue, type Part, type Rules } from './rules';
 import { FieldEditor, FormContext, readAt, type FieldFault } from './FieldEditor';
-import { ListEditor } from './ListEditor';
+import { ListEditor, besideOf, isBeside } from './ListEditor';
 
 export interface SectionProgress {
   /** "site", or the section's id. */
@@ -78,10 +78,11 @@ export function SectionForm({ id, name, fields, lists, value, examples, only, de
           .map((rule) => (
             <FieldEditor key={rule.path} rule={rule} path={rule.path} value={readAt(value, rule.path)} />
           ))}
+        {/* A list that stands beside another (the dates of the paragraphs) is drawn under the items of that one, never alone. */}
         {Object.entries(part.lists)
-          .filter(([key]) => !key.includes('.*.'))
+          .filter(([key]) => !key.includes('.*.') && !isBeside(key))
           .map(([key, rule]) => (
-            <ListEditor key={key} rulePath={key} rule={rule} fields={part.fields} lists={part.lists} path={key} value={readAt(value, key)} />
+            <ListEditor key={key} rulePath={key} rule={rule} fields={part.fields} lists={part.lists} path={key} value={readAt(value, key)} beside={besideOf(key, part.lists, value)} />
           ))}
       </fieldset>
     </FormContext.Provider>

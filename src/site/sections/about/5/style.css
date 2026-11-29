@@ -17,3 +17,15 @@
   box-shadow: 0 0 0 0.3rem var(--bg);
 }
 .s-about-5-text { max-width: 58ch; color: var(--body); overflow-wrap: anywhere; }
+
+/* When the moment happened, above its words: small, in the colour of an accent, and never squeezed onto the line. */
+.s-about-5-date {
+  margin-block-end: 0.35rem;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

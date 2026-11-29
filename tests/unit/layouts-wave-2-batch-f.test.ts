@@ -6,6 +6,7 @@ import { renderSection } from '../../src/site/generator/render';
 import type { Button, Content, ContentOf, PhotoRef } from '../../src/site/spec/content';
 import type { Design, SectionType } from '../../src/site/spec/design';
 import { buildFixtureContent } from '../../src/site/spec/fixtures';
+import { formatDate, isoDate, parseDate } from '../../src/site/spec/date';
 import { SECTION_RULES, type FieldRule } from '../../src/site/spec/schema';
 import { expand } from '../../src/site/spec/validate';
 import { readPlan, section, table, type Plan } from './plan-read';
@@ -32,9 +33,9 @@ import { readPlan, section, table, type Plan } from './plan-read';
  * - **That the colours of the dark bands are written over a dark fill only.** A text in `--on-dark`, `--on-dark-soft`
  *   or `--action-light` is held by the verifier on the dark bands, so a rule that sets one is written under
  *   `.ui-band-dark` or sets the dark fill of its own element.
- * - **What four rows of Appendix L ask for that the content cannot carry, and what stands in its place.** A step
- *   carries no photograph (process-10), an item carries no group (features-6), and a step carries no date; each
- *   layout is read on what it does with the content there is.
+ * - **What each one draws of the four fields their rows waited for (issue #217).** A step's photo (process-10), an
+ *   item's group (features-6), a date on a paragraph (about-5) and the owner's name (about-8) are in the content
+ *   since that issue, and each layout is read on what it does with them and without them.
  * - **What the layouts were fixed for after their sheets were looked at.** features-10 leaves an item with no line
  *   as a row and no control; about-6 holds every word on its solid card; process-6 draws its chevrons with elements
  *   of borders and no pseudo-element; process-9 keeps the reveal off the column that stays in view.
@@ -140,43 +141,49 @@ interface Entry {
   leaves: string[];
 }
 
-const ABOUT_STORY: Entry = { draws: ['heading', 'paragraphs.*', 'photo'], leaves: ['pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.photo', 'team.*.bio', 'badges.*'] };
-const PROCESS_NUMBERED: Entry = { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon'] };
-const PROCESS_WITH_ICON: Entry = { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'steps.*.icon', 'cta'], leaves: [] };
-const FEATURES_ALL: Entry = { draws: ['heading', 'intro', 'items.*.icon', 'items.*.title', 'items.*.text', 'cta'], leaves: [] };
+/** The story and everything a layout may draw with it, as the four of `main` draw it. Since issue #217 a paragraph may carry a date (`dates.*`) and the story an owner's name: no layout of this entry draws them. */
+const ABOUT_STORY: Entry = { draws: ['heading', 'paragraphs.*', 'photo'], leaves: ['dates.*', 'ownerName', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.photo', 'team.*.bio', 'badges.*'] };
+/** The steps by their number: neither the icon nor the photograph of a step is drawn. */
+const PROCESS_NUMBERED: Entry = { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon', 'steps.*.photo'] };
+/** The steps with their icon, and never their photograph. */
+const PROCESS_WITH_ICON: Entry = { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'steps.*.icon', 'cta'], leaves: ['steps.*.photo'] };
+/** The items with all they had before issue #217: the group of an item is not drawn. */
+const FEATURES_ALL: Entry = { draws: ['heading', 'intro', 'items.*.icon', 'items.*.title', 'items.*.text', 'cta'], leaves: ['items.*.group'] };
 
 /**
  * By the path of its rule, what each layout draws of its section and what it leaves out. A rule is on one side or the
  * other: the reading refuses an entry that names no side for a rule, so a field added later cannot slip by.
  */
 const DRAWS: Record<Key, Entry> = {
-  // The story as moments: no photo, quotation, figures, values, team or badges.
-  'about-5': { draws: ['heading', 'paragraphs.*'], leaves: [...ABOUT_STORY.leaves, 'photo'] },
+  // The story as dated moments: no photo, quotation, figures, values, team or badges, and no owner's name.
+  'about-5': { draws: ['heading', 'paragraphs.*', 'dates.*'], leaves: [...ABOUT_STORY.leaves.filter((path) => path !== 'dates.*'), 'photo'] },
   // The photo from edge to edge, and the heading with the story on the card over it.
   'about-6': ABOUT_STORY,
-  // The team alone: every paragraph of the story is left out, as the photo of the section.
-  'about-7': { draws: ['heading', 'team.*.name', 'team.*.role', 'team.*.photo'], leaves: ['paragraphs.*', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.bio', 'badges.*'] },
-  // The heading, the story and the small portrait; the name under it is the business name of the site.
-  'about-8': ABOUT_STORY,
+  // The team alone: every paragraph of the story is left out, as the photo of the section, its dates and its owner's name.
+  'about-7': { draws: ['heading', 'team.*.name', 'team.*.role', 'team.*.photo'], leaves: ['paragraphs.*', 'dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.bio', 'badges.*'] },
+  // The heading, the story and the small portrait, signed with the owner's name where the wording holds one (issue #217).
+  'about-8': { draws: [...ABOUT_STORY.draws, 'ownerName'], leaves: ABOUT_STORY.leaves.filter((path) => path !== 'ownerName') },
   'about-9': ABOUT_STORY,
-  // The figures and the story: no photo.
-  'about-10': { draws: ['heading', 'paragraphs.*', 'figures.*.value', 'figures.*.label'], leaves: ['photo', 'pullQuote.text', 'pullQuote.attribution', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.photo', 'team.*.bio', 'badges.*'] },
-  // The steps by their number: the icon a client may choose for a step is not drawn.
+  // The figures and the story: no photo, no dates and no owner's name.
+  'about-10': { draws: ['heading', 'paragraphs.*', 'figures.*.value', 'figures.*.label'], leaves: ['dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.photo', 'team.*.bio', 'badges.*'] },
+  // The steps by their number: the icon and the photograph a client may choose for a step are not drawn.
   'process-5': PROCESS_NUMBERED,
   'process-6': PROCESS_NUMBERED,
   'process-7': PROCESS_NUMBERED,
   'process-9': PROCESS_NUMBERED,
   'process-8': PROCESS_WITH_ICON,
-  'process-10': PROCESS_WITH_ICON,
+  // The photograph of each step where it has one (issue #217), and its icon where it has none. The fixture gives each
+  // step a photograph, so on its wording no icon is on the page; the icon is read on wording without photographs below.
+  'process-10': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'steps.*.photo', 'cta'], leaves: ['steps.*.icon'] },
   'features-5': FEATURES_ALL,
   'features-9': FEATURES_ALL,
   'features-10': FEATURES_ALL,
-  // The groups are bullet lists: the icon of an item is not drawn there.
-  'features-6': { draws: ['heading', 'intro', 'items.*.title', 'items.*.text', 'cta'], leaves: ['items.*.icon'] },
+  // The groups are bullet lists under the group each item names (issue #217): the icon of an item is not drawn there.
+  'features-6': { draws: ['heading', 'intro', 'items.*.title', 'items.*.text', 'items.*.group', 'cta'], leaves: ['items.*.icon'] },
   // A chip holds an icon and a title: the line about the item is not drawn.
-  'features-7': { draws: ['heading', 'intro', 'items.*.icon', 'items.*.title', 'cta'], leaves: ['items.*.text'] },
+  'features-7': { draws: ['heading', 'intro', 'items.*.icon', 'items.*.title', 'cta'], leaves: ['items.*.text', 'items.*.group'] },
   // Numbered, not iconed.
-  'features-8': { draws: ['heading', 'intro', 'items.*.title', 'items.*.text', 'cta'], leaves: ['items.*.icon'] },
+  'features-8': { draws: ['heading', 'intro', 'items.*.title', 'items.*.text', 'cta'], leaves: ['items.*.icon', 'items.*.group'] },
 };
 
 /** A text as the renderer writes it on the page. */
@@ -186,6 +193,11 @@ const escaped = (text: string): string => text.replace(/[&<>"]/g, (char) => ({ '
 function isOn(html: string, rule: FieldRule, value: unknown): boolean {
   if (rule.type === 'icon') return typeof value === 'string' && value !== '' && html.includes(`#i-${value}`);
   if (rule.type === 'photo') return typeof value === 'object' && value !== null && typeof (value as PhotoRef).photoId === 'string' && html.includes((value as PhotoRef).photoId);
+  // A date is on the page in the form a machine reads, on its <time> (issue #217): the words beside it are the locale's.
+  if (rule.type === 'date') {
+    const date = typeof value === 'string' ? parseDate(value) : undefined;
+    return Boolean(date) && html.includes(`<time datetime="${isoDate(date!)}">`);
+  }
   // A button of a section is drawn as a link with its words on it.
   if (rule.type === 'button') return typeof value === 'object' && value !== null && typeof (value as Button).label === 'string' && html.includes(`>${escaped((value as Button).label)}</a>`);
   return typeof value === 'string' && html.includes(`>${escaped(value)}<`);
@@ -396,7 +408,13 @@ function stringsOf(value: unknown, out = new Set<string>()): Set<string> {
  * a comma or a space.
  */
 function ownWords(html: string, content: Content): string[] {
-  const known = [...stringsOf(content)].sort((one, other) => other.length - one.length);
+  const known = [...stringsOf(content)]
+    .flatMap((one): string[] => {
+      // A date of the content is on a page as the locale shows it (issue #217): those words are the content's too.
+      const date = parseDate(one);
+      return date ? [one, formatDate(date)] : [one];
+    })
+    .sort((one, other) => other.length - one.length);
   const out: string[] = [];
   for (const element of read(html).elements) {
     const text = element.text.trim();
@@ -517,10 +535,14 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     const wrong = BATCH.flatMap((key) => drawFaults(key, DRAWS[key]));
     expect(wrong).toEqual([]);
     // The icon a client chose is the one on the page where a layout draws it: none of them keeps an icon of the fixture.
+    // process-10 draws the icon of a step that has no photograph (issue #217), so its steps are given none here.
     for (const key of ['process-8', 'process-10', 'features-5', 'features-7', 'features-9', 'features-10'] as const) {
       const html = pageWith(key, 'default', (section) => {
-        const list = (section.steps ?? section.items) as { icon?: string }[];
-        for (const item of list) item.icon = 'truck';
+        const list = (section.steps ?? section.items) as { icon?: string; photo?: unknown }[];
+        for (const item of list) {
+          item.icon = 'truck';
+          if (key === 'process-10') item.photo = undefined;
+        }
       });
       expect([...html.matchAll(/<use href="#i-([a-z-]+)"/g)].map((found) => found[1]), key).not.toContain('check');
       expect(html.includes('#i-truck'), key).toBe(true);
@@ -537,11 +559,11 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     ]);
     // An icon said to be left out where a layout draws the client's.
     const tiles = DRAWS['process-8'];
-    expect(drawFaults('process-8', { draws: tiles.draws.filter((path) => path !== 'steps.*.icon'), leaves: ['steps.*.icon'] })).toEqual([
+    expect(drawFaults('process-8', { draws: tiles.draws.filter((path) => path !== 'steps.*.icon'), leaves: ['steps.*.icon', ...tiles.leaves] })).toEqual([
       'process-8 draws steps.*.icon, which its entry says it leaves out: 3 of 3 values are on the page',
     ]);
-    // A rule on neither side.
-    expect(drawFaults('features-7', { draws: DRAWS['features-7'].draws, leaves: [] })).toEqual(['features-7: its entry names no side for items.*.text']);
+    // A rule on neither side: the two the entry leaves out are both reported.
+    expect(drawFaults('features-7', { draws: DRAWS['features-7'].draws, leaves: [] })).toEqual(['features-7: its entry names no side for items.*.text', 'features-7: its entry names no side for items.*.group']);
     // A path that is no rule stops the reading, and is never read as a rule.
     expect(() => drawFaults('features-5', { draws: ['heading', 'items.*.colour'], leaves: [] })).toThrow('"items.*.colour" is no rule of the features section.');
   });
@@ -574,7 +596,14 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     // The number of a step is no word while it is out of the reach of assistive technology; brought into reach, it is read.
     expect(ownWords(pageOf('process-5'), content)).toEqual([]);
     expect(ownWords(pageOf('process-5').replaceAll('s-process-5-number" aria-hidden="true"', 's-process-5-number"'), content)).toEqual(['1', '2', '3']);
-    expect(ownWords(pageOf('features-6').replaceAll('s-features-6-label" aria-hidden="true"', 's-features-6-label"'), buildFixtureContent(designOf('features-6')))).toEqual(['01', '02']);
+    // The number of a group is read the same way, on wording where no item names a group: then the layout numbers its groups itself.
+    const ungrouped = pageWith('features-6', 'default', (section) => {
+      for (const item of section.items as { group?: string }[]) item.group = undefined;
+    });
+    expect(ownWords(ungrouped.replaceAll('s-features-6-label" aria-hidden="true"', 's-features-6-label"'), buildFixtureContent(designOf('features-6')))).toEqual(['01', '02']);
+    // The dates a page shows are the content's dates as the locale writes them, so they are no wording of a business.
+    expect(ownWords(pageOf('about-5'), buildFixtureContent(designOf('about-5')))).toEqual([]);
+    expect(pageOf('about-5')).toContain('<time datetime="2018-06-14">June 14, 2018</time>');
   });
 
   it('name the behaviours they use, and use the ones they name', () => {
@@ -659,7 +688,7 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     expect(read(pageOf('about-6').replace('<div class="s-about-6-band">', '<div class="s-about-6-band"><p>Over the photo</p>')).elements.filter((element) => element.text.trim() !== '' && !within(element, 's-about-6-card')).map(nameOf)).toEqual(['p']);
   });
 
-  it('about-5 makes one moment of every paragraph, about-7 one person of the team, and about-8 signs with the business name', () => {
+  it("about-5 makes one moment of every paragraph, about-7 one person of the team, and about-8 signs with the owner's name, or with the business name where there is none", () => {
     for (const size of SIZES) {
       const paragraphs = (buildFixtureContent(designOf('about-5'), size).sections.about as ContentOf<'about'>).paragraphs.length;
       expect(opened(pageOf('about-5', size).split('class="s-about-5-line"')[1] ?? '', 'li'), `about-5, ${size} wording`).toBe(paragraphs);
@@ -670,9 +699,15 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     }
     // The story is left out of about-7 altogether, as its row asks for people only.
     expect((buildFixtureContent(designOf('about-7'), 'min').sections.about as ContentOf<'about'>).team?.length ?? 0).toBe(0);
-    const business = buildFixtureContent(designOf('about-8')).site.businessName;
-    expect(pageOf('about-8')).toContain(`<p class="s-about-8-name">${escaped(business)}</p>`);
-    expect(pageWith('about-8', 'default', (_section, content) => {
+    const wording = buildFixtureContent(designOf('about-8'));
+    const business = wording.site.businessName;
+    // Since issue #217 the story may hold the name of its owner, and about-8 signs with it where it does.
+    const owner = (wording.sections.about as ContentOf<'about'>).ownerName!;
+    expect(owner).not.toBe(business);
+    expect(pageOf('about-8', 'default', wording)).toContain(`<p class="s-about-8-name">${escaped(owner)}</p>`);
+    expect(pageOf('about-8', 'default', wording)).not.toContain(`<p class="s-about-8-name">${escaped(business)}</p>`);
+    // Where the wording holds no name of an owner, as at the minimum wording, the one name every site has.
+    expect(pageWith('about-8', 'min', (_section, content) => {
       content.site.businessName = 'Another business';
     })).toContain('<p class="s-about-8-name">Another business</p>');
   });
@@ -709,18 +744,26 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     expect(read(pageOf('process-9')).elements.filter((element) => element.marked).map(nameOf)).toEqual(['li.s-process-9-step', 'li.s-process-9-step', 'li.s-process-9-step']);
   });
 
-  it('features-6 stands its items in two groups, the first half and the rest, each marked by its number alone', () => {
-    expect(groupsOf(pageOf('features-6'))).toEqual([{ number: '01', items: 2 }, { number: '02', items: 1 }]);
-    expect(groupsOf(pageOf('features-6', 'many'))).toEqual([{ number: '01', items: 6 }, { number: '02', items: 6 }]);
+  it("features-6 with no item naming a group stands its items in two groups, the first half and the rest, each marked by its number alone", () => {
+    /** The page of features-6 on wording where no item names a group: what it drew before issue #217, and draws still. */
+    const ungrouped = (size: Size = 'default', items?: unknown[]): string =>
+      pageWith('features-6', size, (section) => {
+        if (items) section.items = items;
+        for (const item of section.items as { group?: string }[]) item.group = undefined;
+      });
+    expect(groupsOf(ungrouped())).toEqual([{ number: '01', items: 2 }, { number: '02', items: 1 }]);
+    expect(groupsOf(ungrouped('many'))).toEqual([{ number: '01', items: 6 }, { number: '02', items: 6 }]);
     // With one item alone there is one group, and no empty second one.
-    expect(groupsOf(pageWith('features-6', 'default', (section) => {
-      section.items = [(section.items as unknown[])[0]];
-    }))).toEqual([{ number: '01', items: 1 }]);
+    expect(groupsOf(ungrouped('default', [(buildFixtureContent(designOf('features-6')).sections.features as ContentOf<'features'>).items[0]]))).toEqual([{ number: '01', items: 1 }]);
     // Each group is a bullet list the browser draws.
-    expect(opened(pageOf('features-6'), 'ul')).toBe(2);
+    expect(opened(ungrouped(), 'ul')).toBe(2);
     expect(layoutCss('features', 6)).toContain('list-style: disc');
     // The reading says a number that is not marked as out of the reach of assistive technology.
-    expect(groupsOf(pageOf('features-6').replaceAll('s-features-6-label" aria-hidden="true"', 's-features-6-label"'))).toEqual([{ number: '', items: 2 }, { number: '', items: 1 }]);
+    expect(groupsOf(ungrouped().replaceAll('s-features-6-label" aria-hidden="true"', 's-features-6-label"'))).toEqual([{ number: '', items: 2 }, { number: '', items: 1 }]);
+    // Where items name their group (issue #217), each group opens with that name as its heading and no number: read in
+    // tests/unit/content-optional-fields.test.ts, which holds the four layouts to the fields they waited for.
+    expect(groupsOf(pageOf('features-6')).every((group) => group.number === '')).toBe(true);
+    expect(opened(pageOf('features-6'), 'h3')).toBeGreaterThan(0);
   });
 
   it('features-10 leaves an item with a line as a native expand and collapse element, and an item with no line as a row and no control', () => {
@@ -742,13 +785,22 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     expect(opened(pageOf('features-10', 'many'), 'details')).toBe(12);
   });
 
-  it('process-10 draws no photograph, because a step carries none in the content: its frame holds the icon of the step', () => {
-    expect(SECTION_RULES.process.fields.some((rule) => rule.type === 'photo')).toBe(false);
+  it("process-10 holds a step's photograph in its frame where the step has one, and the icon of a step that has none", () => {
+    expect(SECTION_RULES.process.fields.some((rule) => rule.path === 'steps.*.photo' && rule.type === 'photo')).toBe(true);
     for (const size of SIZES) {
       const page = pageOf('process-10', size);
-      expect(page.includes('<img'), `${size} wording`).toBe(false);
-      const steps = (buildFixtureContent(designOf('process-10'), size).sections.process as ContentOf<'process'>).steps.length;
-      expect(read(page).elements.filter((element) => element.classes.includes('s-process-10-frame')).length, `${size} wording: a frame per step`).toBe(steps);
+      const steps = (buildFixtureContent(designOf('process-10'), size).sections.process as ContentOf<'process'>).steps;
+      const { elements } = read(page);
+      expect(elements.filter((element) => element.classes.includes('s-process-10-frame')).length, `${size} wording: a frame per step`).toBe(steps.length);
+      expect(elements.filter((element) => element.classes.includes('s-process-10-photo')).length, `${size} wording: a photograph for each step that has one`).toBe(steps.filter((step) => step.photo).length);
+      expect(elements.filter((element) => element.classes.includes('s-process-10-icon')).length, `${size} wording: an icon for each step that has none`).toBe(steps.filter((step) => !step.photo).length);
     }
+    // Where no step has a photograph, as at the minimum wording, no photograph is drawn and each frame holds the icon.
+    const none = pageWith('process-10', 'default', (section) => {
+      for (const step of section.steps as { photo?: unknown }[]) step.photo = undefined;
+    });
+    expect(none.includes('<img')).toBe(false);
+    expect(read(none).elements.filter((element) => element.classes.includes('s-process-10-icon')).length).toBe(3);
+    expect(pageOf('process-10', 'min').includes('<img')).toBe(false);
   });
 });

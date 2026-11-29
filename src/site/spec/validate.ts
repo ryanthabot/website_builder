@@ -1,5 +1,6 @@
 import type { Content, Price } from './content';
 import { isBlank, type Design } from './design';
+import { parseDate } from './date';
 import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from './schema';
 
 export type IssueCode = 'REQUIRED' | 'TOO_LONG' | 'TOO_MANY' | 'TOO_FEW' | 'BAD_FORMAT' | 'EXAMPLE_FACT';
@@ -155,7 +156,7 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text, long, url, target and email. Trimmed first, so that a value of only spaces counts as nothing. A value
+        // text, long, url, target, email and date. Trimmed first, so that a value of only spaces counts as nothing. A value
         // of only characters a reader cannot see counts as nothing too: isBlank decides. From here on the text is as it
         // was typed, with the spaces around it gone.
         const text = typeof value === 'string' ? value.trim() : value;
@@ -176,6 +177,10 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} can point to a section, a phone number, an email address or a web address.`));
         } else if (rule.type === 'email' && !EMAIL_RE.test(text)) {
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is one email address.`));
+        } else if (rule.type === 'date' && !parseDate(text)) {
+          // A date is read as it was typed (date.ts): the wording step shows it as it is until it is a date, and it is
+          // never corrected here. A page draws none until it is one.
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a year (2012), a year and a month (2012-03) or a full date (2012-03-14).`));
         }
       }
     }
