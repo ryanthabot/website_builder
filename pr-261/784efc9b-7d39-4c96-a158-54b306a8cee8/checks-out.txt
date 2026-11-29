@@ -1,0 +1,75 @@
+head: 64b1bc1b359b78f89d17b0515f7925f5d5fd243f
+branch: codeden/carry-task-4-13-to-784e
+origin/main: 2647037820983af8cb764ce973813604d6322a12
+node: v24.21.0, npm: 11.19.0
+when: 2026-11-29T03:12:27.1375683Z
+=== npm run typecheck ===
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+exit 0
+=== npm run lint ===
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+exit 0
+=== npx vitest run tests/unit/server-erase.test.ts tests/unit/delete-dialog.test.tsx tests/unit/admin-design.test.tsx ===
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/784efc9b
+
+stdout | tests/unit/server-erase.test.ts > the spec of the real server of Task 4.13, run against the Worker in Node > a visitor deletes their own design through the private link, and nothing is left
+ADMIN_NOTIFY_EMAIL is not set, so the owner is not told by email when a design is sent.
+POST /api/designs/:token/submit: the client's receipt was not sent, because RESEND_API_KEY is not set.
+
+stdout | tests/unit/server-erase.test.ts > the spec of the real server of Task 4.13, run against the Worker in Node > the photos of a deleted design are gone from the store too
+UPLOAD_LIMITER is missing, so requests are counted in the database table rate_counts.
+
+ ✓ tests/unit/delete-dialog.test.tsx (12 tests) 403ms
+   ✓ the question "Delete this design?" (7)
+     ✓ is never the browser’s own question: nothing under src calls confirm() 370ms
+ ✓ tests/unit/server-erase.test.ts (42 tests) 4427ms
+   ✓ the spec of the real server of Task 4.13, run against the Worker in Node (11)
+     ✓ and passes twice on one store, as the two projects of CI share one database 642ms
+   ✓ each refusal of Task 4.13 fails without the check that makes it (4)
+     ✓ and only its own tests fail when the rate limit is taken out 454ms
+     ✓ and only its own tests fail when the session is no longer asked of the administrator’s delete 474ms
+     ✓ and only its own tests fail when the session is no longer asked of the export 458ms
+     ✓ and only its own tests fail when a private link is no longer looked up 453ms
+stdout | tests/unit/admin-design.test.tsx > the plan's spec of Task 4.10, against the real Worker > could not store its photo as the plan first wrote it: an id fixed in the file is taken by the first project's design
+UPLOAD_LIMITER is missing, so requests are counted in the database table rate_counts.
+
+ ✓ tests/unit/admin-design.test.tsx (28 tests) 4602ms
+   ✓ the administrator’s save, against the test double (3)
+     ✓ sends the design, the wording and the note as text to the plan’s route, and the note becomes the client’s message 4103ms
+
+ Test Files  3 passed (3)
+      Tests  82 passed (82)
+   Start at  22:12:56
+   Duration  8.54s (tests 52%, transform 28%, import 20%)
+
+JSON report written to C:/Users/ourde/.codeden/wt/website-builder/784efc9b/artifacts/carry-4-13/vitest.json
+
+exit 0
+=== node artifacts/carry-4-13/blocks.mjs ===
+
+The plan's five blocks against their files on this head:
+same    tests/e2e/api/erase.spec.ts: the block at plan.md line 17881, 115 lines, for 115 lines in the file; section "### Task 4.13: Deleting a design and exporting what is stored about it"; 2 candidates, 1 the same
+same    tests/e2e/erase.spec.ts: the block at plan.md line 18003, 83 lines, for 83 lines in the file; section "### Task 4.13: Deleting a design and exporting what is stored about it"; 2 candidates, 1 the same
+same    tests/unit/admin-design.test.tsx: the block at plan.md line 16341, 559 lines, for 559 lines in the file; section "### Task 4.10: The page for one design"
+same    tests/helpers/server.ts: the block at plan.md line 9345, 81 lines, for 81 lines in the file; section "### Task 4.3: Creating, reading, saving and sending a design"
+same    src/shared/api.ts: the block at plan.md line 23165, 165 lines, for 165 lines in the file; section "### J.3 The API client"
+5 of 5 the same as their blocks
+
+Known-bad: the same blocks against the files as main (2647037) holds them (four are expected to differ):
+differs tests/e2e/api/erase.spec.ts
+differs tests/e2e/erase.spec.ts
+differs tests/unit/admin-design.test.tsx
+differs tests/helpers/server.ts
+same    src/shared/api.ts
+4 of 5 differ on main
+
+exit 0
