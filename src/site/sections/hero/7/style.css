@@ -28,6 +28,8 @@
 .s-hero-7-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 .s-hero-7-bar .ui-btn-secondary { color: var(--ink); border-color: var(--input-border); }
 .s-hero-7-bar .ui-btn-secondary:hover { background: var(--ink-08); }
+/* The bar is a piece of a page band set into a section on the dark band, as a card is. The base gives the dark band a ring in --action-light, which the verifier holds on the two dark bands only, and its rule for the dark band (base.css, ".ui-band-dark :focus-visible") reached into the bar: under a theme with a light base the ring of each button was --action-light on --surface, at 1.49:1 under Sunlit (issue #294). So the bar takes the ring of a page band, --ink, as a card does (D.3). This rule has the weight of the base's rule and comes after it in the stack of F.5, so it wins there. tests/unit/focus-ring-colour.test.ts reads it through the cascade, and tests/sweep/focus-ring.spec.ts in a browser. */
+.s-hero-7-bar :focus-visible { outline-color: var(--ink); }
 
 @media (min-width: 880px) {
   .s-hero-7-layer img { aspect-ratio: 21 / 8; }

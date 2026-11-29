@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Browser } from '@playwright/test';
-import postcss, { type Declaration, type Root } from 'postcss';
+import postcss, { type Declaration, type Root, type Rule } from 'postcss';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
 import { buildExportStyles, rolesAsStyle } from '../../src/site/generator/styles';
@@ -34,7 +34,8 @@ import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
  *
  * The kit's baseline asks for a visible focus ring on every interactive element. Issue #55, whose fourth item this
  * is, holds the ring in a card on the dark band to 3:1 or more against what it sits on. 3:1 is the least that WCAG
- * 2.2 asks of a focus indicator, in 1.4.11 Non-text Contrast and in 2.4.11 Focus Appearance.
+ * 2.2 asks of a focus indicator, in 1.4.11 Non-text Contrast and in 2.4.13 Focus Appearance (2.4.11 is Focus Not Obscured
+ * (Minimum)).
  *
  * D.3 now gives a card and the form card the ring of a page band: `.ui-card :focus-visible, .ui-form-card
  * :focus-visible { outline-color: var(--ink); }`. The rule has the weight of the base's rule for the dark band and
@@ -76,6 +77,13 @@ import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
  * in Chromium with the wording of its fixture, and a thing is found when the nearest fill behind it is the colour of
  * `--highlight`. The ring of each thing found is then read here through the cascade, with the stylesheet of its layout
  * in the stack after the shared parts, as F.5 stacks it, and is held as the rings above are.
+ *
+ * Issue #294, at the end of this file. A section on the dark band can hold a box a layout fills with the colour of a page
+ * band, as hero-7 fills its bar with --surface, and the rule of the base for the dark band reaches into it as it reached
+ * into a card. The finder now draws every kind of thing that takes the focus, a field's input, select and text area with
+ * the links and the buttons, and finds a thing also when the nearest fill behind it is the colour of one of the three page
+ * bands while the thing stands in a section on the dark band. Before the fix the ring of each button in the bar of hero-7
+ * was --action-light on --surface, at 1.49:1 under Sunlit and under 3:1 under the eight themes with a light base.
  */
 
 const ROOT = process.cwd();
@@ -389,14 +397,39 @@ interface Matched {
   decls: Declaration[];
 }
 
-/** The rules that select an element, weakest first. A rule that waits for a state is among them only when the reading lets it hold. */
+/** The declarations that could change a colour or what is drawn on. */
+const COLOUR_LIKE = /^(color|background|background-color|opacity)$/;
+
+/** The declarations that could draw a ring, move it or take it away. */
+const RING_LIKE = /^outline(?:-(?:color|style|width|offset))?$/;
+
+/** Whether a rule could draw, move or take away a ring, or change a colour or what is drawn on. */
+const touchesWhatIsRead = (rule: Rule): boolean =>
+  rule.nodes.some((node) => node.type === 'decl' && (RING_LIKE.test(node.prop) || COLOUR_LIKE.test(node.prop)));
+
+/** Whether a rule stands inside `@keyframes`: it selects no element, since "0%, 100%" names a point of the animation. */
+const inKeyframes = (rule: Rule): boolean => rule.parent?.type === 'atrule' && /keyframes$/i.test(rule.parent.name);
+
+/**
+ * The rules that select an element, weakest first. A rule that waits for a state is among them only when the reading lets it hold.
+ * A rule inside `@keyframes` selects nothing. A selector this check cannot read is passed when its rule sets nothing that could
+ * draw a ring or change what is drawn on (the layouts write their grids with "+", ":nth-child()" and ":has()"): such a rule cannot
+ * change anything read here. One that could, stops the check, so that it is never passed over as one that does not match.
+ */
 function rulesFor(sheets: Root[], el: El, under: States = []): Matched[] {
   const out: Matched[] = [];
   for (const root of sheets) {
     root.walkRules((rule) => {
+      if (inKeyframes(rule)) return;
       // A selector list is read one selector at a time. No selector has parentheses, so no comma is inside one.
       for (const text of rule.selector.split(',')) {
-        const selector = selectorOf(text);
+        let selector: Compound[];
+        try {
+          selector = selectorOf(text);
+        } catch (error) {
+          if (touchesWhatIsRead(rule)) throw error;
+          continue;
+        }
         if (!matches(selector, el, under)) continue;
         const at = rule.parent?.type === 'atrule' ? rule.parent : undefined;
         out.push({
@@ -426,12 +459,6 @@ function winner(rules: Matched[], props: string[]): Declaration | undefined {
 
 /** The states in which a ring is read: the thing has the focus, and shows that it has it. A rule for ":focus" holds then too. */
 const FOCUS: readonly string[] = ['focus-visible', 'focus'];
-
-/** The declarations that could change a colour or what is drawn on. */
-const COLOUR_LIKE = /^(color|background|background-color|opacity)$/;
-
-/** The declarations that could draw a ring, move it or take it away. */
-const RING_LIKE = /^outline(?:-(?:color|style|width|offset))?$/;
 
 /**
  * A rule that waits for a state this check does not read, or that sits inside an at-rule, may change something this
@@ -1123,43 +1150,70 @@ describe("the same check on a scratch copy of a theme's stylesheet that fills th
   });
 });
 
-// ---------- The layouts that fill a box with --highlight around something that takes the focus (issue #288) ----------
+// ---------- The layouts that fill a box around something that takes the focus (issues #288 and #294) ----------
 
-/** An element as Chromium shows it, from the <html> down to a thing that takes the focus: its tag, its classes and its attributes. The thing carries its words. */
+/** An element as Chromium shows it, from the <html> down to a thing that takes the focus: its tag, its classes and its attributes. The thing carries how it is named. */
 interface Shown extends Pick<El, 'tag' | 'classes' | 'attrs'> {
   text?: string;
 }
 
-/** A thing that takes the focus in a box its layout fills with --highlight: the layout, and what the thing stands in. */
-interface OnHighlight {
+/**
+ * Where a thing was found on the page of a layout: in a box the layout fills with --highlight (issue #288), or on the
+ * colour of a page band inside a section on the dark band (issue #294), where the base gives everything the ring of the
+ * dark band.
+ */
+type On = 'highlight' | 'page band';
+
+/** A thing that takes the focus in one of the two places: the layout, the place, and what the thing stands in. */
+interface ShownOn {
   layout: string;
+  on: On;
   chain: Shown[];
 }
 
+/** How a report names the place a thing was found in. */
+const placeNamed = (one: Pick<ShownOn, 'layout' | 'on'>): string =>
+  one.on === 'highlight' ? `the box ${one.layout} fills with --highlight` : `the box ${one.layout} fills with the colour of a page band on the dark band`;
+
 /**
- * Runs in Chromium, on the page of one layout: every thing that takes the focus whose nearest fill behind it is the
- * colour of `--highlight`, each with what it stands in, from the <html> down to the thing. A fill that lets what is
- * behind it show through is no fill. What a `::before` or an `::after` paints is not read.
+ * Runs in Chromium, on the page of one layout: every thing that takes the focus, of every kind (a link, a button, an
+ * input, a select, a text area, a summary and a box that takes the focus to scroll), is found when the nearest fill
+ * behind it is the colour of `--highlight`, or the colour of one of the three page bands while the thing stands in a
+ * section on the dark band. Each comes with what it stands in, from the <html> down to the thing. A fill that lets what is
+ * behind it show through is no fill. What a `::before` or an `::after` paints is not read. A thing that is hidden, disabled
+ * or kept from the keyboard (the unseen field a form sets against bots) is left out: nothing of it is shown under focus.
+ * Which role a fill is, is read after, through the cascade: two roles can have one colour under a theme.
  */
-function shownOnTheHighlight(): Shown[][] {
-  // The colour of --highlight as Chromium writes a colour: the role is set on the <html>, as "#rrggbb".
-  const value = getComputedStyle(document.documentElement).getPropertyValue('--highlight').trim();
-  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(value);
-  if (!hex) throw new Error(`This reading reads --highlight as "#rrggbb", and the page gives "${value}".`);
-  const highlight = `rgb(${Number.parseInt(hex[1]!, 16)}, ${Number.parseInt(hex[2]!, 16)}, ${Number.parseInt(hex[3]!, 16)})`;
-  const out: Shown[][] = [];
-  for (const thing of document.querySelectorAll('a[href], button')) {
-    const chain: Shown[] = [];
-    let on = false;
-    for (let node: Element | null = thing; node; node = node.parentElement) {
-      chain.unshift({ tag: node.localName, classes: [...node.classList], attrs: Object.fromEntries([...node.attributes].map((one) => [one.name, one.value])), ...(node === thing ? { text: node.textContent?.trim() } : {}) });
-      if (node === thing) continue;
+function shownOn(): { on: 'highlight' | 'page band'; chain: Shown[] }[] {
+  // A role as Chromium writes its colour: the role is set on the <html>, as "#rrggbb".
+  const colourOf = (role: string): string => {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(role).trim();
+    const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(value);
+    if (!hex) throw new Error(`This reading reads ${role} as "#rrggbb", and the page gives "${value}".`);
+    return `rgb(${Number.parseInt(hex[1]!, 16)}, ${Number.parseInt(hex[2]!, 16)}, ${Number.parseInt(hex[3]!, 16)})`;
+  };
+  const highlight = colourOf('--highlight');
+  const pageBands = new Set(['--bg', '--surface', '--tint'].map(colourOf));
+  const out: { on: 'highlight' | 'page band'; chain: Shown[] }[] = [];
+  for (const thing of document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]')) {
+    if (thing.closest('[hidden]') || thing.matches(':disabled, [tabindex="-1"], [type="hidden"]')) continue;
+    const text = thing.textContent?.trim() || thing.getAttribute('aria-label') || thing.getAttribute('name') || '';
+    let on: 'highlight' | 'page band' | undefined;
+    for (let node = thing.parentElement; node; node = node.parentElement) {
       const fill = getComputedStyle(node).backgroundColor;
       if (fill === 'transparent' || fill === 'rgba(0, 0, 0, 0)') continue;
-      on = fill === highlight;
+      if (fill === highlight) on = 'highlight';
+      else if (pageBands.has(fill) && thing.closest('[data-band="dark"]')) on = 'page band';
       break;
     }
-    if (on) out.push(chain);
+    if (!on) continue;
+    // What the thing stands in, from the <html> down: the cascade reads the theme there, the band of the section and the
+    // class of the layout, and a fill or a ring can be written under any of them.
+    const chain: Shown[] = [];
+    for (let node: Element | null = thing; node; node = node.parentElement) {
+      chain.unshift({ tag: node.localName, classes: [...node.classList], attrs: Object.fromEntries([...node.attributes].map((one) => [one.name, one.value])), ...(node === thing ? { text } : {}) });
+    }
+    out.push({ on, chain });
   }
   return out;
 }
@@ -1185,23 +1239,25 @@ function sheetOf(layout: string): string {
   return layoutCss(layout.slice(0, cut) as SectionType, Number(layout.slice(cut + 1)));
 }
 
-/** A thing found, as the places above are: where it stands, and what it is. It is read as the tag Chromium shows it in. */
-function placeOf(one: OnHighlight): Place {
+/** A thing found, as the places above are: where it stands, and what it is. It is read as the tag Chromium shows it in, and it stands in what Chromium showed, from the <html> down. */
+function placeOf(one: ShownOn): Place {
   const thing = one.chain.at(-1)!;
   let el: El | undefined;
   for (const shown of one.chain.slice(0, -1)) el = { ...shown, parent: el };
+  const named = placeNamed(one);
   return {
-    name: `the box ${one.layout} fills with --highlight`,
-    named: () => `the box ${one.layout} fills with --highlight`,
+    name: named,
+    named: () => named,
     things: [{ name: `${thing.tag} "${thing.text}"`, tags: [thing.tag], classes: thing.classes }],
-    where: () => ({ band: 'page', el: el! }),
+    // A box filled with --highlight stands on the page band; the other stands in a section on the dark band.
+    where: () => ({ band: one.on === 'highlight' ? 'page' : 'dark', el: el! }),
   };
 }
 
 let browser: Browser | undefined;
 let notStarted: string | undefined;
-/** Every thing found, in every layout: the layout and what the thing stands in. Looked for once, before the tests below. */
-const SHOWN: OnHighlight[] = [];
+/** Every thing found, in every layout: the layout, the place it was found in, and what the thing stands in. Looked for once, before the tests below. */
+const SHOWN: ShownOn[] = [];
 
 beforeAll(async () => {
   try {
@@ -1213,7 +1269,7 @@ beforeAll(async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   for (const layout of LAYOUTS.keys()) {
     await page.setContent(pageOf(layout));
-    for (const chain of await page.evaluate(shownOnTheHighlight)) SHOWN.push({ layout, chain });
+    for (const found of await page.evaluate(shownOn)) SHOWN.push({ layout, ...found });
   }
   await page.close();
 });
@@ -1225,28 +1281,42 @@ afterAll(async () => {
 /** Where the check stops when Chromium could not be started: a check that was not run is never a pass. */
 const notRun = (): string => `Not run: Chromium could not be started, so no layout was drawn and no box was looked for. Install it with "npx playwright install chromium". ${notStarted ?? ''}`.trim();
 
-/** The ring of every thing found, under every theme, read through the cascade with the stylesheet of its layout in the stack. `sheets` stands in for the stylesheet of a layout. */
-const readShown = (sheets: Record<string, string> = {}): Reading[] =>
+/** The ring of every thing found in one of the two places, under every theme, read through the cascade with the stylesheet of its layout in the stack. `sheets` stands in for the stylesheet of a layout. */
+const readShown = (on: On, sheets: Record<string, string> = {}): Reading[] =>
   themes().flatMap((theme) =>
-    SHOWN.flatMap((one) => {
+    SHOWN.filter((one) => one.on === on).flatMap((one) => {
       const place = placeOf(one);
       return place.things.flatMap((thing) => thing.tags.map((tag) => readRing(theme, place, thing, tag, { layout: sheets[one.layout] ?? sheetOf(one.layout) })));
     })
   );
 
+/** The layouts in which a thing was found in one of the two places, each once. */
+const layoutsFound = (on: On): string[] => [...new Set(SHOWN.filter((one) => one.on === on).map((one) => one.layout))];
+
+/** Whether a reading is of the bar of hero-7 (issue #294). */
+const inHero7 = (one: Reading): boolean => one.place.name === placeNamed({ layout: 'hero-7', on: 'page band' });
+
+/** What was found in one place, said so that a report can quote it. */
+function sayFound(on: On): void {
+  for (const one of SHOWN.filter((found) => found.on === on)) {
+    const thing = one.chain.at(-1)!;
+    console.log(`Found: "${one.layout}" holds ${thing.tag}.${thing.classes.join('.')} ("${thing.text}") in ${placeNamed(one)}.`);
+  }
+}
+
 describe('the focus ring on a box a layout fills with --highlight', () => {
   it('finds every layout that fills a box with --highlight around something that takes the focus, from what each layout renders in Chromium and from no list written by hand', () => {
     if (!browser) throw new Error(notRun());
     // What was found is said, so that a report can quote it.
-    for (const one of SHOWN) console.log(`Found: "${one.layout}" holds ${one.chain.at(-1)!.tag}.${one.chain.at(-1)!.classes.join('.')} ("${one.chain.at(-1)!.text}") in a box filled with --highlight.`);
-    const found = new Set(SHOWN.map((one) => one.layout));
+    sayFound('highlight');
+    const found = new Set(layoutsFound('highlight'));
     // The two layouts of the issue are among them, and so is the layout that drew its ring right.
     for (const layout of ['cta-1', 'pricing-5', 'hero-10']) expect(found.has(layout), `"${layout}" was not found, and it holds something that takes the focus in a box filled with --highlight.`).toBe(true);
   });
 
   it('is drawn in a role the verifier holds to 3:1 on --highlight, for everything found, in every theme', () => {
     if (!browser) throw new Error(notRun());
-    const found = readShown();
+    const found = readShown('highlight');
     for (const one of found) console.log(said(one));
     // What Chromium found filled with --highlight is filled with it through the cascade too.
     expect([...new Set(found.map((one) => one.ground))]).toEqual(['highlight']);
@@ -1255,12 +1325,12 @@ describe('the focus ring on a box a layout fills with --highlight', () => {
 
   it('reaches 3:1 on --highlight for every preset and common brand colour, on the base of each theme', () => {
     if (!browser) throw new Error(notRun());
-    expect(presetProblems(readShown())).toEqual([]);
+    expect(presetProblems(readShown('highlight'))).toEqual([]);
   });
 
   it('reaches 3:1 on --highlight for 10,000 random brand colours, on the base of each theme', () => {
     if (!browser) throw new Error(notRun());
-    expect(randomProblems(readShown())).toEqual([]);
+    expect(randomProblems(readShown('highlight'))).toEqual([]);
   });
 });
 
@@ -1270,8 +1340,8 @@ describe('the same reading on scratch copies of the stylesheets of the layouts f
   it('fails as before the fix: the ring is --ink on --highlight, which no pair of the verifier holds, and on a dark base it is under 3:1', () => {
     if (!browser) throw new Error(notRun());
     const before: Record<string, string> = {};
-    for (const layout of new Set(SHOWN.map((one) => one.layout))) before[layout] = withoutTheRule(sheetOf(layout), /^\.s-[\w-]+ :focus-visible \{ outline-color: var\(--on-highlight\); \}/);
-    const found = readShown(before);
+    for (const layout of layoutsFound('highlight')) before[layout] = withoutTheRule(sheetOf(layout), /^\.s-[\w-]+ :focus-visible \{ outline-color: var\(--on-highlight\); \}/);
+    const found = readShown('highlight', before);
     expect(new Set(found.map((one) => `${one.ring} on ${one.ground}`))).toEqual(new Set(['ink on highlight']));
     expect(ringProblems(found)).toHaveLength(found.length);
     const notHeld = ringProblems(found);
@@ -1292,5 +1362,122 @@ describe('the same reading on scratch copies of the stylesheets of the layouts f
     for (const one of run) expect(measure(one.base === 'dark' ? dark : light, one.ring, one.ground).under > 0, one.label).toBe(one.base === 'dark');
     expect(measure(randomOn('dark'), 'ink', 'highlight').under).toBeGreaterThan(0);
     expect(measure(randomOn('light'), 'ink', 'highlight').under).toBe(0);
+  });
+});
+
+// Issue #294. The base gives a section on the dark band a ring in --action-light, which the verifier holds on the two
+// dark bands only. A layout can set a box of the colour of a page band into that section, as hero-7 sets its bar, and
+// hold in it something that takes the focus: the ring is then --action-light on the colour of a page band.
+describe('the focus ring on a box a layout fills with the colour of a page band inside a section on the dark band', () => {
+  it('finds every layout that fills a box with the colour of a page band inside a section on the dark band around something that takes the focus, of every kind, from what each layout renders in Chromium and from no list written by hand', () => {
+    if (!browser) throw new Error(notRun());
+    // What was found is said, so that a report can quote it.
+    sayFound('page band');
+    const found = SHOWN.filter((one) => one.on === 'page band');
+    // The layout of the issue is among them, and what it holds was found in its bar.
+    const layouts = new Set(found.map((one) => one.layout));
+    expect(layouts.has('hero-7'), '"hero-7" was not found, and it fills its bar with --surface inside a section on the dark band.').toBe(true);
+    const inTheBar = found.filter((one) => one.layout === 'hero-7');
+    expect(inTheBar).toHaveLength(2);
+    for (const one of inTheBar) expect(one.chain.some((shown) => shown.classes.includes('s-hero-7-bar')), 'a thing of hero-7 was found outside its bar.').toBe(true);
+    // Every kind of thing that takes the focus is drawn and found. A field's input, select and text area stand in the form
+    // cards of the layouts of contact on the dark band, a link and a button beside them.
+    const kinds = [...new Set(found.map((one) => one.chain.at(-1)!.tag))].sort();
+    for (const kind of ['a', 'button', 'input', 'select', 'textarea']) expect(kinds.includes(kind), `no <${kind}> was found on the colour of a page band inside a section on the dark band: ${kinds.join(', ')} were.`).toBe(true);
+  });
+
+  it('is drawn in a role the verifier holds to 3:1 on the fill behind it, for everything found, in every theme', () => {
+    if (!browser) throw new Error(notRun());
+    // The stylesheet of hero-7 holds the cross-fade of its photos, so this reads a ring with @keyframes in the stack.
+    expect(sheetOf('hero-7')).toMatch(/@keyframes s-hero-7-fade/);
+    const found = readShown('page band');
+    for (const one of found) console.log(said(one));
+    // The bar of hero-7 takes the ring of a page band, --ink, on --surface, its fill.
+    expect(found.filter(inHero7).map((one) => `${one.ring} on ${one.ground}`)).toEqual(themes().flatMap(() => ['ink on surface', 'ink on surface']));
+    expect(ringProblems(found)).toEqual([]);
+  });
+
+  it('reaches 3:1 there for every preset and common brand colour, on the base of each theme', () => {
+    if (!browser) throw new Error(notRun());
+    expect(presetProblems(readShown('page band'))).toEqual([]);
+  });
+
+  it('reaches 3:1 there for 10,000 random brand colours, on the base of each theme', () => {
+    if (!browser) throw new Error(notRun());
+    expect(randomProblems(readShown('page band'))).toEqual([]);
+  });
+});
+
+// The fault as it was on `main` (issue #294): the rule of the ring taken out of a scratch copy of hero-7's stylesheet.
+// The stylesheets on disk are never touched.
+describe("the same reading on a scratch copy of hero-7's stylesheet with the rule of the ring taken out", () => {
+  /** The rule hero-7 gives its bar, one line. */
+  const RULE_OF_THE_BAR = /^\.s-hero-7-bar :focus-visible \{ outline-color: var\(--ink\); \}/;
+  const named = placeNamed({ layout: 'hero-7', on: 'page band' });
+
+  it('fails as before the fix: the ring of each button in the bar is --action-light on --surface, which no pair of the verifier holds, and on a light base it is under 3:1', () => {
+    if (!browser) throw new Error(notRun());
+    const found = readShown('page band', { 'hero-7': withoutTheRule(sheetOf('hero-7'), RULE_OF_THE_BAR) });
+    const inTheBar = found.filter(inHero7);
+    // Both buttons of the bar, and nothing else of hero-7.
+    const things = [...new Set(inTheBar.map((one) => one.thing.name))];
+    expect(things).toHaveLength(2);
+    // Under every theme, as it was on `main`: --action-light, the ring of the dark band, on --surface, the fill of the bar.
+    expect(inTheBar.map((one) => `${one.ring} on ${one.ground}`)).toEqual(themes().flatMap(() => ['action-light on surface', 'action-light on surface']));
+    expect(ringProblems(inTheBar)).toEqual(
+      themes().flatMap(({ id }) =>
+        things.map(
+          (thing) =>
+            `Under "${id}", the ring of ${thing} in ${named} is --action-light on --surface, the fill behind it, `
+            + `and the verifier holds no pair for --action-light on --surface at ${RING_MIN}:1`
+        )
+      )
+    );
+    // Everything else found is held as it is on disk: the rule of hero-7 is the only one taken out.
+    const rest = found.filter((one) => !inHero7(one));
+    expect(rest.length).toBeGreaterThan(0);
+    expect(ringProblems(rest)).toEqual([]);
+    // Measured as the issue measured it. On a light base every colour set is under 3:1: each preset and brand colour, Teal
+    // and sun at 1.49:1, and each of the 10,000 random brand colours. On a dark base the bar is dark too, and every colour
+    // set passes, as it did for a card (issue #96).
+    const light = colourSets('light');
+    const dark = colourSets('dark');
+    const run = runs(inTheBar);
+    expect(new Set(run.map((one) => one.base))).toEqual(new Set(['dark', 'light']));
+    for (const one of run) expect(measure(one.base === 'dark' ? dark : light, one.ring, one.ground).under, one.label).toBe(one.base === 'dark' ? 0 : light.length);
+    expect(problems(runOf(inTheBar, 'sunlit', inTheBar[0]!.place, 'action-light on surface'), light)).toContain('  the preset Teal and sun: 1.49');
+    expect(measure(randomOn('light'), 'action-light', 'surface').under).toBe(10_000);
+    expect(measure(randomOn('dark'), 'action-light', 'surface').under).toBe(0);
+    // The two readings over colour sets report it under each of the eight themes with a light base, and under no other.
+    const lightThemes = themes().filter((theme) => theme.base === 'light');
+    expect(lightThemes).toHaveLength(8);
+    const presets = presetProblems(inTheBar);
+    const random = randomProblems(inTheBar);
+    expect(presets).toHaveLength(lightThemes.length * (light.length + 1));
+    expect(random).toHaveLength(lightThemes.length);
+    for (const { id } of lightThemes) {
+      expect(presets.some((line) => line.includes(`under "${id}"`) && line.includes(`${withCommas(light.length)} of ${withCommas(light.length)} colour sets put it under ${RING_MIN}:1`)), id).toBe(true);
+      expect(random.some((line) => line.includes(`under "${id}"`) && line.includes(`${withCommas(10_000)} under ${RING_MIN}:1`)), id).toBe(true);
+    }
+  });
+});
+
+// The reader with the stylesheet of a layout in the stack. The layouts write rules this check cannot read the selector
+// of: the cross-fade of hero-7 is @keyframes, and the rows of location-10 are joined with "+". Neither can change a ring
+// or a fill, and both are passed. One that could is not.
+describe('the same reading on scratch copies of the stylesheet of hero-7 that hold a rule the check cannot read the selector of', () => {
+  it('reads the rings of the bar as on disk when the rule sets no ring and no fill', () => {
+    if (!browser) throw new Error(notRun());
+    const grid = `${sheetOf('hero-7')}.s-hero-7-bar .s-hero-7-actions:has(> :nth-child(2)) a + a { margin-inline-start: var(--space-gap); }\n`;
+    expect(grid).not.toBe(sheetOf('hero-7'));
+    const found = readShown('page band', { 'hero-7': grid }).filter(inHero7);
+    expect(found.map(said)).toEqual(readShown('page band').filter(inHero7).map(said));
+  });
+
+  it('stops on the rule when it could change a ring, and names the selector it cannot read', () => {
+    if (!browser) throw new Error(notRun());
+    const ring = `${sheetOf('hero-7')}.s-hero-7-bar a + a:focus-visible { outline-color: var(--error); }\n`;
+    expect(ring).not.toBe(sheetOf('hero-7'));
+    expect(() => readShown('page band', { 'hero-7': ring })).toThrow('This check cannot read the selector ".s-hero-7-bar a + a:focus-visible".');
   });
 });
