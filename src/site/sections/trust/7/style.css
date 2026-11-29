@@ -12,13 +12,24 @@
   border-radius: var(--radius-md);
   background: var(--surface);
 }
+/*
+ * The figures close around what they are given (issue #266, decision A): one figure takes the row, and on a phone, where two
+ * stand side by side, an odd last figure takes the whole row rather than stand beside an empty cell.
+ */
 .s-trust-7-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
+.s-trust-7-figures:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 .s-trust-7-figure { gap: var(--space-gap); min-width: 0; }
 .s-trust-7-value { font-size: var(--text-2xl); line-height: var(--leading-tight); overflow-wrap: anywhere; }
 .s-trust-7-label { font-size: var(--text-base); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+
+@media (max-width: 879px) {
+  .s-trust-7-figure:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 
 @media (min-width: 880px) {
   .s-trust-7-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--space-section); }
   /* With one column alone, it takes the whole width. */
   .s-trust-7-cols > :only-child { grid-column: 1 / -1; }
+  /* Three figures stand in one row of three: in two columns the third stood alone over an empty cell (issue #266, decision A). */
+  .s-trust-7-figures:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

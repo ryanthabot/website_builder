@@ -49,4 +49,11 @@
 @media (min-width: 760px) {
   .s-offers-3-menu { columns: 2; column-gap: var(--space-content); }
   .s-offers-3-group { break-inside: avoid; }
+  /* One category alone takes the whole width: in two columns the second stood empty (issue #266, decision A). */
+  .s-offers-3-menu:has(> .s-offers-3-group:only-child) { columns: 1; }
+}
+
+@media (min-width: 1024px) {
+  /* Three categories stand in three columns: in two, the third stood alone over a column that stood half empty (issue #266, decision A). */
+  .s-offers-3-menu:has(> .s-offers-3-group:nth-child(3):last-child) { columns: 3; }
 }

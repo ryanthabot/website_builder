@@ -28,4 +28,14 @@
 
 @media (min-width: 880px) {
   .s-features-10-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-section); }
+  /* Three items close into one row of three (issue #266, decision A): in two columns the third stood alone beside an empty cell. */
+  .s-features-10-list:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /*
+   * With an odd number of items from five on, the last takes the whole row, so no cell stands empty beside it: its mark stands
+   * beside its title rather than at the far end of the row, and its line is no wider than a column. The third and the ninth end
+   * a row of their own in three columns, so they do not span.
+   */
+  .s-features-10-list > li:last-child:nth-child(odd):not(:nth-child(3n)) { grid-column: 1 / -1; }
+  .s-features-10-list > li:last-child:nth-child(odd):not(:nth-child(3n)) .s-features-10-title { flex: 0 1 auto; }
+  .s-features-10-list > li:last-child:nth-child(odd):not(:nth-child(3n)) .s-features-10-text { max-width: 60ch; }
 }

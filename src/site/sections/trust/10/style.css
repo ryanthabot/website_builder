@@ -25,9 +25,13 @@
 }
 
 @media (min-width: 760px) {
-  .s-trust-10-quote { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-content); }
+  /*
+   * The logo and its line stand in the middle of the strip. At the start of the row, with the line no wider than 34ch, the rest
+   * of the row stood empty on the right: 645px of 1100px under the default wording (issue #266, decision A).
+   */
+  .s-trust-10-quote { grid-template-columns: auto minmax(0, max-content); column-gap: var(--space-content); justify-content: center; }
   .s-trust-10-text { grid-column: 2; grid-row: 1; }
-  /* With no logo the line starts where the strip starts. */
+  /* With no logo the line stands alone in the first column, and the middle of the strip is still its place. */
   .s-trust-10-text:only-child { grid-column: 1; }
   .s-trust-10-logo { grid-column: 1; grid-row: 1; order: 0; }
 }

@@ -1,4 +1,9 @@
 .s-features-1 { display: grid; gap: var(--space-content); }
+/*
+ * The grid closes around the items it is given (issue #266, decision A): a track is never wider than the share of a full row,
+ * so three items share a row of four between them instead of leaving a fourth cell empty, and a last row that cannot be filled
+ * takes the whole width. One column on a phone, two from 480px, three from 880px and four from 1200px.
+ */
 .s-features-1-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-content) var(--space-gap); }
 .s-features-1-item {
   display: grid;
@@ -13,13 +18,13 @@
 .s-features-1-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 
 @media (min-width: 480px) {
-  .s-features-1-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-features-1-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - var(--space-gap)) / 2 - 1px), 1fr)); }
 }
 
 @media (min-width: 880px) {
-  .s-features-1-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .s-features-1-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - 2 * var(--space-gap)) / 3 - 1px), 1fr)); }
 }
 
 @media (min-width: 1200px) {
-  .s-features-1-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .s-features-1-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - 3 * var(--space-gap)) / 4 - 1px), 1fr)); }
 }
