@@ -356,10 +356,12 @@ async function focusUnderTheBar(page: Page): Promise<string[]> {
 }
 
 // Issue #258, item 1. While a design is open on the home page the tool's bar is the one bar that sticks at the top of
-// the window, and the page kept no room under it (scroll-padding-top: 0). Going back up the wording step with Shift+Tab,
-// a browser brings the control it focuses to the top edge of the window: 15 stops of the form lay under the 57px bar at
-// 1280px, and 14 under the 107px bar at 390px (read on main). The page now keeps the bar's height for what is scrolled
-// into view, read from the tool's own token.
+// the window. Going back up the wording step with Shift+Tab, a browser brings the control it focuses to the top edge of
+// the window: 15 stops of the form lay under the 57px bar at 1280px, and 14 under the 107px bar at 390px (read on main).
+// Now each control of the tool under the bar keeps the bar's height above itself when it is scrolled into view
+// (scroll-margin-top, from the tool's own token). The room is not kept by the page (scroll-padding-top): room kept there
+// reached into the preview, and a click inside the frame scrolled the page until the frame stood under the bar
+// (tests/e2e/phone.spec.ts).
 for (const width of KEYBOARD_WIDTHS) {
   test(`with the keyboard, a focused control of the wording step never stops under the tool's bar, at ${width.width}px`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: width.width, height: width.height }, hasTouch: width.mobile, isMobile: width.mobile, reducedMotion: 'reduce' });
@@ -368,10 +370,16 @@ for (const width of KEYBOARD_WIDTHS) {
       await openBuilder(page);
       await page.getByRole('button', { name: 'Next: your wording' }).click();
       await expect(designer(page).getByRole('heading', { name: 'Your wording' })).toBeVisible();
-      // The room the page keeps is the bar's height at least (its token, plus the room for the ring of the focus).
-      const kept = await page.evaluate(() => ({ padding: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop), bar: document.querySelector('.b-bar')!.getBoundingClientRect().height }));
+      // Every control of the form keeps the bar's height at least above itself (its scroll margin: the token, plus the
+      // room for the ring of the focus), and the page itself keeps none.
+      const kept = await page.evaluate(() => {
+        const bar = document.querySelector('.b-bar')!.getBoundingClientRect().height;
+        const margins = [...document.querySelectorAll('.b-split-form :is(input, textarea, button, select, a)')].map((one) => parseFloat(getComputedStyle(one).scrollMarginTop));
+        return { bar, least: Math.min(...margins), page: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) };
+      });
       expect(kept.bar).toBeGreaterThan(0);
-      expect(kept.padding, 'the room kept under the bar').toBeGreaterThanOrEqual(kept.bar);
+      expect(kept.least, 'the room a control keeps under the bar').toBeGreaterThanOrEqual(kept.bar);
+      expect(kept.page, 'the room the page keeps').toBe(0);
       expect(await focusUnderTheBar(page)).toEqual([]);
     } finally {
       await context.close();
