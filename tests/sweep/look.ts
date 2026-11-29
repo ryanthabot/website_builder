@@ -20,6 +20,14 @@ export interface Reading {
 type Numbers = Record<string, number | number[]>;
 /** A reading that runs in the page: `layout` is the name of the layout, as "header-2". */
 export type InPage = (layout: string) => Numbers;
+/** What a reading gave before its fix, under one theme, and how many faults `faults` must say of it. */
+export interface KnownBad {
+  /** The theme the numbers were read under, when they were read under one that is not the default. */
+  theme?: string;
+  numbers: Numbers;
+  /** How many faults `faults` must say of them. */
+  faults: number;
+}
 export interface Probe {
   layout: string;
   width: number;
@@ -27,12 +35,13 @@ export interface Probe {
   title: string;
   probe: InPage;
   faults: (numbers: Numbers) => string[];
-  /** The numbers the reading gave before the fix, and how many faults `faults` must say of them. */
-  knownBad: { numbers: Numbers; faults: number };
+  /**
+   * The numbers the reading gave before the fix, and how many faults `faults` must say of them: those it was written for, and, for a reading that
+   * showed a fault under another theme (issue #304), those read under that theme on main before its fix. One, or several.
+   */
+  knownBad: KnownBad | KnownBad[];
   /** The issue the reading is written for, as the test's title says it. The readings of issue #263 name none. */
   issue?: number;
-  /** The theme the page is read under, when the fault shows under one that is not the default (issue #268, D: a page reads the same under all ten). */
-  theme?: string;
   /** The wording of the page, when the fault shows with one that is not the default (issue #266: one category alone in a menu). */
   size?: 'default' | 'long' | 'min' | 'many';
   /** The row is read with one, two or three items (issue #283). Two is the page of the minimum; one is kept from it. */
@@ -794,7 +803,11 @@ export const PROBES: Probe[] = [
   // hero-2, hero-6 and hero-7 kept the room of a section above their photo "so a header that lies over the hero stands on the band": but no header lies over a hero (header-4 stands in the flow above it since issue #192), so the band stood empty.
   ...[2, 6, 7].map((number): Probe => ({
     layout: `hero-${number}`, width: 1280, title: 'the photo that opens it stands at the top of the section, and no empty band stands under the last thing drawn', probe: photoAtTheTop, faults: bandFaults,
-    knownBad: { numbers: { above: 102.5, below: number === 7 ? 102.5 : 0 }, faults: number === 7 ? 2 : 1 },
+    knownBad: [
+      { numbers: { above: 102.5, below: number === 7 ? 102.5 : 0 }, faults: number === 7 ? 2 : 1 },
+      // Issue #304: the same reading under Retro & Nostalgic on main (36a841f). The 2px were that theme's own border above and below the band; `bandFaults` says what it lets through.
+      { theme: 'retro', numbers: { above: 2, below: 2 }, faults: 2 },
+    ],
   })),
   {
     layout: 'hero-3', width: 390, title: 'each figure\u2019s label stands under its value, and the cells are of one width', probe: figuresOf,
@@ -802,7 +815,17 @@ export const PROBES: Probe[] = [
       ...(gaps as number[]).flatMap((gap, at) => (gap > 8 ? [`the label of figure ${at + 1} stands ${gap}px under the last line of its value`] : [])),
       ...(spread(cells as number[]) > 1 ? [`the cells of the figures are not of one width: ${list(cells as number[])}`] : []),
     ],
-    knownBad: { numbers: { cells: [105.5, 122.5, 122.5], gaps: [142, 174, 142] }, faults: 4 },
+    knownBad: [
+      { numbers: { cells: [105.5, 122.5, 122.5], gaps: [142, 174, 142] }, faults: 4 },
+      /*
+       * Issue #304: the same reading at 390px under the four themes whose line is 2px, on main (36a841f). Their cells' boxes differ by that line, which
+       * stands inside the box of every cell but the first; `figuresOf` says what it lets through.
+       */
+      { theme: 'bold', numbers: { cells: [128.5, 130.5, 130.5], gaps: [3, 3, 3] }, faults: 1 },
+      { theme: 'playful', numbers: { cells: [126, 128, 128], gaps: [-5, -5, -5] }, faults: 1 },
+      { theme: 'retro', numbers: { cells: [126, 128, 128], gaps: [-1.5, -1.5, -1.5] }, faults: 1 },
+      { theme: 'creative', numbers: { cells: [126, 128, 128], gaps: [2, 2, 2] }, faults: 1 },
+    ],
   },
   {
     layout: 'header-5', width: 1280, title: 'the two halves of the links and the button stand in the row of the brand', probe: zonesOf,
@@ -846,7 +869,13 @@ export const PROBES: Probe[] = [
       ...(spread(lefts as number[]) > 1 ? [`the rows of the hours do not begin at one place: ${list(lefts as number[])}`] : []),
       ...((lefts as number[]).some((left) => left < (iconRight as number)) ? [`a row of the hours begins under its icon (the icon ends at ${iconRight}px)`] : []),
     ],
-    knownBad: { numbers: { iconRight: 37, lefts: [42, 20, 20] }, faults: 2 },
+    knownBad: [
+      { numbers: { iconRight: 37, lefts: [42, 20, 20] }, faults: 2 },
+      // Issue #304: the same reading at 390px under the three themes whose small type lets two rows share a line, on main (36a841f): the second row stood beside the first, and the third wrapped with its dot.
+      { theme: 'luxury', numbers: { iconRight: 40.5, lefts: [47, 195.5, 47] }, faults: 1 },
+      { theme: 'bold', numbers: { iconRight: 33, lefts: [39.5, 201, 39.5] }, faults: 1 },
+      { theme: 'corporate', numbers: { iconRight: 36.5, lefts: [43, 203.5, 43] }, faults: 1 },
+    ],
   },
   ...[['header-3'], ['header-6'], ['header-8']].map(([layout]): Probe => ({
     layout: layout!, width: 1280, title: 'the icon of the phone stands beside its words', probe: phoneOf,
@@ -873,9 +902,9 @@ export const PROBES: Probe[] = [
   },
   {
     // The lone digit shows where the type is the widest: under Warm at 1280px, "Test street address 0" broke before its 0.
-    layout: 'location-8', width: 1280, theme: 'warm', issue: 268, title: 'no line of the address ends on a line of its own that holds a lone digit', probe: orphansOf,
+    layout: 'location-8', width: 1280, issue: 268, title: 'no line of the address ends on a line of its own that holds a lone digit', probe: orphansOf,
     faults: ({ orphans }) => ((orphans as number) > 0 ? [`${orphans} runs of text wrap onto a last line of three characters or fewer`] : []),
-    knownBad: { numbers: { orphans: 1 }, faults: 1 },
+    knownBad: { theme: 'warm', numbers: { orphans: 1 }, faults: 1 },
   },
   ...['contact-6', 'location-8'].map((layout): Probe => ({
     layout, width: 1280, issue: 268, title: 'each card closes around what it holds: no blank stands under the last thing in a card', probe: cardRoom,
@@ -1026,7 +1055,14 @@ const LOOK_269: Probe[] = [
    */
   ...([390, 768, 1280] as const).map((width): Probe => ({
     layout: 'about-7', width, size: 'many', issue: 269, title: 'one person takes the whole track, and a last person alone under a full row stands in the middle of it', probe: teamOf, faults: teamFaults,
-    knownBad: { numbers: KNOWN_BAD_TEAM[width]!, faults: 1 },
+    knownBad: [
+      { numbers: KNOWN_BAD_TEAM[width]!, faults: 1 },
+      /*
+       * Issue #304: on a phone under Bold & Edgy on main (36a841f), the one person stood 352px wide in a track of 358px. The track was capped at 22rem for a wide page, and that theme's narrower
+       * gutter left the track of a phone wider than the cap.
+       */
+      ...(width === 390 ? [{ theme: 'bold', numbers: { items: 1, track: 358, perRow: [1], widths: [352], before: [3], after: [3] }, faults: 1 }] : []),
+    ],
   })),
   /*
    * The quiet way to go of cta-1 and cta-6, a link of two letters in the fixture: 39px wide. A target is 44px at least (the kit's own rule,
@@ -1516,9 +1552,9 @@ const LOOK_267: Probe[] = [
   },
   ...([['footer-2', 1280, 'bold'], ['footer-5', 1280, 'creative'], ['footer-5', 1024, 'creative']] as [string, number, string][]).map(([layout, width, theme]): Probe => ({
     // Under Bold the copyright of footer-2 ended on a lone "0"; under Creative an address line of footer-5 ended on a lone "0" at 1280px, and the address to write to broke a letter short of its line at 1024px.
-    layout: layout!, width: width!, theme: theme!, issue: 267, title: 'no run of text wraps onto a last line of three characters or fewer', probe: orphansOf,
+    layout: layout!, width: width!, issue: 267, title: 'no run of text wraps onto a last line of three characters or fewer', probe: orphansOf,
     faults: ({ orphans }) => ((orphans as number) > 0 ? [`${orphans} runs of text wrap onto a last line of three characters or fewer`] : []),
-    knownBad: { numbers: { orphans: 1 }, faults: 1 },
+    knownBad: { theme: theme!, numbers: { orphans: 1 }, faults: 1 },
   })),
 ];
 PROBES.push(...LOOK_267);
