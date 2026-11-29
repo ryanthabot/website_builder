@@ -26,7 +26,8 @@ import { expect, vi } from 'vitest';
  *   a refusal is made by the check the plan says it is (Task 4.3, Step 4).
  */
 
-export const ORIGIN = 'http://builder.test';
+/** Where the tests come from: a local host, on HTTP as the dev runtime is. The Worker sends a request over HTTP from any other host to HTTPS (issue #318). */
+export const ORIGIN = 'http://localhost:8777';
 /** Cloudflare's published test secret. With it, in development only, the published dummy token passes without a call. */
 export const TEST_SECRET = '1x0000000000000000000000000000000AA';
 /** A key made up for these tests, as `.dev.vars.example` gives one: it names the rows of the database's rate limit. */
