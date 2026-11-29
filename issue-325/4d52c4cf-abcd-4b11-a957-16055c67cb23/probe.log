@@ -1,0 +1,76 @@
+PROBE-325
+1. .dev.vars: written from the committed example, with a made-up key (re_probe325000000000000000000000000).
+2. The command, that of the webServer: npm run dev -- --port 12413 --strictPort
+3. The environment: process.env, then the webServer's env: BLOG_DRAFTS=1 and E2E_RUN=1. In this process: E2E_RUN=not set, RESEND_API_KEY=not set.
+4. The server answers /api/config on the port the config draws (12413): true
+5. POST /api/designs answered 201; POST /api/designs/<token>/submit answered 200 {"ok":true}
+6. The server is stopped (exit 1). The .dev.vars the probe wrote is deleted: true.
+
+The sending service was asked 2 time(s): lines of the log that say it answered:
+    [stderr] POST /api/designs/:token/submit: the lead email was not sent, because the sending service answered 401.
+    [stderr] POST /api/designs/:token/submit: the client's receipt was not sent, because the sending service answered 401.
+Lines of the log from the mailer (2):
+    [stdout] PROBE-325 sendMail: E2E_RUN=undefined; BLOG_DRAFTS=undefined; 15 names in all: ADMIN_NOTIFY_EMAIL, ADMIN_SETUP_KEY, ASSETS, DB, ENV, LOGIN_LIMITER, MAIL_FROM, PHOTOS, RESEND_API_KEY, SESSION_SECRET, SUBMIT_LIMITER, TURNSTILE_EXPECTED_HOST, TURNSTILE_SECRET_KEY, TURNSTILE_SITE_KEY, UPLOAD_LIMITER
+    [stdout] PROBE-325 sendMail: E2E_RUN=undefined; BLOG_DRAFTS=undefined; 15 names in all: ADMIN_NOTIFY_EMAIL, ADMIN_SETUP_KEY, ASSETS, DB, ENV, LOGIN_LIMITER, MAIL_FROM, PHOTOS, RESEND_API_KEY, SESSION_SECRET, SUBMIT_LIMITER, TURNSTILE_EXPECTED_HOST, TURNSTILE_SECRET_KEY, TURNSTILE_SITE_KEY, UPLOAD_LIMITER
+
+The whole log of the dev server:
+    [stdout] > website-creator@0.0.0 dev
+    [stdout] > npm run pages && vite dev --port 12413 --strictPort
+    [stdout] > website-creator@0.0.0 pages
+    [stdout] > vite build --config vite.pages.config.ts && node dist-pages/build.js
+    [stdout] [36mvite v8.3.8 [32mbuilding ssr environment for production...[36m[39m
+    [stdout] transforming...
+    [stdout] ✓ 584 modules transformed.
+    [stdout] rendering chunks...
+    [stdout] computing gzip size...
+    [stdout] dist-pages/build.js  1,305.05 kB │ gzip: 182.16 kB
+    [stdout] [32m✓ built in 300ms[39m
+    [stdout] wrote public/how-it-works/index.html
+    [stdout] wrote public/prices/index.html
+    [stdout] wrote public/accessibility/index.html
+    [stdout] wrote public/cookies/index.html
+    [stdout] wrote public/privacy/index.html
+    [stdout] wrote public/service-agreement/index.html
+    [stdout] wrote public/terms/index.html
+    [stdout] wrote public/blog/index.html
+    [stdout] wrote public/blog/what-to-have-ready/index.html
+    [stdout] wrote public/blog/how-the-process-goes/index.html
+    [stdout] wrote public/feed.xml
+    [stdout] wrote dist-pages/home.html
+    [stdout] wrote dist-pages/app.html
+    [stdout] wrote dist-pages/site.json
+    [stdout] wrote public/404.html
+    [stdout] wrote public/robots.txt
+    [stdout] wrote public/sitemap.xml
+    [stdout] wrote public/pages.css
+    [stdout] wrote public/_headers
+    [stdout] wrote public/og.jpg
+    [stdout] wrote public/designer.webp
+    [stdout] wrote public/designer-phone.webp
+    [stderr] [33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+    [stderr]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+    [stderr] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+    [stdout] Using secrets defined in .dev.vars
+    [stdout]   [32m[1mVITE[22m v8.3.8[39m  [2mready in [0m[1m4011[22m[2m[0m ms[22m
+    [stdout]   [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m12413[22m/[39m
+    [stdout] [2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+    [stdout]   [32m➜[39m  [1mDebug[22m:   [2m[33mhttp://localhost:[1m12413[22m[2m/__debug[39m[22m
+    [stdout] The Cloudflare Vite plugin detected this dev session is running in an AI agent.
+    [stdout] The Local Explorer API is available at http://localhost:12413/cdn-cgi/local/explorer/api
+    [stdout] Useful routes:
+    [stdout]   GET http://localhost:12413/cdn-cgi/local/explorer/api/local/workers - local Workers and bindings
+    [stdout]   POST http://localhost:12413/cdn-cgi/local/explorer/api/local/scheduled?worker=<name> - invoke a Worker's scheduled handler; cron is required (see the OpenAPI schema for the full request)
+    [stdout]   GET http://localhost:12413/cdn-cgi/local/explorer/api/storage/kv/namespaces - KV namespaces
+    [stdout]   GET http://localhost:12413/cdn-cgi/local/explorer/api/d1/database - D1 databases
+    [stdout]   GET http://localhost:12413/cdn-cgi/local/explorer/api/r2/buckets - R2 buckets
+    [stdout]   GET http://localhost:12413/cdn-cgi/local/explorer/api/workers/durable_objects/namespaces - Durable Object namespaces
+    [stdout]   GET http://localhost:12413/cdn-cgi/local/explorer/api/workflows - Workflows
+    [stdout]   POST http://localhost:12413/cdn-cgi/local/explorer/api/local/observability/query - run a read-only SQL query (SELECT/WITH only) over captured request traces and console logs. Tables: spans, logs (read attributes via json(attributes)). Example:
+    [stdout]     curl -X POST http://localhost:12413/cdn-cgi/local/explorer/api/local/observability/query -H 'Content-Type: application/json' -d '{"sql":"SELECT service, name, outcome, duration_ms FROM spans WHERE parent_id IS NULL LIMIT 20"}'
+    [stdout]   POST http://localhost:12413/cdn-cgi/local/explorer/api/local/observability/clear - clear all captured traces and logs
+    [stdout] If the routes above don't cover what you need, fetch the full OpenAPI schema (large - use only as a last resort):
+    [stdout]   GET http://localhost:12413/cdn-cgi/local/explorer/api - OpenAPI schema
+    [stdout] PROBE-325 sendMail: E2E_RUN=undefined; BLOG_DRAFTS=undefined; 15 names in all: ADMIN_NOTIFY_EMAIL, ADMIN_SETUP_KEY, ASSETS, DB, ENV, LOGIN_LIMITER, MAIL_FROM, PHOTOS, RESEND_API_KEY, SESSION_SECRET, SUBMIT_LIMITER, TURNSTILE_EXPECTED_HOST, TURNSTILE_SECRET_KEY, TURNSTILE_SITE_KEY, UPLOAD_LIMITER
+    [stdout] PROBE-325 sendMail: E2E_RUN=undefined; BLOG_DRAFTS=undefined; 15 names in all: ADMIN_NOTIFY_EMAIL, ADMIN_SETUP_KEY, ASSETS, DB, ENV, LOGIN_LIMITER, MAIL_FROM, PHOTOS, RESEND_API_KEY, SESSION_SECRET, SUBMIT_LIMITER, TURNSTILE_EXPECTED_HOST, TURNSTILE_SECRET_KEY, TURNSTILE_SITE_KEY, UPLOAD_LIMITER
+    [stderr] POST /api/designs/:token/submit: the lead email was not sent, because the sending service answered 401.
+    [stderr] POST /api/designs/:token/submit: the client's receipt was not sent, because the sending service answered 401.
