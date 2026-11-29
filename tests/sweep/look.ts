@@ -146,10 +146,33 @@ export function phoneOf(layout: string): Numbers {
   return { iconRight: Math.round(icon.right * 2) / 2, iconCentre: Math.round((icon.top + icon.height / 2) * 2) / 2, wordsLeft: Math.round(left * 2) / 2, wordsCentre: Math.round(((top + bottom) / 2) * 2) / 2, em: parseFloat(getComputedStyle(box).fontSize) };
 }
 
+/**
+ * The photo that opens hero-2, hero-6 or hero-7 against the top of its section, and the last thing drawn in the section
+ * against its end: the band of the section standing empty over the one and under the other. Runs in the page.
+ */
+export function photoAtTheTop(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const section = root.getBoundingClientRect();
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const first = root.querySelector('img')!.getBoundingClientRect();
+  const last = Math.max(...[...root.querySelectorAll('img, .ui-card, [class$="-bar"]')].map((el) => el.getBoundingClientRect().bottom));
+  return { above: round(first.top - section.top), below: round(section.bottom - last) };
+}
+
 const list = (values: number[]): string => values.map((value) => `${value}px`).join(', ');
 const spread = (values: number[]): number => Math.max(...values) - Math.min(...values);
 
+const bandFaults = ({ above, below }: Numbers): string[] => [
+  ...((above as number) > 1 ? [`an empty band of the section stands ${above}px over the photo that opens it`] : []),
+  ...((below as number) > 1 ? [`an empty band of the section stands ${below}px under the last thing drawn in it`] : []),
+];
+
 export const PROBES: Probe[] = [
+  // hero-2, hero-6 and hero-7 kept the room of a section above their photo "so a header that lies over the hero stands on the band": but no header lies over a hero (header-4 stands in the flow above it since issue #192), so the band stood empty.
+  ...[2, 6, 7].map((number): Probe => ({
+    layout: `hero-${number}`, width: 1280, title: 'the photo that opens it stands at the top of the section, and no empty band stands under the last thing drawn', probe: photoAtTheTop, faults: bandFaults,
+    knownBad: { numbers: { above: 102.5, below: number === 7 ? 102.5 : 0 }, faults: number === 7 ? 2 : 1 },
+  })),
   {
     layout: 'hero-3', width: 390, title: 'each figure\u2019s label stands under its value, and the cells are of one width', probe: figuresOf,
     faults: ({ cells, gaps }) => [
