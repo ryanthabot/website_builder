@@ -43,6 +43,12 @@ export default function Pricing6({ section, content, ctx }: LayoutProps) {
     if (period === undefined) loose.push({ plan, index });
     else periods.set(period, [...(periods.get(period) ?? []), { plan, index }]);
   });
+  // The period that is open when the page loads: the one that holds the marked plan, so the plan the client asked to
+  // highlight is seen at once; the first when the marked plan has no period of its own (issue #299). Every period used to
+  // be written open, and a browser that reads the shared name kept the first of them only: the marked plan then sat in a
+  // closed period whenever it was not in the first. The page now says which one is open, and a browser that reads no name
+  // opens that one too.
+  const openPeriod = [...periods].find(([, entries]) => entries.some(({ index }) => index === mark))?.[0] ?? periods.keys().next().value;
   const card = ({ plan, index }: Entry) => {
     const marked = index === mark;
     const text = shown(plan.text);
@@ -82,12 +88,13 @@ export default function Pricing6({ section, content, ctx }: LayoutProps) {
       <Container class="s-pricing-6-inner">
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={pricing.heading} intro={pricing.intro} />
         <div class="s-pricing-6-views">
-          {/* Each period is a control that opens and closes its prices. Every period is written open, so a browser that
-              reads no name shows them all. One that reads the shared name keeps a single period open at a time: pressing
-              the control of another period shows that one and closes the first, with no script. What a closed period
-              holds waits behind its control, which needs no script. */}
+          {/* Each period is a control that opens and closes its prices. Every period shares one name, so a browser that
+              reads it keeps a single period open at a time: pressing the control of another period shows that one and closes
+              the first, with no script. One period is written open, the one that holds the marked plan, and a browser that
+              reads no name opens that one and leaves the others as they stand. What a closed period holds waits behind its
+              control, which needs no script. */}
           {[...periods].map(([period, entries]) => (
-            <details class="s-pricing-6-view" name={`${section.id}-period`} open={true} key={period}>
+            <details class="s-pricing-6-view" name={`${section.id}-period`} open={period === openPeriod} key={period}>
               <summary class="s-pricing-6-toggle">
                 <span class="s-pricing-6-label">{period}</span>
                 <Icon name="plus" class="s-pricing-6-icon" />
