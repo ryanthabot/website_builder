@@ -72,7 +72,7 @@ Your website is built to work on phones and to load fast. We do not promise any 
 
 ## Privacy
 
-Our [Privacy policy](privacy/) says what we ask you for and what we do with it.
+Our [Privacy policy](../privacy/) says what we ask you for and what we do with it.
 
 ## Ending the agreement
 

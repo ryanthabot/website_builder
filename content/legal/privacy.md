@@ -40,7 +40,7 @@ Your design and your photographs stay in your own browser until you save or send
 
 ## Cookies
 
-The builder sets no cookie for you as a visitor. It sets one only to keep an administrator signed in, and one to remember your choice about cookies if a statistics tool is switched on. The [Cookie policy](cookies/) lists every cookie by name, with what it is for and how long it lasts.
+The builder sets no cookie for you as a visitor. It sets one only to keep an administrator signed in, and one to remember your choice about cookies if a statistics tool is switched on. The [Cookie policy](../cookies/) lists every cookie by name, with what it is for and how long it lasts.
 
 ## Who carries it
 

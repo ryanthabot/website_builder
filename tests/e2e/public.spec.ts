@@ -3,8 +3,17 @@ import AxeBuilder from '@axe-core/playwright';
 import { installApiMock } from '../helpers/api';
 import { stubTurnstile } from '../helpers/turnstile';
 
-const PAGES = ['/prices/', '/how-it-works/'];
+// Task 3.11: the five legal pages are public pages too, in every test below.
+const PAGES = ['/prices/', '/how-it-works/', '/privacy/', '/terms/', '/service-agreement/', '/cookies/', '/accessibility/'];
 const ALL = ['/', ...PAGES];
+/** The five legal pages, by the name of the link the footer of every page gives them (Task 3.11). */
+const LEGAL: readonly (readonly [name: string, folder: string])[] = [
+  ['Privacy policy', 'privacy'],
+  ['Terms of use', 'terms'],
+  ['Service agreement', 'service-agreement'],
+  ['Cookie policy', 'cookies'],
+  ['Accessibility statement', 'accessibility'],
+];
 
 test('the home page can be read with JavaScript switched off', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
@@ -46,6 +55,17 @@ test('every public page but the home page is whole without the designer, and car
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(await page.locator('#app').count(), path).toBe(0);
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Prices' }), path).toBeVisible();
+  }
+});
+
+test('the footer of every public page links to each of the five legal pages by name', async ({ page }) => {
+  for (const path of ALL) {
+    await page.goto(path);
+    const footer = page.getByRole('contentinfo');
+    for (const [name, folder] of LEGAL) {
+      // The home page writes its links from the root, and every other page from its own folder: each leads to the page's own address.
+      await expect(footer.getByRole('link', { name, exact: true }), `${path}: ${name}`).toHaveAttribute('href', new RegExp(`(?:^|/)${folder}/$`));
+    }
   }
 });
 

@@ -8,6 +8,7 @@ import { blogListPage, content, legalPageOf, pageOf, postPage } from '../../src/
 import { COOKIE_TEXT, cookieTable, cookieTableHtml } from '../../src/pages/cookies';
 import { checkLegalPages, fillTokens, legalBody, legalInOrder, LEGAL_POINTS } from '../../src/pages/legal';
 import { type PageInput, renderPage } from '../../src/pages/render';
+import { type MarkdownFile } from '../../src/pages/read';
 import { SERVER_COOKIES } from '../../src/shared/cookies';
 import { SITE } from '../../content/site';
 
@@ -73,6 +74,9 @@ describe('what the build makes of them', () => {
   const { pages, legal: onDisk, nav, legalLinks } = content();
   const file = (name: string) => onDisk.find((page) => page.name === name)!;
   const made = (name: string, tools: PageInput['tools'] = []) => legalPageOf(SITE, file(name), nav, legalLinks, tools);
+  /** A page of content/ as the build writes it: a legal page through `legalPageOf`, and any other through `pageOf`. */
+  const htmlOf = (page: MarkdownFile, tools: PageInput['tools'] = []): string =>
+    page.name in LEGAL_POINTS ? legalPageOf(SITE, page, nav, legalLinks, tools) : pageOf(SITE, page, nav, legalLinks, tools);
   const cookieNames = (html: string): string[] => [...html.matchAll(/<code>([^<]+)<\/code>/g)].map((match) => match[1]!);
   const headings = (html: string): string[] => [...html.matchAll(/<h2 id="([^"]+)">/g)].map((match) => match[1]!);
 
@@ -130,8 +134,7 @@ describe('what the build makes of them', () => {
       { label: 'Accessibility statement', target: 'accessibility/' },
     ]);
     for (const page of [...pages, ...onDisk]) {
-      const html = page.name === 'privacy' ? made('privacy') : pageOf(SITE, page, nav, legalLinks);
-      for (const link of legalLinks) expect(html, `${page.name}: ${link.label}`).toContain(`<a href="../${link.target}">${link.label}</a>`);
+      for (const link of legalLinks) expect(htmlOf(page), `${page.name}: ${link.label}`).toContain(`<a href="../${link.target}">${link.label}</a>`);
     }
   });
 
@@ -144,7 +147,7 @@ describe('what the build makes of them', () => {
     // The table sits in the box that scrolls inside the column and takes the keyboard, under the same caption and four columns as a client site's.
     expect(off).toMatch(/<p>No statistics tool is switched on[^<]*<\/p>\n<div class="pg-table" role="region" aria-label="Table" tabindex="0">\n<table>\n {2}<caption>Cookies this website sets<\/caption>/);
     for (const heading of ['Cookie', 'What it is for', 'Kind', 'How long it lasts']) expect(off).toContain(`<th scope="col">${heading}</th>`);
-    expect(off).toMatch(/<tr><td><code>wc_session<\/code><\/td><td>[^<]+<\/td><td>[^<]+<\/td><td>12 hours<\/td><\/tr>/);
+    expect(off).toMatch(new RegExp(`<tr><td><code>wc_session</code></td><td>[^<]+</td><td>[^<]+</td><td>${SERVER_COOKIES[0]!.lasts}</td></tr>`));
   });
 
   it('with a tool on, the Cookie policy names the consent cookie and the tool, and the banner stands open at the end', () => {
@@ -161,8 +164,7 @@ describe('what the build makes of them', () => {
   it('puts the banner on every page the build writes when a tool is on, and on none when no tool is', () => {
     const post: Post = { slug: 'a-post', title: 'A post', description: '', published: '2026-01-05', updated: '2026-01-05', author: 'A', tags: [], draft: false, body: '', folder: '' };
     const every = (tools: PageInput['tools']): string[] => [
-      ...pages.map((page) => pageOf(SITE, page, nav, legalLinks, tools)),
-      ...onDisk.map((page) => legalPageOf(SITE, page, nav, legalLinks, tools)),
+      ...[...pages, ...onDisk].map((page) => htmlOf(page, tools)),
       blogListPage(SITE, [], nav, legalLinks, tools),
       postPage(SITE, post, [], nav, legalLinks, tools),
     ];

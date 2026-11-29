@@ -10,7 +10,7 @@ These are the rules for using {{name}}. By using it, you agree to them. On this 
 
 ## What the service is
 
-{{name}} is a tool for designing a one-page website and sending it to us as an enquiry. It is not hosting, not a finished website, and not legal advice. No payment is taken in the builder. If you decide to buy, the [Service agreement](service-agreement/) says what you get, and the [prices page](../prices/) says what it costs.
+{{name}} is a tool for designing a one-page website and sending it to us as an enquiry. It is not hosting, not a finished website, and not legal advice. No payment is taken in the builder. If you decide to buy, the [Service agreement](../service-agreement/) says what you get, and the [prices page](../prices/) says what it costs.
 
 ## Who may use it
 
@@ -46,7 +46,7 @@ Your content is yours, as [Your content](#your-content) says. The builder itself
 
 ## Other websites
 
-The bot check on the send step is the only thing loaded from another server when no statistics tool is switched on. If one is switched on, you are asked first, as the [Cookie policy](cookies/) says. Other websites have their own rules, and those rules are not ours.
+The bot check on the send step is the only thing loaded from another server when no statistics tool is switched on. If one is switched on, you are asked first, as the [Cookie policy](../cookies/) says. Other websites have their own rules, and those rules are not ours.
 
 ## Changes
 
