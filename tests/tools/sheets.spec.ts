@@ -157,18 +157,42 @@ test('sheet tool: footer-7 and footer-10 have their call button, because the she
   ]);
 });
 
-test('sheet tool: a photograph stands in every photo slot, and the stand-in of the tool nowhere', async ({ page }) => {
+test('sheet tool: every layout that has a photo slot draws a photograph on its sheet, and the stand-in of the tool nowhere', async ({ page }) => {
   test.skip(PHOTOGRAPHS === 0, 'no photograph is under artifacts/sheets-photos: run node scripts/sheets-photos.mjs');
+  // Every sheet of a section type that has a layout with a slot, one after another.
+  test.setTimeout(180_000);
   await serveGallery(page);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(sheetOf('gallery'));
-  await drawn(page);
-  const photos = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLIFrameElement>('iframe[title]')].flatMap((frame) =>
-      [...frame.contentDocument!.querySelectorAll('img.ui-photo')].map((img) => [frame.title, img.getAttribute('src') ?? '', img.closest('.ui-photo-placeholder') !== null] as const),
-    ),
-  );
-  expect(photos.length).toBeGreaterThan(0);
-  for (const [key, src] of photos) expect(src, key).toMatch(/^(\.\.\/)*__photo\/\d+\.jpg$/);
-  expect(photos.filter(([, , quiet]) => quiet), 'a slot that shows no photograph').toEqual([]);
+  // A layout whose slot is read from a photo that the content format carries for no section of its own (footer-9, contact-7) drew nothing before the sheet gave it one: this is what caught it.
+  const types = SECTION_TYPES.filter((type) => [...LAYOUTS].some(([key, mod]) => key.startsWith(`${type}-`) && mod.meta.slots.length > 0));
+  expect(types).toEqual(expect.arrayContaining(['footer', 'contact']));
+  const read = new Map<string, { photographs: string[]; quiet: boolean }>();
+  for (const type of types) {
+    await page.goto(sheetOf(type));
+    await drawn(page);
+    for (const [key, seen] of await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLIFrameElement>('iframe[title]')].map((frame) => {
+        const doc = frame.contentDocument!;
+        // A photograph is an <img> of its own or the <img> inside a <picture> of two shapes.
+        const photographs = [...doc.querySelectorAll('.ui-photo')]
+          .map((slot) => (slot.tagName === 'IMG' ? slot : slot.querySelector('img')))
+          .filter((img): img is HTMLImageElement => img !== null)
+          .map((img) => img.getAttribute('src') ?? '');
+        return [frame.title, { photographs, quiet: doc.querySelector('.ui-photo-placeholder') !== null }] as const;
+      }),
+    )) {
+      read.set(key, seen);
+    }
+  }
+  expect([...read.keys()]).toEqual(expect.arrayContaining(['footer-9', 'contact-7']));
+  let withSlot = 0;
+  for (const [key, mod] of LAYOUTS) {
+    if (mod.meta.slots.length === 0 || !read.has(key)) continue;
+    withSlot += 1;
+    const seen = read.get(key)!;
+    expect(seen.photographs.length, `${key} has ${mod.meta.slots.length} slot(s) and draws ${seen.photographs.length} photograph(s)`).toBeGreaterThan(0);
+    for (const src of seen.photographs) expect(src, key).toMatch(/^(\.\.\/)*__photo\/\d+\.jpg$/);
+    expect(seen.quiet, `${key}: a slot that shows no photograph`).toBe(false);
+  }
+  expect(withSlot).toBeGreaterThan(20);
 });

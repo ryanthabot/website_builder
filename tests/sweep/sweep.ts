@@ -64,7 +64,18 @@ export function layoutDocument(layout: string, themeId: string, size: FixtureSiz
     const at = Number(/(\d+)$/.exec(photoId)?.[1]) % found.length;
     return `${PHOTO_URL}/${found[at]}`;
   };
-  if (look === 'sheet') content.site.phone = SHEET_PHONE;
+  if (look === 'sheet') {
+    content.site.phone = SHEET_PHONE;
+    // Two layouts read a photo that the content format carries for no section of their own (B.1 gives a footer and a contact
+    // section no photo): the photo strip of footer-9 and the photograph of contact-7. The fixture is built from the rules of
+    // the format, so it leaves both undefined. The sheet gives each section's content a photograph, so that the owner sees
+    // what each layout draws with one. The number at the end of the id chooses the photograph.
+    for (const [type, at] of [['footer', 0], ['contact', 3]] as const) {
+      const section = sections.find((one) => one.type === type)!;
+      const words = content.sections[section.id] as Record<string, unknown>;
+      if (words.photo === undefined) words.photo = { photoId: `p-${type}-photo-${at}`, alt: `A test photo for the ${type}'s photo` };
+    }
+  }
   // The section of the layout, as renderBody would place it: a header and a footer stand alone, and the rest inside <main>.
   const drawn = (): string => {
     const section = sections.find((one) => one.type === mod.meta.type)!;
@@ -155,7 +166,7 @@ export function sheetDocument(themeId: string, type: string): string {
   const layouts = [...LAYOUTS.keys()].filter((key) => key.startsWith(`${type}-`));
   const blocks = layouts.map((key) => {
     const page = layoutDocument(key, themeId, 'default', 'sheet').replace(/"/g, '&quot;');
-    return `<section style="padding:24px 0"><h2 style="font:600 18px system-ui;padding:0 16px 8px">${key}: ${LAYOUTS.get(key)!.meta.name}</h2><iframe title="${key}" srcdoc="${page}" style="width:100%;height:1400px;border:1px solid #ccc"></iframe></section>`;
+    return `<section style="padding:24px 0"><h2 style="font:600 18px system-ui;padding:0 16px 8px">${key}: ${LAYOUTS.get(key)!.meta.name}</h2><iframe title="${key}" data-sheet="${key}" srcdoc="${page}" style="width:100%;height:1400px;border:1px solid #ccc"></iframe></section>`;
   });
   return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>${themeId} ${type}</title></head><body style="margin:0;background:#fff">${blocks.join('\n')}<script>${SHEET_SCRIPT}</script></body></html>`;
 }

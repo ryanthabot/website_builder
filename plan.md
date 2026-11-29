@@ -24822,7 +24822,18 @@ export function layoutDocument(layout: string, themeId: string, size: FixtureSiz
     const at = Number(/(\d+)$/.exec(photoId)?.[1]) % found.length;
     return `${PHOTO_URL}/${found[at]}`;
   };
-  if (look === 'sheet') content.site.phone = SHEET_PHONE;
+  if (look === 'sheet') {
+    content.site.phone = SHEET_PHONE;
+    // Two layouts read a photo that the content format carries for no section of their own (B.1 gives a footer and a contact
+    // section no photo): the photo strip of footer-9 and the photograph of contact-7. The fixture is built from the rules of
+    // the format, so it leaves both undefined. The sheet gives each section's content a photograph, so that the owner sees
+    // what each layout draws with one. The number at the end of the id chooses the photograph.
+    for (const [type, at] of [['footer', 0], ['contact', 3]] as const) {
+      const section = sections.find((one) => one.type === type)!;
+      const words = content.sections[section.id] as Record<string, unknown>;
+      if (words.photo === undefined) words.photo = { photoId: `p-${type}-photo-${at}`, alt: `A test photo for the ${type}'s photo` };
+    }
+  }
   // The section of the layout, as renderBody would place it: a header and a footer stand alone, and the rest inside <main>.
   const drawn = (): string => {
     const section = sections.find((one) => one.type === mod.meta.type)!;
@@ -24913,7 +24924,7 @@ export function sheetDocument(themeId: string, type: string): string {
   const layouts = [...LAYOUTS.keys()].filter((key) => key.startsWith(`${type}-`));
   const blocks = layouts.map((key) => {
     const page = layoutDocument(key, themeId, 'default', 'sheet').replace(/"/g, '&quot;');
-    return `<section style="padding:24px 0"><h2 style="font:600 18px system-ui;padding:0 16px 8px">${key}: ${LAYOUTS.get(key)!.meta.name}</h2><iframe title="${key}" srcdoc="${page}" style="width:100%;height:1400px;border:1px solid #ccc"></iframe></section>`;
+    return `<section style="padding:24px 0"><h2 style="font:600 18px system-ui;padding:0 16px 8px">${key}: ${LAYOUTS.get(key)!.meta.name}</h2><iframe title="${key}" data-sheet="${key}" srcdoc="${page}" style="width:100%;height:1400px;border:1px solid #ccc"></iframe></section>`;
   });
   return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>${themeId} ${type}</title></head><body style="margin:0;background:#fff">${blocks.join('\n')}<script>${SHEET_SCRIPT}</script></body></html>`;
 }
@@ -25169,24 +25180,48 @@ test('sheet tool: footer-7 and footer-10 have their call button, because the she
   ]);
 });
 
-test('sheet tool: a photograph stands in every photo slot, and the stand-in of the tool nowhere', async ({ page }) => {
+test('sheet tool: every layout that has a photo slot draws a photograph on its sheet, and the stand-in of the tool nowhere', async ({ page }) => {
   test.skip(PHOTOGRAPHS === 0, 'no photograph is under artifacts/sheets-photos: run node scripts/sheets-photos.mjs');
+  // Every sheet of a section type that has a layout with a slot, one after another.
+  test.setTimeout(180_000);
   await serveGallery(page);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(sheetOf('gallery'));
-  await drawn(page);
-  const photos = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLIFrameElement>('iframe[title]')].flatMap((frame) =>
-      [...frame.contentDocument!.querySelectorAll('img.ui-photo')].map((img) => [frame.title, img.getAttribute('src') ?? '', img.closest('.ui-photo-placeholder') !== null] as const),
-    ),
-  );
-  expect(photos.length).toBeGreaterThan(0);
-  for (const [key, src] of photos) expect(src, key).toMatch(/^(\.\.\/)*__photo\/\d+\.jpg$/);
-  expect(photos.filter(([, , quiet]) => quiet), 'a slot that shows no photograph').toEqual([]);
+  // A layout whose slot is read from a photo that the content format carries for no section of its own (footer-9, contact-7) drew nothing before the sheet gave it one: this is what caught it.
+  const types = SECTION_TYPES.filter((type) => [...LAYOUTS].some(([key, mod]) => key.startsWith(`${type}-`) && mod.meta.slots.length > 0));
+  expect(types).toEqual(expect.arrayContaining(['footer', 'contact']));
+  const read = new Map<string, { photographs: string[]; quiet: boolean }>();
+  for (const type of types) {
+    await page.goto(sheetOf(type));
+    await drawn(page);
+    for (const [key, seen] of await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLIFrameElement>('iframe[title]')].map((frame) => {
+        const doc = frame.contentDocument!;
+        // A photograph is an <img> of its own or the <img> inside a <picture> of two shapes.
+        const photographs = [...doc.querySelectorAll('.ui-photo')]
+          .map((slot) => (slot.tagName === 'IMG' ? slot : slot.querySelector('img')))
+          .filter((img): img is HTMLImageElement => img !== null)
+          .map((img) => img.getAttribute('src') ?? '');
+        return [frame.title, { photographs, quiet: doc.querySelector('.ui-photo-placeholder') !== null }] as const;
+      }),
+    )) {
+      read.set(key, seen);
+    }
+  }
+  expect([...read.keys()]).toEqual(expect.arrayContaining(['footer-9', 'contact-7']));
+  let withSlot = 0;
+  for (const [key, mod] of LAYOUTS) {
+    if (mod.meta.slots.length === 0 || !read.has(key)) continue;
+    withSlot += 1;
+    const seen = read.get(key)!;
+    expect(seen.photographs.length, `${key} has ${mod.meta.slots.length} slot(s) and draws ${seen.photographs.length} photograph(s)`).toBeGreaterThan(0);
+    for (const src of seen.photographs) expect(src, key).toMatch(/^(\.\.\/)*__photo\/\d+\.jpg$/);
+    expect(seen.quiet, `${key}: a slot that shows no photograph`).toBe(false);
+  }
+  expect(withSlot).toBeGreaterThan(20);
 });
 ```
 
-From issue #265 a sheet shows each layout whole, as a visitor sees it. `layoutDocument(key, themeId, size, look)` takes a fourth argument. `alone` is the page of the sweep and of the gallery, the page of this part before the issue: it stays as it is, because readings of the sweep were measured on it. `sheet` is for the sheets. There a layout stands on the example page, with every section type in page order, so that a header's menu has its links and its button somewhere to go; its wording is that of the default size, with a phone that is a number (`SHEET_PHONE`); and a photograph stands in every photo slot, taken by the slot's number from `artifacts/sheets-photos/`, which `scripts/sheets-photos.mjs` fetches from Unsplash and which is never committed. CI has none: a sheet there shows the quiet placeholder of the builder (issue #235) in each slot instead. The layout is drawn alone by `renderSection`, on its own band. `sheetDocument` gives each layout a frame of 1,400px until a script in the sheet's page has waited, in that frame, for the fonts and for every image: it loads first what waits to come near the screen, asks for every face of the fonts by name, gives the frame the height of the layout, and marks it `data-ready`. `serveGallery` answers `/__photo/<n>.jpg` from that folder, and the gallery copies the photographs to `gallery-out/__photo/`. The tool, `tests/tools/sheets.spec.ts`, waits until two readings that run in the sheet's page are empty: `sheetFaults()` (a frame not ready, or shorter than its layout, or its fonts not loaded, or an image not drawn) and `bareWords()` (the words of a button or the phone standing as bare words, a header's menu without the example links, a call button not drawn). Then it takes the picture and holds the height of the picture to the height of the page. The tests of the tool follow the sheets in the file: `offers-8`, taller than the old frame, whole at 1280px; a frame pinned to 600px, reported as cut; fonts held for three seconds, waited for; header-1, header-4 and header-7 with the ten example links and a button that is a link; footer-7 and footer-10 with their call button; a photograph in every slot and the stand-in nowhere. `tests/unit/sheets-tool.test.ts` holds the three blocks above equal to their files.
+From issue #265 a sheet shows each layout whole, as a visitor sees it. `layoutDocument(key, themeId, size, look)` takes a fourth argument. `alone` is the page of the sweep and of the gallery, the page of this part before the issue: it stays as it is, because readings of the sweep were measured on it. `sheet` is for the sheets. There a layout stands on the example page, with every section type in page order, so that a header's menu has its links and its button somewhere to go; its wording is that of the default size, with a phone that is a number (`SHEET_PHONE`), and, for the footer and the contact section, a photograph where the content format carries none for them (footer-9 and contact-7 read one, and B.1 gives their sections no photo: the sheet gives each its photograph, and the number at the end of its id chooses it); and a photograph stands in every photo slot, taken by the slot's number from `artifacts/sheets-photos/`, which `scripts/sheets-photos.mjs` fetches from Unsplash and which is never committed. CI has none: a sheet there shows the quiet placeholder of the builder (issue #235) in each slot instead. The layout is drawn alone by `renderSection`, on its own band. `sheetDocument` gives each layout a frame, `iframe[title="<key>"][data-sheet="<key>"]` whose document carries `data-sheet` on its `<html>`, of 1,400px until a script in the sheet's page has waited, in that frame, for the fonts and for every image: it loads first what waits to come near the screen, asks for every face of the fonts by name, gives the frame the height of the layout, and marks it `data-ready`. `serveGallery` answers `/__photo/<n>.jpg` from that folder, and the gallery copies the photographs to `gallery-out/__photo/`. The tool, `tests/tools/sheets.spec.ts`, waits until two readings that run in the sheet's page are empty: `sheetFaults()` (a frame not ready, or shorter than its layout, or its fonts not loaded, or an image not drawn) and `bareWords()` (the words of a button or the phone standing as bare words, a header's menu without the example links, a call button not drawn). Then it takes the picture and holds the height of the picture to the height of the page. The tests of the tool follow the sheets in the file: `offers-8`, taller than the old frame, whole at 1280px; a frame pinned to 600px, reported as cut; fonts held for three seconds, waited for; header-1, header-4 and header-7 with the ten example links and a button that is a link; footer-7 and footer-10 with their call button; every layout that has a photo slot draws a photograph on its sheet, footer-9 and contact-7 among them, and the stand-in nowhere. `tests/unit/sheets-tool.test.ts` holds the three blocks above equal to their files.
 
 The project `tools` in `playwright.config.ts` is `{ name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 }`. It is not part of `npm run check`. The `webServer` of the same file stays as Task 1.1 gives it: the dev server runs on a port of the tree's own, and a run never uses a server that another tree started.
 
