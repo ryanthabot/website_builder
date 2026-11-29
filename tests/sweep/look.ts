@@ -360,6 +360,42 @@ export function columnsOf(layout: string): Numbers {
   return { columns: Number(style.columnCount), held: lefts.length, height: round(box.height), empty };
 }
 
+/**
+ * The logos of trust-7 on the page with the many wording, which holds eight: the eighth is taken away first, so that seven are
+ * read. The rows of their grid as `cellsOf` gives them, and the width of one cell with its gap, which is the most that may stand
+ * empty beside the last logo. Runs in the page.
+ */
+export function logosOf(layout: string): Numbers {
+  const grid = document.querySelector(`[class^="s-${layout} "] .s-${layout}-logos`) as HTMLElement;
+  grid.lastElementChild!.remove();
+  const edge = grid.getBoundingClientRect().right;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const cells = [...grid.children].map((cell) => cell.getBoundingClientRect());
+  const rows: DOMRect[][] = [];
+  for (const cell of cells) {
+    const row = rows.at(-1);
+    if (row && Math.abs(cell.top - row[0]!.top) <= 1) row.push(cell);
+    else rows.push([cell]);
+  }
+  const last = cells.at(-1)!;
+  // The gap between two cells of the first row, or none when the row holds one.
+  const gap = cells.length > 1 ? cells[1]!.left - cells[0]!.right : 0;
+  return {
+    logos: cells.length,
+    perRow: rows.map((row) => row.length),
+    first: round(cells[0]!.width),
+    last: round(last.width),
+    empty: round(edge - last.right),
+    cell: round(last.width + gap),
+  };
+}
+
+/** What is wrong with seven logos in a grid of square tiles: a first row of another number than four, or more room beside the last logo than one cell and its gap. */
+const logoFaults = ({ logos, perRow, first, last, empty, cell }: Numbers): string[] => [
+  ...((perRow as number[])[0] !== 4 ? [`the first row holds ${(perRow as number[])[0]} of ${logos} logos, not four (${first}px each)`] : []),
+  ...((empty as number) > (cell as number) + 1 ? [`the last logo stands ${last}px wide with ${empty}px empty beside it, where one cell and its gap is ${cell}px`] : []),
+];
+
 /** The two columns of the row of offers-6: how tall the large card is, how many rows stand in the list beside it, how tall the list is, and the room that stands empty under its last row. Runs in the page. */
 export function besideOf(layout: string): Numbers {
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
@@ -446,6 +482,10 @@ const KNOWN_BAD_CELLS_PHONE: Record<string, Numbers> = {
 };
 /** What `columnsOf` gave for offers-3 on main before the fix, at 1280px: with the default wording, and with one category alone. */
 const KNOWN_BAD_COLUMNS: Record<string, Numbers> = { default: { columns: 2, held: 2, height: 332.5, empty: [0, 190] }, min: { columns: 2, held: 1, height: 27, empty: [0] } };
+/** What `cellsOf` gave for features-1 on main before the fix at 600px, where it keeps two columns: the third item alone in the second row. */
+const KNOWN_BAD_CELLS_TABLET: Numbers = { cells: 3, perRow: [2, 1], widths: [270.5, 270.5, 270.5], short: [0, 281.5] };
+/** What `logosOf` gave on main before the fix, at 1280px with seven logos. */
+const KNOWN_BAD_LOGOS: Numbers = { logos: 7, perRow: [3, 3, 1], first: 115, last: 115, empty: 269, cell: 134.5 };
 
 export const PROBES: Probe[] = [
   // hero-2, hero-6 and hero-7 kept the room of a section above their photo "so a header that lies over the hero stands on the band": but no header lies over a hero (header-4 stands in the flow above it since issue #192), so the band stood empty.
@@ -606,6 +646,16 @@ export const PROBES: Probe[] = [
     // The two rows of the list stood 103px tall beside a card 652.5px tall: 549.5px of their column stood empty.
     layout: 'offers-6', width: 1280, issue: 266, title: 'the list beside the large card takes the height of the row: no room stands empty under its last row', probe: besideOf, faults: besideFaults,
     knownBad: { numbers: { cardHeight: 652.5, rows: 2, listHeight: 103, underList: 549.5 }, faults: 1 },
+  },
+  {
+    // features-1 keeps two columns from 480px to 879px: there too the third item stood alone, and the second cell of its row empty.
+    layout: 'features-1', width: 600, issue: 266, title: 'no cell of a row of its grid stands empty: the last odd item takes the whole row', probe: cellsOf, faults: cellFaults(false),
+    knownBad: { numbers: KNOWN_BAD_CELLS_TABLET, faults: 1 },
+  },
+  {
+    // Seven logos stood in three columns, 3, 3 and 1: the seventh 115px wide with 269px empty beside it.
+    layout: 'trust-7', width: 1280, size: 'many', issue: 266, title: 'seven logos stand in four columns: four in the first row, and no more than one cell empty beside the last', probe: logosOf, faults: logoFaults,
+    knownBad: { numbers: KNOWN_BAD_LOGOS, faults: 2 },
   },
 ];
 
