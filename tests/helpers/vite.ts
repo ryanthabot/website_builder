@@ -1,8 +1,6 @@
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, type ViteDevServer } from 'vite';
+import { tempFolder } from './scratch';
 
 let started: Promise<ViteDevServer> | undefined;
 
@@ -12,14 +10,15 @@ let started: Promise<ViteDevServer> | undefined;
  * It loads modules through `ssrLoadModule` only, so it is told to look for no dependencies to bundle: with nothing
  * telling it where to start, it would crawl `index.html`, and so the whole builder. And it keeps its cache in a folder
  * made for this process under the system's temp folder: `node_modules/.vite` is the test server's, and a server in each
- * worker writing into it left the page under test unsettled (pull request #194).
+ * worker writing into it left the page under test unsettled (pull request #194). That folder goes when the process ends
+ * (`tempFolder`, issue #312, item 9): before, each worker of every run left one.
  */
 const server = (): Promise<ViteDevServer> =>
   (started ??= createServer({
     root: fileURLToPath(new URL('../../', import.meta.url)),
     configFile: false,
     logLevel: 'error',
-    cacheDir: mkdtempSync(join(tmpdir(), 'website-creator-library-')),
+    cacheDir: tempFolder('website-creator-library-'),
     optimizeDeps: { noDiscovery: true },
     server: { middlewareMode: true, ws: false },
     appType: 'custom',

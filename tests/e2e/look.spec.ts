@@ -203,7 +203,18 @@ test('the start screen shows its button and three steps in one row, and on the h
   expect(await sideways(page)).toBe(0);
 });
 
+/**
+ * The screens the reading below walks, and the time it gives each (issue #312, item 26). Each screen is read by two
+ * audits of axe: the WCAG tags, and the one rule that carries none of them. Alone the five took 7 to 11 s; with eight
+ * workers on one machine, each loading the builder and a browser, the reading ran past the 30 s Playwright gives a test,
+ * where at two it passes. The limit grows with what the reading reads, as a test of the sweep's does
+ * (`tests/sweep/layouts.spec.ts`), and is a ceiling: the reading ends when its audits are made. No assertion is loosened.
+ */
+const AUDITED_SCREENS = 5;
+const MS_PER_AUDITED_SCREEN = 10_000;
+
 test('on the home page, with the tool open, the page has one main with the designer\'s region inside it, no accessibility violation, and the tool at the top of the window: on the five steps', async ({ page }) => {
+  test.setTimeout(AUDITED_SCREENS * MS_PER_AUDITED_SCREEN);
   await stubTurnstile(page);
   await installApiMock(page);
   await page.goto('/');
@@ -418,10 +429,41 @@ const skippedLevels = (met: { level: number; words: string }[]): string[] =>
 // `heading-order`, whose tag is best-practice, so the scans of the WCAG tags in this folder never read it; and the search
 // check reads the page before any script runs, when its headings are in order. So the order is read here, on the page as
 // the designer leaves it, at a desk's width and at a phone's: the order itself, and the audit as Lighthouse runs it.
+//
+// Issue #312, item 41 of #245: the order was held on the start screen alone. It is read on the design step and on the
+// wording step too, in the same reading, and each of the three screens is proven to fail on a heading planted out of order.
+/** The words of the heading a reading plants out of order, right after the page's own h1. */
+const PLANTED = 'Planted out of order';
 for (const width of HEADING_WIDTHS) {
-  test(`once the designer has loaded, no heading of the home page skips a level, at ${width.width}px`, async ({ browser }) => {
+  test(`once the designer has loaded, no heading of the home page skips a level, on the start screen and on the design and wording steps, at ${width.width}px`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: width.width, height: width.height }, hasTouch: width.mobile, isMobile: width.mobile });
     const page = await context.newPage();
+    /** The audit as Lighthouse runs it. */
+    const audit = (): Promise<string[]> => new AxeBuilder({ page }).withRules(['heading-order']).analyze().then((found) => found.violations.map((one) => `${one.id}: ${one.nodes.length} nodes`));
+    /** The reading of the screen that is showing: the headings met, the first being the page's own h1, the order itself, and the audit. */
+    const read = async (where: string): Promise<void> => {
+      const met = await headingsMet(page);
+      console.log(`the headings of the home page on ${where}, at ${width.width}px: ${met.map((one) => `h${one.level} ${one.words}`).join(' | ')}`);
+      expect(met[0]?.level, `${where}: the first heading met is the page's own h1`).toBe(1);
+      expect(skippedLevels(met), where).toEqual([]);
+      expect(await audit(), where).toEqual([]);
+    };
+    /**
+     * Known-bad for `read` on a step of the tool: an h4 planted right after the page's own h1 is a heading more than one
+     * level under the one before it. The reading and the audit both say so, and both say nothing once it is taken away.
+     */
+    const plantedIsRead = async (where: string): Promise<void> => {
+      await page.evaluate((words) => {
+        const planted = document.createElement('h4');
+        planted.textContent = words;
+        const own = document.querySelector('h1')!;
+        own.parentNode!.insertBefore(planted, own.nextSibling);
+      }, PLANTED);
+      expect(skippedLevels(await headingsMet(page)), where).toEqual([expect.stringMatching(/^an h4 \("Planted out of order"\) follows an h1 \(/)]);
+      expect(await audit(), where).toEqual(['heading-order: 1 nodes']);
+      await page.locator('h4', { hasText: PLANTED }).evaluateAll((all) => all.forEach((one) => one.remove()));
+      expect(await audit(), where).toEqual([]);
+    };
     try {
       await stubTurnstile(page);
       await installApiMock(page);
@@ -429,13 +471,9 @@ for (const width of HEADING_WIDTHS) {
       // The designer has loaded, and its picker has drawn its title: it is drawn only when there are designs to show.
       await expect(page.locator('.b-pick-title')).toBeVisible();
       const met = await headingsMet(page);
-      console.log(`the headings of the home page, once the designer has loaded, at ${width.width}px: ${met.map((one) => `h${one.level}`).join(' ')}`);
-      // The reading met the page's own h1 first, and the picker's title: otherwise there was nothing there to hold.
-      expect(met[0]?.level).toBe(1);
+      await read('the start screen');
+      // The reading met the picker's title: otherwise there was nothing there to hold.
       expect(met.some((one) => one.words === 'Or start from one of these')).toBe(true);
-      expect(skippedLevels(met)).toEqual([]);
-      const audit = (): Promise<string[]> => new AxeBuilder({ page }).withRules(['heading-order']).analyze().then((found) => found.violations.map((one) => `${one.id}: ${one.nodes.length} nodes`));
-      expect(await audit()).toEqual([]);
       // Known-bad for the reading: the picker's title is drawn as an h4, and the reading and the audit both say so.
       await page.evaluate(() => {
         const title = document.querySelector('.b-pick-title')!;
@@ -446,6 +484,25 @@ for (const width of HEADING_WIDTHS) {
       });
       expect(skippedLevels(await headingsMet(page))).toEqual([expect.stringMatching(/^an h4 \("Or start from one of these"\) follows an h1 \(/)]);
       expect(await audit()).toEqual(['heading-order: 1 nodes']);
+      // The picker's title is an h2 again (it was one before #302 made it so, over the hidden h2 of the start screen), and the audit says nothing.
+      await page.evaluate(() => {
+        const demoted = document.querySelector('.b-pick-title')!;
+        const title = document.createElement('h2');
+        title.className = demoted.className;
+        title.textContent = demoted.textContent;
+        demoted.replaceWith(title);
+      });
+      expect(await audit()).toEqual([]);
+      // The design step, with the tool open and the picker gone.
+      await designer(page).getByRole('link', { name: 'Start from scratch' }).click();
+      await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
+      await read('the design step');
+      await plantedIsRead('the design step');
+      // The wording step.
+      await page.getByRole('button', { name: 'Next: your wording' }).click();
+      await expect(designer(page).getByRole('heading', { name: 'Your wording' })).toBeVisible();
+      await read('the wording step');
+      await plantedIsRead('the wording step');
     } finally {
       await context.close();
     }

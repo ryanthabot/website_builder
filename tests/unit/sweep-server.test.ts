@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { InlineConfig } from 'vite';
@@ -29,6 +30,9 @@ import { library } from '../helpers/vite';
  * - **A cache of its own.** `cacheDir` lies outside `node_modules/.vite`, the cache of the dev server that a run of
  *   Playwright starts. The server of `page.ts`, started on `main` at 12976ea with `node_modules/.vite` empty, left
  *   `deps/_metadata.json` there.
+ * - **No folder left after a run (issue #312, item 9).** The cache folder goes when the worker that made it ends, whether
+ *   the tests passed or failed, and the folder a Worker is loaded from goes when the file that loaded it has run. Each is
+ *   read by a whole run in a child process, with a temp folder of its own.
  *
  * Every file under `tests/helpers/` that calls `createServer` is read. Each fault is put back into a copy of the
  * options, and the reading that owns it must report it. A run is a child process of Node, in a scratch folder under
@@ -114,6 +118,9 @@ afterAll(() => {
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     expect(statSync(folder, { throwIfNoEntry: false }), `${folder} was left behind`).toBeUndefined();
   }
+  // The two cache folders the helpers made in this process when `beforeAll` started their servers (issue #312, item 9):
+  // Vitest ends a worker with a signal, which runs no handler of `exit`, so they go here.
+  for (const { cacheDir } of Object.values(OPTIONS)) if (typeof cacheDir === 'string' && cacheDir.startsWith(tmpdir())) rmSync(cacheDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 /**
@@ -226,5 +233,120 @@ describe('the same readings, with each fault of issue #239 put back', () => {
     // The fault is in the copy, and nowhere else: the same list with it read says nothing.
     expect(unread([...helpersOnDisk(), other], read)).toEqual([`${other.path} starts a Vite server of its own, and this file does not read its options: add it to HELPERS.`]);
     expect(unread([...helpersOnDisk(), other], [...read, other.path])).toEqual([]);
+  });
+});
+
+// ---------- The cache folders of the servers, after a run (issue #312, item 9) ----------
+
+/** The name both helpers make the cache folder of their server with. */
+const LIBRARY = 'website-creator-library-';
+/** The name a generated Worker is loaded from a folder of (`tests/helpers/project.ts`). */
+const WORKER = 'wc-worker-';
+const PLAYWRIGHT = join(ROOT, 'node_modules', '@playwright', 'test', 'cli.js');
+const VITEST = join(ROOT, 'node_modules', 'vitest', 'vitest.mjs');
+/**
+ * The limit of each reading below. Each runs a whole run, of Playwright or of Vitest, in a child process, and a browser is
+ * started: about 4 s alone, and a ceiling, not a wait.
+ */
+const RUN_TIMEOUT = 120_000;
+
+/**
+ * A run in a child process, with a temp folder of its own (issue #312, item 9). The builder of #239 counted 6,607 folders
+ * of `website-creator-library-` and 21,340 of `wc-worker-` under the temp folder of one machine on 2026-11-29: each worker
+ * of every run made one and nothing removed it. A worker of Playwright ends by `process.exit`, whose handler of `exit` now
+ * removes the folder (`tests/helpers/scratch.ts`); Vitest ends a worker with a signal, so the file that asked for a Worker
+ * removes its folders when its tests have run.
+ *
+ * `temp` is a folder made for the run and given to it by the three names Node and the system read. What lies under it once
+ * the run has ended is the run's alone: no folder of another run on the same machine is read, and none is touched. The
+ * reading gives back the entries under it whose name begins with one of `names`, and what the run printed. `write` may put
+ * files into the run's scratch folder, which is removed after the tests with its `temp`.
+ */
+function runAlone(command: string, args: string[] | ((folder: string) => string[]), names: string[], write: (folder: string) => void = () => undefined): { status: number | null; left: string[]; out: string } {
+  mkdirSync(join(ROOT, 'artifacts'), { recursive: true });
+  const folder = mkdtempSync(join(ROOT, 'artifacts', 'sweep-folders-'));
+  FOLDERS.push(folder);
+  write(folder);
+  const argv = typeof args === 'function' ? args(folder) : args;
+  const temp = join(folder, 'tmp');
+  mkdirSync(temp);
+  const kept = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^VITE(ST)?_|^VITEST_|^FORCE_COLOR$|^DEBUG$/.test(name)));
+  const ran = spawnSync(process.execPath, [command, ...argv], { cwd: ROOT, env: { ...kept, TMPDIR: temp, TEMP: temp, TMP: temp, NO_COLOR: '1', FORCE_COLOR: '0' }, encoding: 'utf8', timeout: 110_000 });
+  if (ran.error) throw ran.error;
+  const left = existsSync(temp) ? readdirSync(temp).filter((name) => names.some((one) => name.startsWith(one))) : [];
+  return { status: ran.status, left, out: `${ran.stdout}\n${ran.stderr}` };
+}
+
+/** A spec for a run of Playwright: it uses both servers of the sweep's helpers, the one of `page.ts` and the one of `vite.ts`, and fails on purpose when `fails` is set. */
+const spec = (fails: boolean): string =>
+  [
+    "import { expect, test } from '@playwright/test';",
+    "import { openFixture } from '../../tests/helpers/page';",
+    "import { library } from '../../tests/helpers/vite';",
+    '',
+    "test('a fixture page with its script, and the library', async ({ page }) => {",
+    "  const { SECTION_TYPES } = await library<typeof import('../../src/site/spec/design')>('/src/site/spec/design.ts');",
+    '  expect(SECTION_TYPES.length).toBeGreaterThan(0);',
+    "  await openFixture(page, 'nav', ['nav']);",
+    "  await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();",
+    ...(fails ? ['  expect(1).toBe(2);'] : []),
+    '});',
+    '',
+  ].join('\n');
+
+/** A spec whose worker makes a folder with the name of the servers and never removes it: what each worker did before. */
+const LEAKING_SPEC = [
+  "import { mkdtempSync } from 'node:fs';",
+  "import { tmpdir } from 'node:os';",
+  "import { join } from 'node:path';",
+  "import { test } from '@playwright/test';",
+  '',
+  "test('a worker that leaves a folder made with the name of the servers', async () => {",
+  "  mkdtempSync(join(tmpdir(), 'website-creator-library-'));",
+  '});',
+  '',
+].join('\n');
+
+/** A run of Playwright, in a scratch folder with a configuration of its own: no dev server, one worker. */
+const runPlaywright = (text: string): { status: number | null; left: string[]; out: string } =>
+  runAlone(
+    PLAYWRIGHT,
+    (folder) => ['test', '--config', join(folder, 'playwright.config.ts')],
+    [LIBRARY],
+    (folder) => {
+      writeFileSync(join(folder, 'playwright.config.ts'), "import { defineConfig } from '@playwright/test';\nexport default defineConfig({ testDir: '.', workers: 1, retries: 0, reporter: 'list', outputDir: './test-results' });\n");
+      writeFileSync(join(folder, 'probe.spec.ts'), text);
+    },
+  );
+
+/** What is wrong with what a run left under its own temp folder, as a report says it. Nothing wrong gives an empty list. */
+const leftBehind = (left: string[]): string[] => left.map((name) => `a folder is left under the temp folder after the run: ${name}`);
+
+describe('the cache folders of the servers, after a run (issue #312, item 9)', () => {
+  it('a run of Playwright that uses both servers leaves no cache folder behind when its test passes', { timeout: RUN_TIMEOUT }, () => {
+    const run = runPlaywright(spec(false));
+    expect(run.status, run.out).toBe(0);
+    expect(leftBehind(run.left)).toEqual([]);
+  });
+
+  it('and none when its test fails', { timeout: RUN_TIMEOUT }, () => {
+    const run = runPlaywright(spec(true));
+    expect(run.status, run.out).toBe(1);
+    // The failure is the one planted, and nothing else.
+    expect(run.out).toContain('expect(1).toBe(2)');
+    expect(leftBehind(run.left)).toEqual([]);
+  });
+
+  it("reports a folder a worker makes with the servers' name and leaves", { timeout: RUN_TIMEOUT }, () => {
+    // Known-bad for the two readings above: a worker that does what every worker did before.
+    const run = runPlaywright(LEAKING_SPEC);
+    expect(run.status, run.out).toBe(0);
+    expect(leftBehind(run.left)).toEqual([expect.stringMatching(/^a folder is left under the temp folder after the run: website-creator-library-[A-Za-z0-9]{6}$/)]);
+  });
+
+  it('a run of Vitest on the file that loads the Workers leaves none of their folders behind', { timeout: RUN_TIMEOUT }, () => {
+    const run = runAlone(VITEST, ['run', 'tests/generated/worker.test.ts', '--maxWorkers=1'], [WORKER]);
+    expect(run.status, run.out).toBe(0);
+    expect(leftBehind(run.left)).toEqual([]);
   });
 });

@@ -650,6 +650,13 @@ async function adminRoute(route: Route, path: string, url: URL, method: string, 
 export async function installApiMock(page: Page, config: Partial<ApiConfig> = {}): Promise<void> {
   kept = empty();
   armedRefusal = undefined;
+  // The catalog is loaded before any page can send the double a save (issue #312, item 26). `contentRefusal` needs it, and
+  // Vite loads it on demand: every layout, its component and its stylesheet. Left to the first save, that load sat inside
+  // the five seconds the page gives the answer of a save or of a send, and with eight workers on one machine it outlasted
+  // them: `tests/e2e/journey.spec.ts`, `phone.spec.ts` and three tests of `send.spec.ts` failed where alone they passed.
+  // Loaded here, it is done before the test's page opens, and the first answer waits on nothing. It is loaded once in a
+  // worker: `catalogOf` keeps its promise.
+  await catalogOf();
   await page.route('**/api/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());

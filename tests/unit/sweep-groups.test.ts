@@ -127,6 +127,15 @@ function sweepTitles(args: string[]): string[] {
 }
 type Suite = { title: string; type?: string; suites?: Suite[]; specs?: { title: string; tests?: unknown[] }[] };
 
+/**
+ * The limit of a reading that makes Playwright list a group of the sweep (issue #312, item 26). A listing loads every spec
+ * of the sweep, and through each the catalog with every layout: about 3.6 s at two workers on a fast machine. Under the
+ * load of the whole unit suite the listing of the group `rest` ran past the 60 s Vitest gives a test, and on 2026-11-29, at
+ * eight workers with another run on the same machine, a listing was still not made after 22 minutes. The limit is a ceiling
+ * and not a wait: the listing ends when it is made.
+ */
+const LISTING_TIMEOUT = 180_000;
+
 /** The groups whose pattern holds a test of this title. */
 const holding = (groups: Group[], title: string): string[] =>
   groups.filter((one) => (one.pattern ? (one.invert ? !new RegExp(one.pattern, 'gi').test(title) : new RegExp(one.pattern, 'gi').test(title)) : false)).map((one) => one.name);
@@ -153,7 +162,7 @@ describe('every test of the sweep is in exactly one group', () => {
   // holds it; in the body of a `describe` it ran before any test was timed.
   beforeAll(() => {
     all = sweepTitles([]);
-  });
+  }, LISTING_TIMEOUT);
 
   it('lists the sweep, and finds tests there', () => {
     // So that what follows does not pass on nothing.
@@ -173,12 +182,17 @@ describe('every test of the sweep is in exactly one group', () => {
   });
 
   // Issue #232. One listing per test. One test used to list every group in sequence, and ran at 59 s against the limit of
-  // 60 s on the runner of CI (114 layouts), because each listing loads the whole sweep, whichever group it reads. The
-  // limit stays 60 s, and now holds one listing, about 3 s, however many groups and layouts there are.
-  it.each(groups)('$name: is what Playwright itself lists for the command of the group, as many tests as the script says the group holds', (group) => {
-    const listed = sweepTitles([...group.args.slice(1)]);
-    expect(wrongInGroup(group, listed.length, groups, all)).toEqual([]);
-  });
+  // 60 s on the runner of CI (114 layouts), because each listing loads the whole sweep, whichever group it reads. Now each
+  // test holds one listing, about 3 s, however many groups and layouts there are. Issue #312: the limit of each is
+  // LISTING_TIMEOUT, the time one listing takes on a slow machine, and no longer 60 s.
+  it.each(groups)(
+    '$name: is what Playwright itself lists for the command of the group, as many tests as the script says the group holds',
+    (group) => {
+      const listed = sweepTitles([...group.args.slice(1)]);
+      expect(wrongInGroup(group, listed.length, groups, all)).toEqual([]);
+    },
+    LISTING_TIMEOUT,
+  );
 
   it('fails, and names the group, when the command of one group is given the pattern of another', () => {
     // Known-bad for the reading above: a scratch copy of the groups where hero is given the pattern of another group, and
@@ -193,7 +207,7 @@ describe('every test of the sweep is in exactly one group', () => {
     expect(wrongInGroup(given, listed.length, groups, all)).toEqual([expect.stringContaining(`Playwright lists ${listed.length} tests for the command of the group hero`)]);
     // The same count is right for the other group, whose command it is: the reading fails for that one group and for no other.
     expect(wrongInGroup(other, listed.length, groups, all)).toEqual([]);
-  });
+  }, LISTING_TIMEOUT);
 
   it('names the groups of a title, and a title that names no layout is in the rest', () => {
     const which = (title: string): string[] => run(['which', title]).out.trim().split('\n');
