@@ -12,7 +12,7 @@ import { Main, StepView } from '../shell/StepView';
 import { THUMB_SIDE, targetSize } from '../photos/process';
 import { addressOf, photo, photosIn } from '../photos/store';
 import {
-  type Refusal, agreed, config, contact, content, design, device, examples, industry, marketingOptIn, refuse, saved, saveFault, sent, starterId,
+  type Refusal, agreed, config, contact, content, design, device, examples, industry, emptyMarks, marketingOptIn, refuse, saved, saveFault, sent, starterId,
 } from '../state';
 import { PrivateLink, SavedPage } from './SavedPage';
 
@@ -335,7 +335,7 @@ export function SendStep({ landmark = true }: { landmark?: boolean }) {
         </div>
         <div class="b-split-preview">
           <Canvas width={width}>
-            <PreviewFrame design={design.value} content={words} examples={examples.value} mode="view" width={width} photoUrl={addressOf} />
+            <PreviewFrame design={design.value} content={words} examples={examples.value} marks={emptyMarks.value} mode="view" width={width} photoUrl={addressOf} />
           </Canvas>
         </div>
       </div>
