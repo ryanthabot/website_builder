@@ -51,7 +51,7 @@ export function FormsStep({ part, help, status, note, landmark }: {
   const progress = sectionProgress(current, page, part);
   const missing = missingOf(progress);
   // The issues of a refusal this step is responsible for: one line at the top, and a message at each of their fields.
-  const mine = (fault?.issues ?? []).filter((issue) => stepOfIssue(issue, formRules(issue.sectionId, page)) === part);
+  const mine = (fault?.issues ?? []).filter((issue) => stepOfIssue(issue, formRules(issue.sectionId, page, issue.sectionId === 'site' ? current.site : current.sections[issue.sectionId])) === part);
 
   // After the step is drawn: the first issue of a refusal is brought into view, and the control of its field is given the focus (Task 3.6).
   useEffect(() => {
@@ -90,18 +90,19 @@ export function FormsStep({ part, help, status, note, landmark }: {
   /** The message at each field of one form, from a save or a send the server refused (Task 3.6): what the page's own check says of that place, and never a server's words. */
   const faultsOf = (id: string): Record<string, FieldFault> => {
     const faults: Record<string, FieldFault> = {};
-    for (const issue of issuesOfPart(fault?.issues ?? [], id, page, part)) {
+    for (const issue of issuesOfPart(fault?.issues ?? [], id, page, part, id === 'site' ? current.site : current.sections[id])) {
       if (!faults[issue.path]) faults[issue.path] = { id: `b-fault-${fieldId(id, issue.path)}`, text: contentMessage(id, issue.path) };
     }
     return faults;
   };
-  // The forms this step draws: the business, then every section of the page that has a field for it, in the order of the page.
+  // The forms this step draws: the business, then every section of the page that has a field for it, in the order of the
+  // page. A field that only some layouts draw is asked for where the section is on one of them (issue #303).
   const forms = [
-    { id: 'site', name: 'Your business', rules: rulesOf('site', page)!, value: current.site, example: examples.value?.site },
+    { id: 'site', name: 'Your business', rules: rulesOf('site', page, current.site)!, value: current.site, example: examples.value?.site },
     ...page.sections.map((section) => ({
       id: section.id,
       name: SECTION_NAMES[section.type],
-      rules: rulesOf(section.id, page)!,
+      rules: rulesOf(section.id, page, current.sections[section.id])!,
       value: current.sections[section.id],
       example: examples.value?.sections[section.id],
     })),

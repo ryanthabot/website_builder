@@ -17,26 +17,27 @@ export interface SectionProgress {
   needed: string[];
 }
 
-/** The rules of the form of the business, or of one section of the page: nothing for a section the page does not hold. */
-export const formRules = (id: string, design: Design): Rules => rulesOf(id, design) ?? { fields: [], lists: {} };
+/** The rules of the form of the business, or of one section of the page: nothing for a section the page does not hold. With the wording of the form, the rules are those its section draws on its layout (issue #303). */
+export const formRules = (id: string, design: Design, wording?: unknown): Rules => rulesOf(id, design, wording) ?? { fields: [], lists: {} };
 
 /**
  * For the business, then for each section of the page in order: whether its wording is finished, and if not, what it
- * still needs. For one step only (`part`): what the wording step or the photos step is responsible for (issue #234).
+ * still needs. For one step only (`part`): what the wording step or the photos step is responsible for (issue #234),
+ * among the fields its section draws on its layout, or already holds.
  */
 export function sectionProgress(content: Content, design: Design, part?: Part): SectionProgress[] {
   const issues = validateContent(content, design);
   const rows = [{ id: 'site', name: 'Your business' }, ...design.sections.map((section) => ({ id: section.id, name: SECTION_NAMES[section.type] }))];
   return rows.map((row) => {
-    const mine = issues.filter((issue) => issue.sectionId === row.id && (!part || stepOfIssue(issue, formRules(row.id, design)) === part));
+    const mine = issues.filter((issue) => issue.sectionId === row.id && (!part || stepOfIssue(issue, formRules(row.id, design, row.id === 'site' ? content.site : content.sections[row.id])) === part));
     const needed = mine.map((issue) => issue.message);
     return { ...row, finished: needed.length === 0, needed };
   });
 }
 
-/** The issues of the wording's own check that one step is responsible for. */
-export const issuesOfPart = (issues: ContentIssue[], sectionId: string, design: Design, part: Part): ContentIssue[] =>
-  issues.filter((issue) => issue.sectionId === sectionId && stepOfIssue(issue, formRules(sectionId, design)) === part);
+/** The issues of the wording's own check that one step is responsible for. `wording` is the wording of the section, as `sectionProgress` gives it. */
+export const issuesOfPart = (issues: ContentIssue[], sectionId: string, design: Design, part: Part, wording?: unknown): ContentIssue[] =>
+  issues.filter((issue) => issue.sectionId === sectionId && stepOfIssue(issue, formRules(sectionId, design, wording)) === part);
 
 export interface SectionFormProps {
   /** "site", or the section's id. */

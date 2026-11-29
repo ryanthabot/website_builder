@@ -1,25 +1,21 @@
 import { Container, LegalLinks, NavLinks, Photo, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
-import type { ContentOf, PhotoRef } from '../../../spec/content';
+import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
 
 export default function Footer9({ design, section, content, site, ctx }: LayoutProps) {
   const footer = content as ContentOf<'footer'>;
   const links = footer.links ?? [];
   const legal = footer.legalLinks ?? [];
-  /*
-   * The photograph of the strip. The content format gives a footer no photo (B.1), and its row of Appendix L asks for
-   * one: the photo is read where the format will carry it, under "photo", and until then none is drawn and the footer
-   * stands on the band alone. A grey placeholder is never drawn in its place.
-   */
-  const photo = (footer as { photo?: PhotoRef }).photo;
   // An optional text that is blank counts as missing (E.4), so each one is asked for before it is drawn, and a blank
   // name in the copyright line gives way to the business name as a missing one does.
   const tagline = shown(footer.tagline);
   const copyrightName = shown(footer.copyrightName) ?? site.businessName;
   return (
     <Section section={section} meta={meta}>
-      {photo ? <Photo ctx={ctx} photo={photo} slot={meta.slots[0]} class="s-footer-9-photo" /> : null}
+      {/* The photograph of the strip. Where the client gave none, the photo part names the plan's grey placeholder, as
+          it does for every slot that is part of a layout's shape (issue #303). */}
+      <Photo ctx={ctx} photo={footer.photo} slot={meta.slots[0]} class="s-footer-9-photo" />
       <Container class="s-footer-9-inner">
         <p class="s-footer-9-name">{site.businessName}</p>
         {tagline ? (

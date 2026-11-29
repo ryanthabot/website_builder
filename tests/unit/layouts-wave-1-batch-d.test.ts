@@ -163,10 +163,11 @@ const DRAWS: Record<Key, Entry> = {
   'trust-3': { draws: ['heading', 'badges.*.icon', 'badges.*.text'], leaves: ['figures.*.value', 'figures.*.label', 'logos.*'] },
   // The figures and the badges together: no logo.
   'trust-4': { draws: ['heading', 'figures.*.value', 'figures.*.label', 'badges.*.icon', 'badges.*.text'], leaves: ['logos.*'] },
-  // Every footer of the batch draws the tagline, the links of the page, the legal links and the name in the copyright line.
-  'footer-2': { draws: ['tagline', 'links.*.label', 'links.*.target', 'copyrightName', 'legalLinks.*.label', 'legalLinks.*.url'], leaves: [] },
-  'footer-3': { draws: ['tagline', 'links.*.label', 'links.*.target', 'copyrightName', 'legalLinks.*.label', 'legalLinks.*.url'], leaves: [] },
-  'footer-4': { draws: ['tagline', 'links.*.label', 'links.*.target', 'copyrightName', 'legalLinks.*.label', 'legalLinks.*.url'], leaves: [] },
+  // Every footer of the batch draws the tagline, the links of the page, the legal links and the name in the copyright
+  // line, and none of them a photograph: the strip's is footer-9's alone (issue #303).
+  'footer-2': { draws: ['tagline', 'links.*.label', 'links.*.target', 'copyrightName', 'legalLinks.*.label', 'legalLinks.*.url'], leaves: ['photo'] },
+  'footer-3': { draws: ['tagline', 'links.*.label', 'links.*.target', 'copyrightName', 'legalLinks.*.label', 'legalLinks.*.url'], leaves: ['photo'] },
+  'footer-4': { draws: ['tagline', 'links.*.label', 'links.*.target', 'copyrightName', 'legalLinks.*.label', 'legalLinks.*.url'], leaves: ['photo'] },
   'faq-3': { draws: ['heading', 'items.*.question', 'items.*.answer'], leaves: [] },
   'faq-4': { draws: ['heading', 'items.*.question', 'items.*.answer'], leaves: [] },
 };

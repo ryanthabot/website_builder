@@ -169,8 +169,9 @@ interface Entry {
 }
 
 const FIGURES: Entry = { draws: ['heading', 'figures.*.value', 'figures.*.label'], leaves: ['badges.*.icon', 'badges.*.text', 'logos.*'] };
-/** Every footer of the batch draws the tagline, the links of the page, the legal links and the name in the copyright line. */
-const FOOTER: Entry = { draws: ['tagline', 'links.*.label', 'links.*.target', 'copyrightName', 'legalLinks.*.label', 'legalLinks.*.url'], leaves: [] };
+/** Every footer of the batch but footer-9 draws the tagline, the links of the page, the legal links and the name in the copyright line, and none of them a photograph: the strip's is footer-9's alone (issue #303). */
+const FOOTER: Entry = { draws: ['tagline', 'links.*.label', 'links.*.target', 'copyrightName', 'legalLinks.*.label', 'legalLinks.*.url'], leaves: ['photo'] };
+const STRIP: Entry = { draws: [...FOOTER.draws, 'photo'], leaves: [] };
 const QUESTIONS: Entry = { draws: ['heading', 'items.*.question', 'items.*.answer'], leaves: [] };
 
 /**
@@ -190,7 +191,7 @@ const DRAWS: Record<Key, Entry> = {
   'footer-6': FOOTER,
   'footer-7': FOOTER,
   'footer-8': FOOTER,
-  'footer-9': FOOTER,
+  'footer-9': STRIP,
   'footer-10': FOOTER,
   'faq-5': QUESTIONS,
   'faq-6': QUESTIONS,
@@ -670,7 +671,7 @@ describe('the eighteen layouts of wave 2, batch I', () => {
       'trust-10 does not draw logos.*: 1 of 3 values are on the page',
     ]);
     // A rule on neither side.
-    expect(drawFaults('footer-9', { draws: FOOTER.draws.filter((path) => path !== 'tagline'), leaves: [] })).toEqual(['footer-9: its entry names no side for tagline']);
+    expect(drawFaults('footer-9', { draws: STRIP.draws.filter((path) => path !== 'tagline'), leaves: [] })).toEqual(['footer-9: its entry names no side for tagline']);
     // A path that is no rule stops the reading, and is never read as a rule.
     expect(() => drawFaults('faq-6', { draws: ['heading', 'items.*.colour'], leaves: [] })).toThrow('"items.*.colour" is no rule of the faq section.');
   });
@@ -1110,14 +1111,17 @@ describe('the eighteen layouts of wave 2, batch I', () => {
     expect(pageWith('footer-10', 'default', (own) => { own.tagline = ''; })).toContain('s-footer-10-cta');
   });
 
-  it('footer-9 draws no photograph and no placeholder while the content carries none, and the band above the footer when one is given', () => {
-    // The content format gives a footer no photo: nothing is drawn in its place, and no grey placeholder either.
-    expect(opened(pageOf('footer-9'), 'img')).toBe(0);
-    expect(pageOf('footer-9')).not.toContain('placeholder-');
-    expect(opened(pageOf('footer-9', 'long'), 'img')).toBe(0);
-    // With a photo given where the format will carry it, the band is drawn from edge to edge, before everything the footer holds.
+  it('footer-9 draws the client’s photograph where the content carries one, and the plan’s grey placeholder where it carries none, each as a band above the footer', () => {
+    // The content format carries a photo on a footer section since issue #303. The fixture gives one at every size but the
+    // least; there the grey photo stands in the slot, as in every layout whose slot is part of its shape.
+    const least = pageOf('footer-9', 'min');
+    expect(opened(least, 'img')).toBe(1);
+    expect(least).toMatch(/^<footer[^>]*><img class="ui-photo s-footer-9-photo" src="placeholder-wide-1920\.webp"/);
+    expect(opened(pageOf('footer-9'), 'img')).toBe(1);
+    expect(pageOf('footer-9', 'long')).not.toContain('placeholder-');
+    // With a photo of the client's, the band is drawn from edge to edge, before everything the footer holds.
     const SHOP: PhotoRef = { photoId: 'p-strip', alt: 'A photo of the finished work' };
-    const withPhoto = pageWith('footer-9', 'default', (own) => {
+    const withPhoto = pageWith('footer-9', 'min', (own) => {
       own.photo = SHOP;
     });
     expect(opened(withPhoto, 'img')).toBe(1);

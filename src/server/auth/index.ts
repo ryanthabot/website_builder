@@ -5,7 +5,7 @@ export * from './passwords';
 export * from './sessions';
 export * from './way-in';
 import { db, type Row } from '../db';
-import { readSession, SESSION_COOKIE, sessionSecret } from './sessions';
+import { readSession, sessionName, sessionSecret } from './sessions';
 import { restamp, WAY_IN } from './way-in';
 
 /** An administrator as the routes see one: no password and no salt of one in it. */
@@ -51,7 +51,7 @@ export async function stampWayIn(env: Env, adminId: string): Promise<void> {
  */
 export async function signedIn(request: Request, env: Env): Promise<AdminRow | null> {
   const secret = sessionSecret(env);
-  const value = secret ? cookieOf(request, SESSION_COOKIE) : null;
+  const value = secret ? cookieOf(request, sessionName(request)) : null;
   const session = secret && value ? readSession(value, secret) : null;
   if (!session) return null;
   const admin = await db(env).one('SELECT id, email, created_at, disabled_at, auth_changed_at FROM admins WHERE id = ?', session.adminId);

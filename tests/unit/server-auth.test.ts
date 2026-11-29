@@ -5,6 +5,8 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
 import { createSession } from '../../src/server/auth/sessions';
+import { KDF_COUNTS, KDF_ITERATIONS, passwordHash } from '../../src/server/auth/passwords';
+import { SERVER_COOKIES } from '../../src/shared/cookies';
 import { SECURITY_HEADERS, tokenHash } from '../../src/server/security';
 import { api, type Answer, closeTheNetwork, loadModule, loadSpec, LOCAL_SESSION_SECRET, localEnv, mutated, ORIGIN, runSpec, type RequestOfPlaywright, type Routes, type SpecTest } from './server-local';
 import { blocks, edited, prose, readPlan, section, table, testsOf, type Block, type Plan } from './plan-read';
@@ -121,6 +123,10 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
   if (!rowOf('POST /api/admin/login').includes('wrong-credentials')) wrong.push("J.2's row for POST /api/admin/login does not name wrong-credentials.");
   if (!rowOf('POST /api/admin/setup').includes('already-set-up')) wrong.push("J.2's row for POST /api/admin/setup does not name already-set-up.");
   if (!rowOf('POST /api/admin/team/reset').includes('`{ ok, email }`')) wrong.push("J.2's row for POST /api/admin/team/reset does not say that it answers the administrator's address.");
+  // Issue #309: J.2 says of the two routes that make a link that they answer `expiresAt` (item 8), and Task 4.6 names the session cookie over HTTPS (item 3).
+  if (!rowOf('POST /api/admin/team/invites').includes('`{ ok, url, expiresAt, sent }`')) wrong.push("J.2's row for POST /api/admin/team/invites does not say that it answers expiresAt.");
+  if (!rowOf('POST /api/admin/team/:adminId/reset-links').includes('`{ ok, url, expiresAt }`')) wrong.push("J.2's row for POST /api/admin/team/:adminId/reset-links does not say that it answers expiresAt.");
+  if (!words.includes('`__Host-wc_session`')) wrong.push('Task 4.6 does not say the name of the session cookie over HTTPS.');
   if (!prose(section(plan, J2)).some(({ text: line }) => line.includes('503 `not-configured`'))) wrong.push('J.2 does not say that every admin route answers 503 not-configured with no SESSION_SECRET.');
   return wrong;
 }
@@ -195,7 +201,7 @@ const one = (): string => `${Math.random()}`;
 const credentials = (email: string, password: string, salt = randomBytes(16).toString('base64')) => ({ salt, iterations: ITERATIONS, authKey: authKey(email, password, salt, ITERATIONS) });
 /** A sign-in as a browser makes one: it asks for the salt first. */
 async function loginAs(request: RequestOfPlaywright, email: string, password: string): Promise<Answer> {
-  const params = (await (await request.get(`/api/admin/login-params?email=${encodeURIComponent(email)}`)).json()) as { salt: string; iterations: number };
+  const params = (await (await request.get(`/api/admin/login-params?email=${encodeURIComponent(email)}`, { headers: keyOf(`params-${one()}`) })).json()) as { salt: string; iterations: number };
   return request.post('/api/admin/login', { data: { email, authKey: authKey(email, password, params.salt, params.iterations), turnstileToken: DUMMY }, headers: keyOf(`login-${one()}`) });
 }
 const setup = (request: RequestOfPlaywright, email = ADMIN.email, key = 'local-setup-key') =>
@@ -210,10 +216,10 @@ async function asAdmin(over: Record<string, unknown> = {}): Promise<SignedIn> {
 }
 /** The token of the link an answer gives. */
 const tokenOf = async (res: Answer): Promise<string> => new URL(((await res.json()) as { url: string }).url).searchParams.get('token')!;
-/** A request straight to the Worker, with the headers a test chooses and no cookie unless it says so. */
-const direct = (env: Env, method: string, path: string, options: { headers?: Record<string, string>; data?: unknown; cookie?: string } = {}): Promise<Response> =>
+/** A request straight to the Worker at `origin`, with the headers a test chooses and no cookie unless it says so. */
+const directTo = (origin: string, env: Env, method: string, path: string, options: { headers?: Record<string, string>; data?: unknown; cookie?: string } = {}): Promise<Response> =>
   worker.fetch!(
-    new Request(`${ORIGIN}${path}`, {
+    new Request(`${origin}${path}`, {
       method,
       headers: { ...(options.data === undefined ? {} : { 'content-type': 'application/json' }), ...(options.cookie ? { cookie: options.cookie } : {}), ...options.headers },
       body: options.data === undefined ? undefined : JSON.stringify(options.data),
@@ -221,6 +227,8 @@ const direct = (env: Env, method: string, path: string, options: { headers?: Rec
     env,
     { waitUntil() {} } as never,
   );
+/** A request straight to the Worker, at the test's own address. */
+const direct = (env: Env, method: string, path: string, options: { headers?: Record<string, string>; data?: unknown; cookie?: string } = {}): Promise<Response> => directTo(ORIGIN, env, method, path, options);
 
 describe('the end-to-end spec of Task 4.6, run against the Worker in Node', () => {
   it('holds the five tests the plan states, each on `request` alone, and they pass in the order of the file on one store', async () => {
@@ -283,20 +291,47 @@ const PROOFS: SpecTest[] = [
     },
   },
   {
-    title: 'login-params answers a salt of the same shape for an address with no account',
+    title: 'login-params answers a salt of the same shape for an address with no account, and a count that says nothing',
     fixtures: ['request'],
     run: async ({ request }) => {
       const sent = request as RequestOfPlaywright;
       expect((await setup(sent)).status()).toBe(201);
-      const known = (await (await sent.get(`/api/admin/login-params?email=${encodeURIComponent(ADMIN.email)}`)).json()) as { salt: string; iterations: number };
-      const unknown = (await (await sent.get('/api/admin/login-params?email=nobody@example.com')).json()) as { salt: string; iterations: number };
-      // The same names, a salt of the same length and shape, and the same count of iterations.
+      const params = async (email: string): Promise<{ salt: string; iterations: number }> =>
+        (await (await sent.get(`/api/admin/login-params?email=${encodeURIComponent(email)}`, { headers: keyOf(`shape-${one()}`) })).json()) as { salt: string; iterations: number };
+      const known = await params(ADMIN.email);
+      const unknown = await params('nobody@example.com');
+      // The same names, a salt of the same length and shape, and a count the server stores: one of the two that rows hold (issue #309).
       expect(Object.keys(known).sort()).toEqual(Object.keys(unknown).sort());
       expect(unknown.salt.length).toBe(known.salt.length);
       expect(unknown.salt).toMatch(/^[A-Za-z0-9+/]+={0,2}$/);
-      expect(unknown.iterations).toBe(known.iterations);
+      expect(known.iterations).toBe(KDF_ITERATIONS);
+      expect(KDF_COUNTS).toContain(unknown.iterations);
       // And never the administrator's own salt.
       expect(unknown.salt).not.toBe(known.salt);
+      // The count alone says nowhere whether there is an administrator: addresses with no account are answered both counts, by the address.
+      const counts = new Set<number>();
+      for (let at = 0; at < 40; at++) counts.add((await params(`nobody-${at}@example.com`)).iterations);
+      expect([...counts].sort()).toEqual([...KDF_COUNTS].sort());
+      // And always the same one to the same address, so that asking again tells nothing more.
+      expect((await params('nobody@example.com')).iterations).toBe(unknown.iterations);
+    },
+  },
+  {
+    title: 'login-params is counted as the sign-in is: five a minute for an address, and the sixth is refused',
+    fixtures: ['request'],
+    run: async ({ request }) => {
+      const sent = request as RequestOfPlaywright;
+      expect((await setup(sent)).status()).toBe(201);
+      const address = { 'cf-connecting-ip': '203.0.113.11' };
+      const codes: number[] = [];
+      for (let at = 0; at < 6; at++) codes.push((await sent.get('/api/admin/login-params?email=nobody@example.com', { headers: address })).status());
+      expect(codes).toEqual([200, 200, 200, 200, 200, 429]);
+      const sixth = await sent.get(`/api/admin/login-params?email=${encodeURIComponent(ADMIN.email)}`, { headers: address });
+      expect(await sixth.json()).toEqual({ ok: false, error: 'too-many' });
+      // Counted apart: the other reads are not counted (the setup signed this request in, so the team list still answers), and the sign-in itself from the same address still goes through.
+      expect((await sent.get('/api/admin/team', { headers: address })).status()).toBe(200);
+      const { salt, iterations } = (await (await sent.get(`/api/admin/login-params?email=${encodeURIComponent(ADMIN.email)}`, { headers: keyOf('counted-params') })).json()) as { salt: string; iterations: number };
+      expect((await sent.post('/api/admin/login', { data: { email: ADMIN.email, authKey: authKey(ADMIN.email, ADMIN.password, salt, iterations), turnstileToken: DUMMY }, headers: address })).status()).toBe(200);
     },
   },
   {
@@ -350,8 +385,18 @@ const FAULTS: Fault[] = [
   },
   {
     what: 'login-params gives no salt to an address that has no account',
-    edit: (source) => source.replace(': derivedSalt(email, secret)', ": ''"),
+    edit: (source) => source.replace(': drawn.salt', ": ''"),
     fails: proofAbout('same shape'),
+  },
+  {
+    what: 'an address that has no account is answered one count alone, the page\'s',
+    edit: (source) => source.replace(': drawn.iterations', ': KDF_ITERATIONS').replace("import { db } from '../db';", "import { KDF_ITERATIONS } from '../auth';\nimport { db } from '../db';"),
+    fails: proofAbout('same shape'),
+  },
+  {
+    what: 'the count of login-params is taken out',
+    edit: (source) => source.replace("await limited(request, env, 'login-params');", ''),
+    fails: proofAbout('login-params is counted'),
   },
   {
     what: 'a route that needs a session no longer asks for one',
@@ -578,6 +623,37 @@ describe('the routes of Task 4.6', () => {
     expect(await res.json()).toMatchObject({ ok: true, admin: { id, email: ADMIN.email } });
     // The first administrator is signed in by the setup itself.
     expect(cookieOf(await setup(api(worker.fetch!, localEnv().env), 'first@example.com'))).toMatch(/^wc_session=[\da-f-]{36}\.\d{13}\./);
+  });
+
+  it('name the cookie with the __Host- prefix over HTTPS and without it over HTTP, and read each over its own protocol alone', async () => {
+    const { env } = localEnv();
+    const request = api(worker.fetch!, env);
+    expect((await setup(request)).status()).toBe(201);
+    const { salt, iterations } = (await (await request.get(`/api/admin/login-params?email=${encodeURIComponent(ADMIN.email)}`, { headers: keyOf('named-params') })).json()) as { salt: string; iterations: number };
+    const host = new URL(ORIGIN).host;
+    const signIn = (protocol: 'https' | 'http'): Promise<Response> =>
+      directTo(`${protocol}://${host}`, env, 'POST', '/api/admin/login', { data: { email: ADMIN.email, authKey: authKey(ADMIN.email, ADMIN.password, salt, iterations), turnstileToken: DUMMY }, headers: keyOf(`named-${protocol}`) });
+    // Over HTTPS, where the Worker runs and a browser accepts the prefix: the name of the list, the plan's attributes, and no Domain (issue #309).
+    const secure = await signIn('https');
+    expect(secure.status).toBe(200);
+    const header = secure.headers.get('set-cookie') ?? '';
+    expect(header).toMatch(/^__Host-wc_session=[\da-f-]{36}\.\d{13}\.\d{13}\.[\w-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=43200$/);
+    expect(header.toLowerCase()).not.toContain('domain');
+    const cookie = header.slice('__Host-wc_session='.length, header.indexOf(';'));
+    const ask = (protocol: 'https' | 'http', name: string): Promise<Response> => directTo(`${protocol}://${host}`, env, 'GET', '/api/admin/session', { cookie: `${name}=${cookie}` });
+    // That session is read over HTTPS by that name alone: over HTTP, or under the name without the prefix, it is nobody's.
+    expect((await ask('https', '__Host-wc_session')).status).toBe(200);
+    expect((await ask('http', '__Host-wc_session')).status).toBe(401);
+    expect((await ask('https', 'wc_session')).status).toBe(401);
+    // A sign-out over HTTPS clears the cookie by the name of that protocol.
+    const out = await directTo(`https://${host}`, env, 'POST', '/api/admin/logout', { cookie: `__Host-wc_session=${cookie}` });
+    expect(out.headers.get('set-cookie')).toBe('__Host-wc_session=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT');
+    expect((await ask('https', '__Host-wc_session')).status).toBe(401);
+    // Over HTTP, as the local dev runtime is, the same cookie has the name without the prefix, and is read over HTTP alone.
+    const plain = await signIn('http');
+    expect(plain.headers.get('set-cookie') ?? '').toMatch(/^wc_session=[\da-f-]{36}\.\d{13}\.\d{13}\.[\w-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=43200$/);
+    // The list of the builder's cookies, which the Cookie policy is written from, gives the name of the deployed site.
+    expect(SERVER_COOKIES.map((one) => one.name)).toEqual(['__Host-wc_session']);
   });
 
   it('refuse a cookie that was changed, and one that is too old', async () => {
@@ -1000,6 +1076,25 @@ describe('the routes of Task 4.6', () => {
     expect(await (await request.get('/api/admin/team')).json()).toEqual({ ok: true, admins: [{ id: admin.id, email: ADMIN.email, createdAt: admin.created_at, disabledAt: null }] });
   });
 
+  it('answer an administrator whose password was set before the count was raised with that count, and sign them in with a key derived at it', async () => {
+    const { env, store, request } = await asAdmin();
+    // A row as it was before issue #309: the count the page derived with then.
+    const older = 'older@example.com';
+    const salt = randomBytes(16).toString('base64');
+    await env.DB.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at, auth_changed_at) VALUES ('older', ?, ?, ?, 310000, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')")
+      .bind(older, passwordHash(authKey(older, ADMIN.password, salt, 310_000)), salt)
+      .run();
+    expect(await (await request.get(`/api/admin/login-params?email=${older}`, { headers: keyOf('older-params') })).json()).toEqual({ ok: true, salt, iterations: 310_000 });
+    expect((await loginAs(request, older, ADMIN.password)).status()).toBe(200);
+    // An administrator made today holds the page's count, and a new password is stored at nothing under it.
+    expect((store.sqlite.prepare('SELECT kdf_iterations FROM admins WHERE email = ?').get(ADMIN.email) as { kdf_iterations: number }).kdf_iterations).toBe(KDF_ITERATIONS);
+    const fresh = localEnv();
+    const weak = randomBytes(16).toString('base64');
+    const refused = await api(worker.fetch!, fresh.env).post('/api/admin/setup', { data: { setupKey: 'local-setup-key', email: 'weak@example.com', salt: weak, iterations: 310_000, authKey: authKey('weak@example.com', ADMIN.password, weak, 310_000) }, headers: keyOf('old-count') });
+    expect(refused.status()).toBe(400);
+    expect(count(fresh.store, 'admins')).toBe(0);
+  });
+
   it("let an administrator reset the password of another: it takes no address, answers the administrator's own, and signs nobody in", async () => {
     const { env, request, store } = await asAdmin();
     const email = 'reset@example.com';
@@ -1103,10 +1198,9 @@ describe('the routes of Task 4.6', () => {
     expect(await six(() => api(worker.fetch!, env).post('/api/admin/team/accept', { data: { token: 'x' }, headers: address }))).toEqual(refused([], 400));
     // The seventh of the sign-in is still refused, with the same answer.
     expect(await (await request.post('/api/admin/login', { data: { email: ADMIN.email, authKey: 'x', turnstileToken: DUMMY }, headers: address })).json()).toEqual({ ok: false, error: 'too-many' });
-    // The reads are not counted: a sixth of each still answers. The sign-out is not counted either, and it ends the session.
+    // The reads are not counted: a sixth of the team list still answers. The sign-in's parameters are counted, apart (a proof above). The sign-out is not counted either, and it ends the session.
     for (let at = 0; at < 6; at++) {
       expect((await request.get('/api/admin/team', { headers: address })).status()).toBe(200);
-      expect((await request.get(`/api/admin/login-params?email=${encodeURIComponent(ADMIN.email)}`, { headers: address })).status()).toBe(200);
     }
     expect((await request.post('/api/admin/logout', { headers: address })).status()).toBe(200);
     expect((await request.post('/api/admin/logout', { headers: address })).status()).toBe(200);

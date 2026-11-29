@@ -1,7 +1,7 @@
-/* A photo fills the section from edge to edge when the content carries one, and a veil lies over it. Both take no
-   pointer, so what is read at the words of the card passes through them to the card: no word stands on the photo or on
-   the veil. The card is the shared one, opaque, and on the dark band the shared parts give what it holds the colours of
-   a page band. So this stylesheet writes one set of colours, with no band in any selector. */
+/* A photo fills the section from edge to edge, and a veil lies over it. Both take no pointer, so what is read at the
+   words of the card passes through them to the card: no word stands on the photo or on the veil. The card is the shared
+   one, opaque, and on the dark band the shared parts give what it holds the colours of a page band. So this stylesheet
+   writes one set of colours, with no band in any selector. */
 .s-contact-7 { position: relative; isolation: isolate; }
 .s-contact-7-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .s-contact-7-veil { position: absolute; inset: 0; background: var(--scrim-50); pointer-events: none; }
@@ -19,5 +19,11 @@
 .s-contact-7-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: inherit; }
 .s-contact-7-link:hover { color: var(--action-text); }
 
-/* A veil and what stands on it lie over the photo: the line of a slot left empty would be covered, so the builder shows the slot without it (issue #235). */
-.s-contact-7-photo.ui-photo-placeholder::after { content: none; }
+/* A slot left empty (issue #303). The builder wraps the grey photo in its quiet slot, whose rule stands after this
+   stylesheet and places it in the flow: the first rule outranks it and keeps the slot behind the card, where the layout
+   puts it, so the builder shows the section as a download lays it out. The words of the slot stand at its top, above the
+   card, which would cover them in the middle. No veil lies over an empty slot, so its line and its words read as in every
+   other one: the veil belongs to a photograph, and a download is written without the quiet slot, so it keeps it. */
+.s-contact-7 .s-contact-7-photo.ui-photo-placeholder { position: absolute; }
+.s-contact-7-photo.ui-photo-placeholder::after { place-items: start center; padding-block: var(--space-gap); }
+.s-contact-7-photo.ui-photo-placeholder + .s-contact-7-veil { display: none; }
