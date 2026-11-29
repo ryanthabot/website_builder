@@ -1,6 +1,6 @@
 # Library sign-off: every layout under every theme
 
-**The sheets were made on 29 November 2026, and they show `main` at commit `c45b21bc2f0280878b89963cee91c74251121ca6`, drawn by the tool of issue #265.**
+**The sheets were made on 29 November 2026, and they show `main` at commit `4aa503847e56987dd7f0a6e6692d57d93261c726`, drawn by the tool of issue #265.**
 
 No layout ships until a person has looked at it under all ten themes. This sheet is for that look. An agent made the sheets and screened them first. An agent never approves: the owner does.
 
@@ -16,19 +16,20 @@ The sheets are pictures, so they are not in the repository. They were copied for
 - Each layout is shown whole, as a visitor sees it on the builder: its frame is as tall as the layout, a photograph stands in every photo slot, a header's menu has its links, and a button is a button. The photographs are example photographs of the tool, not the business's own: they are houses, work in a home and people, for the example business of the wording. The phone number on a sheet is one reserved for fiction, so that the links that need a number are there.
 - A downloaded site is another matter: a photo slot a visitor leaves empty carries the plan's own grey placeholder there, by design, until the owner fills it.
 - `gallery\index.html` lists every layout under every theme as a page of its own, with four wordings (default, long, minimum, many), and every sheet as a page. The pages of a layout are the pages the sweep measures, and each gives the layout one section on its own, with a flat square in a photo slot: open a sheet to see a layout as it stands on a page. Opened straight from the folder, a page draws with the computer's own fonts in place of the theme's fonts. The sheets show the theme's fonts.
-- `contact\` holds the long pictures of an earlier set of sheets (28 November 2026). They were not made again.
+- `old-2026-11-28\` holds what was left in this folder from 28 November 2026 and is not current: the long contact pictures of the earlier sheets, which were cut at 1,400px, and the report, the template and the tools of that day. Nothing was deleted.
 
-To make the sheets and the gallery again, be at commit `c45b21bc2f0280878b89963cee91c74251121ca6` with the tool of issue #265, run `node scripts/sheets-photos.mjs` once for the photographs, then `npm run sheets`, then `npm run gallery`.
+To make the sheets and the gallery again, be at commit `4aa503847e56987dd7f0a6e6692d57d93261c726` with the tool of issue #265, run `node scripts/sheets-photos.mjs` once for the photographs, then `npm run sheets`, then `npm run gallery`.
 
 ## Left for the owner
 
 Things the screening saw that a person must decide on. One line each: the layout, and what to look at.
 
+footer-7 and footer-9 looked alike on the earlier sheets, where footer-9 had no photograph to draw. On these sheets footer-9 has a band of photograph above its footer and no button, and footer-7 has its call button at the right and no band, as a look at the sheets under Sunlit, Bold & Edgy and Luxury & Elegant shows: the pair is off this list.
+
 - `trust-1 and trust-5`: they look alike.
 - `offers-1 and offers-10`: they look alike.
 - `faq-1 and faq-8`: they look alike.
 - `cta-4 and cta-5`: they look alike.
-- `footer-7 and footer-9`: they look alike.
 - `hero-9`: the right half of the page is empty.
 - `hero-10`: at 390px, the width of a phone.
 - `hero-4`: under Bold & Edgy and under Creative & Artistic.
@@ -36,7 +37,7 @@ Things the screening saw that a person must decide on. One line each: the layout
 - `The last row of a grid`: a row that cannot be filled: 5 or 7 items in rows of four, and the 8 logo squares.
 - `features-6`: the empty cell beside its third group.
 - `location-2`: the empty space at 1280px.
-- `contact-7`: its missing photograph.
+- `contact-7`: its sheet shows a photograph in its slot, although the content format cannot carry one for a client's site today: a client's site draws the placeholder there until the format can.
 - `footer-5 and footer-6`: footer-5's column of links from 880px, and footer-6's four columns. The plan's brief in Appendix L keeps them.
 - `pricing-10`: its list, with an empty cell.
 
