@@ -44,6 +44,13 @@
 @media (max-width: 879px) {
   .s-header-3-inline, .s-header-3-bar > .ui-btn { display: none; }
   .s-header-3-menu { display: block; }
+  /*
+   * On a phone every row of the hours stands on a line of its own (issue #304). In a row that wraps, whether two rows shared a line followed the
+   * theme's type: under Sunlit one row fills a line, but under Luxury & Elegant, Bold & Edgy and Corporate & Professional, whose small type is
+   * narrower, two stood together and the third wrapped with the dot that parted it from the second. So the rows are a column there, each beside
+   * the icon, as they stand where one row fills a line. The dots stay: each leads its row at that one place, never under the icon.
+   */
+  .s-header-3-rows { flex-flow: column nowrap; align-items: flex-start; }
   .s-header-3-toggle {
     display: inline-flex;
     align-items: center;
