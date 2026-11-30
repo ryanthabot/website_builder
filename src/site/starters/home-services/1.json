@@ -29,13 +29,13 @@
       "hero": {
         "eyebrow": "Plumbing and heating, family run",
         "headline": "The price first. Then the work.",
-        "subheadline": "You agree the price before a tool comes out. We come when we say, and we leave the room as we found it.",
+        "subheadline": "You agree the price before a tool comes out. We text a one-hour window the day before, and we leave the room as we found it.",
         "primaryButton": { "label": "Book a visit", "target": "#contact" },
         "secondaryButton": { "label": "How a visit goes", "target": "#process" },
         "facts": [
           { "label": "Years in business" },
           { "label": "Jobs last year" },
-          { "label": "Arrival window, texted ahead" }
+          { "label": "Arrival window" }
         ]
       },
       "process": {
