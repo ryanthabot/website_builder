@@ -1915,5 +1915,77 @@
     "bytes": 121766,
     "sha256": "1dafd811bc2620ee735fe88e833ebffd62754c9301e3032cec169abebd0f85b1",
     "source": "https://unsplash.com/photos/a-room-with-a-piano-bookshelves-and-a-window-FrN6awHdQfM"
+  },
+  {
+    "name": "teaching-17",
+    "alt": "A woman standing beside a girl writing in a notebook at a desk by a window",
+    "width": 1200,
+    "height": 675,
+    "bytes": 59350,
+    "sha256": "73b4a2565a250a941187480b991286c071fc633a45a540a7ece0bd5fa65d7410",
+    "source": "https://unsplash.com/photos/woman-helps-girl-with-homework-at-desk-RX2fFAu0ZIM"
+  },
+  {
+    "name": "teaching-18",
+    "alt": "A woman pointing at a laptop while another writes at a table by a window",
+    "width": 1200,
+    "height": 675,
+    "bytes": 77186,
+    "sha256": "d3663bbe5a1d95c757eccaf183fd1d505e07f7ace9ad315b5b48d8ac0191c152",
+    "source": "https://unsplash.com/photos/two-women-work-on-a-laptop-together-n_7AYdG97E4"
+  },
+  {
+    "name": "teaching-19",
+    "alt": "Algebra factorised in grey pencil on graph paper, with notes in red",
+    "width": 960,
+    "height": 416,
+    "bytes": 43748,
+    "sha256": "11661af96c78f472d732ea7d1bc9a5b3c98e344dcf3549772ec0b52f36e94ef4",
+    "source": "https://unsplash.com/photos/a-pencil-sitting-on-top-of-a-piece-of-paper-rYwsJLyhvC4"
+  },
+  {
+    "name": "teaching-20",
+    "alt": "A page of physics formulas written by hand in ink",
+    "width": 1200,
+    "height": 800,
+    "bytes": 32842,
+    "sha256": "4e37e776f80142419bbb335572af76d5fbf28806f7d03a65d16c4c2257838b24",
+    "source": "https://unsplash.com/photos/mathematical-formulas-are-written-on-a-white-sheet-of-paper-LJ2ksdahQZ8"
+  },
+  {
+    "name": "teaching-21",
+    "alt": "A boy writing in a notebook at a desk with an apple and a stack of books",
+    "width": 960,
+    "height": 540,
+    "bytes": 32804,
+    "sha256": "6ec600ce1332196a99c1ad48b1d47f056e8b4a719fc753ffc029e5e8a5e4151b",
+    "source": "https://unsplash.com/photos/young-boy-concentrating-while-doing-homework-at-desk-axUZuU0nBNI"
+  },
+  {
+    "name": "teaching-22",
+    "alt": "A woman with glasses writing in a notebook at a desk in front of a blackboard of formulas",
+    "width": 960,
+    "height": 540,
+    "bytes": 37674,
+    "sha256": "4b86d33b6ff19c37423438b06bb8355e0c1cbeaed66d84c03a0ee0334355dfe8",
+    "source": "https://unsplash.com/photos/a-woman-writing-in-a-notebook-at-a-desk-dUEys4mnoK4"
+  },
+  {
+    "name": "teaching-23",
+    "alt": "A woman with glasses watching a lesson on a laptop at a table, a plant beside it",
+    "width": 1200,
+    "height": 800,
+    "bytes": 81896,
+    "sha256": "ae4c7eaddf1ed119584f7a24af46f9b24c7cf2db14601cc80e391b723097dc8a",
+    "source": "https://unsplash.com/photos/woman-browsing-on-her-laptop-tZnbakTUcTI"
+  },
+  {
+    "name": "teaching-24",
+    "alt": "A student gesturing at a tutor smiling on a laptop screen, an open book beside it",
+    "width": 960,
+    "height": 768,
+    "bytes": 24748,
+    "sha256": "c468648ea7b31a912e6bacdb6dadfc577a05f9d1aa72aedd5661d9c4ceb3dcef",
+    "source": "https://unsplash.com/photos/person-in-red-and-black-plaid-long-sleeve-shirt-using-black-laptop-computer-HJmxky8Fvmo"
   }
 ]
