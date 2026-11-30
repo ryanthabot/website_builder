@@ -31,8 +31,9 @@ export default function Gallery8({ section, content, ctx }: LayoutProps) {
         <Photo ctx={ctx} photo={photo} slot={meta.slots[0]} />
         {caption ? (
           <p class="s-gallery-8-caption" aria-hidden="true">
-            <span class="s-gallery-8-number">{number(at)}</span>
-            <span class="s-gallery-8-says">{caption}</span>
+            {/* The number of the plate. It is drawn, and says nothing: the image and its description say what the plate shows. */}
+            <span class="s-gallery-8-number" aria-hidden="true">{number(at)}</span>
+            {caption}
           </p>
         ) : null}
       </li>

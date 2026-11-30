@@ -181,7 +181,8 @@ const DRAWS: Record<Key, Entry> = {
   'hero-8': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'photo', 'facts.*.value', 'facts.*.label'], leaves: [] },
   'hero-9': HERO_WITH_PHOTO,
   // The words, the buttons and the figures: no photo, as its row names none.
-  'hero-10': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'facts.*.value', 'facts.*.label'], leaves: ['photo'] },
+  // The photograph runs in from the left edge with the small label on its corner; the headline, the sentence, the two buttons and the figures stand at the right (issue #365).
+  'hero-10': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'photo', 'facts.*.value', 'facts.*.label'], leaves: [] },
   'gallery-5': { draws: ['heading', 'photos.*'], leaves: [] },
   'gallery-6': { draws: ['heading', 'photos.*'], leaves: [] },
   'gallery-7': { draws: ['heading', 'photos.*'], leaves: [] },
@@ -779,8 +780,8 @@ describe('the eighteen layouts of wave 2, batch G', () => {
     // So that this does not pass by reading nothing: nine layouts set columns somewhere.
     const withColumns = BATCH.filter((key) => /grid-template-columns/.test(cssOf(key)));
     expect(withColumns.length).toBeGreaterThan(8);
-    // The fault of process-9 before it was fixed, on a layout of this batch: its columns written on the class the root carries too.
-    const fixed = cssOf('hero-10').replace('.s-hero-10-grid { grid-template-columns', '.s-hero-10 { grid-template-columns');
+    // The fault of process-9 before it was fixed, on a layout of this batch: its columns written on the class the root carries too. (Since issue #365 hero-10 sets its two columns on the split of the photograph and the words.)
+    const fixed = cssOf('hero-10').replace('.s-hero-10-split { grid-template-columns', '.s-hero-10 { grid-template-columns');
     expect(fixed).not.toBe(cssOf('hero-10'));
     expect(columnFaults('hero-10', fixed)).toHaveLength(SIZES.length);
     expect(columnFaults('hero-10', fixed)[0]).toBe('hero-10, default wording: ".s-hero-10" sets columns and reaches the root of the page');
@@ -788,10 +789,10 @@ describe('the eighteen layouts of wave 2, batch G', () => {
 
   it('fill one thing at most with the highlight colour', () => {
     const fills = BATCH.map((key) => [key, highlightFills(cssOf(key))] as const);
-    // The header that has an announcement bar and the hero that has an offer block use it once; no other layout uses it.
+    // The header that has an announcement bar and the hero that has a label on its photograph use it once; no other layout uses it.
     expect(fills.filter(([, selectors]) => selectors.length > 0)).toEqual([
       ['header-10', ['.s-header-10-announcement']],
-      ['hero-10', ['.s-hero-10-block']],
+      ['hero-10', ['.s-hero-10-media .s-hero-10-label']],
     ]);
     for (const [, selectors] of fills) expect(selectors.length).toBeLessThanOrEqual(1);
     // The reading says a use planted in memory, and a second one.
@@ -1011,24 +1012,29 @@ describe('the eighteen layouts of wave 2, batch G', () => {
     expect(pageOf('hero-9')).toMatch(/<a class="ui-btn ui-btn-ghost" href="#contact">Get a quote<svg/);
   });
 
-  it('hero-10 puts the first figure on its block in the highlight colour, and the other figures beside or under it', () => {
+  it('hero-10 sets its label on the photograph in the highlight colour, and the headline, the buttons and the figures at the right', () => {
     const page = pageOf('hero-10');
-    const block = page.slice(page.indexOf('s-hero-10-block'), page.indexOf('s-hero-10-aside'));
-    // The block holds the first figure, the headline and the two buttons; the aside holds the sentence and the two other figures.
-    expect(block).toContain('ui-figure-value">Test 0<');
-    expect(block).toContain('<h1');
-    expect(opened(block, 'a')).toBe(2);
-    expect(block).not.toContain('Test 1');
-    const aside = page.slice(page.indexOf('s-hero-10-aside'));
-    expect(aside).toContain('ui-figure-value">Test 1<');
-    expect(aside).toContain('ui-figure-value">Test 2<');
-    // With no figure the block holds the headline first.
+    // The photograph with the label on its corner, and nothing of the words in it.
+    const media = page.slice(page.indexOf('s-hero-10-media'), page.indexOf('s-hero-10-words'));
+    expect(media).toContain('class="ui-eyebrow s-hero-10-label"');
+    expect(media).toContain('Family run since 2012');
+    expect(opened(media, 'img')).toBe(1);
+    expect(media).not.toContain('<h1');
+    expect(opened(media, 'a')).toBe(0);
+    // The words hold the headline, the two buttons and every figure (issue #365: none is set apart on a block any more).
+    const words = page.slice(page.indexOf('s-hero-10-words'));
+    expect(words).toContain('<h1');
+    expect(opened(words, 'a')).toBe(2);
+    expect(words).toContain('ui-figure-value">Test 0<');
+    expect(words).toContain('ui-figure-value">Test 1<');
+    expect(words).toContain('ui-figure-value">Test 2<');
+    // With no figure the words hold no figure.
     const least = pageOf('hero-10', 'min');
-    expect(least.slice(least.indexOf('s-hero-10-block'), least.indexOf('s-hero-10-aside'))).not.toContain('ui-figure');
-    // Every word in the block takes the colour verified on the highlight.
+    expect(least.slice(least.indexOf('s-hero-10-words'))).not.toContain('ui-figure');
+    // The label, and it alone, is filled with the highlight; every word in it takes the colour verified on the highlight.
     const css = cssOf('hero-10');
-    expect(ruleFor(css, 's-hero-10-title')).toMatchObject({ color: 'var(--on-highlight)' });
-    expect(ruleFor(css, 's-hero-10-block')).toMatchObject({ background: 'var(--highlight)', color: 'var(--on-highlight)' });
+    expect(highlightFills(css)).toEqual(['.s-hero-10-media .s-hero-10-label']);
+    expect(css).toMatch(/\.s-hero-10-media \.s-hero-10-label \{[^}]*background: var\(--highlight\);[^}]*color: var\(--on-highlight\);/);
   });
 
   it('gallery-8 captions each card with what its photo shows, and gallery-9 groups the photos six by six', () => {
@@ -1046,10 +1052,13 @@ describe('the eighteen layouts of wave 2, batch G', () => {
       expect(groups.map((group) => opened(group, 'img')), `gallery-9, ${size} wording`).toEqual(Array.from({ length: Math.ceil(all / 6) }, (_, at) => Math.min(6, all - at * 6)));
     }
     expect(pageOf('gallery-9', 'many').match(/s-gallery-9-label" aria-hidden="true">[^<]+/g)).toEqual(['s-gallery-9-label" aria-hidden="true">01', 's-gallery-9-label" aria-hidden="true">02', 's-gallery-9-label" aria-hidden="true">03', 's-gallery-9-label" aria-hidden="true">04']);
-    // The cards are turned by turns: a rule for the odd ones and one for the even ones.
+    // The plates of a row: the odd ones wide (four of six columns) and the even ones narrow (two), and a narrow plate taller than wide (issue #365; the cards were turned by turns before).
     const css = cssOf('gallery-8');
-    expect(css).toContain('.s-gallery-8-cards > li:nth-child(odd) { rotate: -2deg; }');
-    expect(css).toContain('.s-gallery-8-cards > li:nth-child(even) { rotate: 1.5deg; }');
+    expect(css).toContain('.s-gallery-8-plate:nth-child(odd) { grid-column: span 4; }');
+    expect(css).toContain('.s-gallery-8-plate:nth-child(even) { grid-column: span 2; }');
+    expect(css).toContain('.s-gallery-8-plate:nth-child(even) .ui-photo { aspect-ratio: 9 / 14; }');
+    // A caption for every photo, with the number of its plate on a line of its own, out of the reach of assistive technology too.
+    expect(pageOf('gallery-8', 'default').match(/s-gallery-8-number" aria-hidden="true">[^<]+/g)).toEqual(['s-gallery-8-number" aria-hidden="true">01', 's-gallery-8-number" aria-hidden="true">02', 's-gallery-8-number" aria-hidden="true">03']);
   });
 
   it('a photo that comes at two shapes is cropped on its image, never on the box around it', () => {

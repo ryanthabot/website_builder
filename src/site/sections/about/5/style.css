@@ -1,10 +1,10 @@
 /* On a phone the heading and the story stand over the line; from 880px the story is at the left and the line at the right. */
 .s-about-5-grid { display: grid; gap: var(--space-content); }
 
-/* The side: the heading, and the story under it in a measure a reader keeps. */
+/* The side: the heading, and the story under it in a measure a reader keeps: one moment for each paragraph of the story. */
 .s-about-5-side { display: grid; gap: var(--space-content); align-content: start; }
 .s-about-5-story { display: grid; gap: var(--space-gap); }
-.s-about-5-paragraph { max-width: 52ch; color: var(--body); overflow-wrap: anywhere; }
+.s-about-5-story .s-about-5-moment { display: grid; gap: var(--space-gap); }
 
 /* The line and what stands under it. */
 .s-about-5-main { display: grid; gap: var(--space-content); align-content: start; }
@@ -33,15 +33,15 @@
   line-height: 1;
   letter-spacing: var(--tracking-heading);
   color: var(--action-text);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 .s-about-5-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
-.s-about-5-text { grid-column: 2; max-width: 56ch; color: var(--body); overflow-wrap: anywhere; }
+.s-about-5-text { max-width: 56ch; color: var(--body); overflow-wrap: anywhere; }
+.s-about-5-step .s-about-5-text { grid-column: 2; }
 
-/* A moment of the story, when the wording holds no values: its dot on the line, its date, and its words. */
-.s-about-5-moment { position: relative; display: grid; gap: var(--space-gap); padding-block: var(--space-content); }
-.s-about-5-moment:last-child { padding-block-end: 0; }
-.s-about-5-moment .s-about-5-text { grid-column: auto; }
+/* A moment of the story when it stands on the line, with no values: its dot on the line, its date, and its words. */
+.s-about-5-line > .s-about-5-moment { position: relative; display: grid; gap: var(--space-gap); padding-inline-start: var(--space-content); padding-block: var(--space-content); }
+.s-about-5-line > .s-about-5-moment:last-child { padding-block-end: 0; }
 .s-about-5-dot {
   position: absolute;
   top: 0.45em;
@@ -61,12 +61,12 @@
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-wide);
   color: var(--action-text);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
   overflow-wrap: anywhere;
 }
 
 /*
- * What a client said: on a rule of its own, under the line. It is set in the body type, a size larger, as a thing that
+ * What a client said: on a rule of its own, under the story. It is set in the body type, a size larger, as a thing that
  * was said and not a thing that was set.
  */
 .s-about-5-quote { display: grid; gap: var(--space-gap); margin: 0; padding-block-start: var(--space-content); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }

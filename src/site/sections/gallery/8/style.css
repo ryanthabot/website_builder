@@ -12,22 +12,24 @@
 .s-gallery-8-plate { display: grid; gap: var(--space-gap); min-width: 0; }
 .s-gallery-8-plate .ui-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
 
-/* The caption under a rule: the number of the plate, then what the photo shows, as the client described it. */
+/* The caption under a rule: the number of the plate on a line of its own, then what the photo shows, as the client described it. */
 .s-gallery-8-caption {
   display: grid;
   gap: 0.2rem;
   padding-block-start: var(--space-gap);
   border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+  color: var(--body);
+  overflow-wrap: anywhere;
 }
 .s-gallery-8-number {
+  display: block;
   font-family: var(--font-display);
   font-size: var(--text-sm);
   font-weight: var(--weight-display);
   letter-spacing: var(--tracking-wide);
   color: var(--action-text);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
-.s-gallery-8-says { color: var(--body); overflow-wrap: anywhere; }
 
 /* The rest of the plates, behind a box a visitor opens and closes. It works with no script. */
 .s-gallery-8-more { display: grid; justify-items: start; }

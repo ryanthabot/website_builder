@@ -155,8 +155,8 @@ const FEATURES_ALL: Entry = { draws: ['heading', 'intro', 'items.*.icon', 'items
  * other: the reading refuses an entry that names no side for a rule, so a field added later cannot slip by.
  */
 const DRAWS: Record<Key, Entry> = {
-  // The story as dated moments: no photo, quotation, figures, values, team or badges, and no owner's name.
-  'about-5': { draws: ['heading', 'paragraphs.*', 'dates.*'], leaves: [...ABOUT_STORY.leaves.filter((path) => path !== 'dates.*'), 'photo'] },
+  // The story as dated moments and the values as numbered steps down a line, with the quotation under the story (issue #365): no photo, figures, team or badges, and no owner's name.
+  'about-5': { draws: ['heading', 'paragraphs.*', 'dates.*', 'pullQuote.text', 'pullQuote.attribution', 'values.*.title', 'values.*.text'], leaves: ['ownerName', 'photo', 'figures.*.value', 'figures.*.label', 'team.*.name', 'team.*.role', 'team.*.photo', 'team.*.bio', 'badges.*'] },
   // The photo from edge to edge, and the heading with the story on the card over it.
   'about-6': ABOUT_STORY,
   // The team alone: every paragraph of the story is left out, as the photo of the section, its dates and its owner's name.
@@ -522,8 +522,8 @@ describe('the eighteen layouts of wave 2, batch F', () => {
   it('the reading of a row reports a meta that is not its row, and says each way it is not', () => {
     const row = briefs(PLAN, 'about').find((one) => one.number === 5);
     expect(metaFaults({ ...metaOf('about-5'), name: 'Another name', band: 'dark' }, row)).toEqual([
-      'about-5: its name is "Another name", and its row says "Timeline"',
-      'about-5: its band is dark, and its row says page',
+      'about-5: its name is "Another name", and its row says "A numbered list on a line"',
+      'about-5: its band is dark, and its row says surface',
     ]);
     // A type with no density column holds no layout to one.
     expect(metaFaults({ ...metaOf('about-5'), density: 'few' }, row)).toEqual([]);
@@ -593,9 +593,9 @@ describe('the eighteen layouts of wave 2, batch F', () => {
   it('the reading of words reports a sentence of a business planted on a page, and a number a reader can reach', () => {
     const content = buildFixtureContent(designOf('process-5'));
     expect(ownWords(pageOf('process-5').replace('</section>', '<p>Call today for a free quote</p></section>'), content)).toEqual(['Call today for a free quote']);
-    // The number of a step is no word while it is out of the reach of assistive technology; brought into reach, it is read.
+    // The number of a step is no word while it is out of the reach of assistive technology; brought into reach, it is read. Since issue #365 the cell of the hours holds the hour a title begins with, or else the number of its step in two digits.
     expect(ownWords(pageOf('process-5'), content)).toEqual([]);
-    expect(ownWords(pageOf('process-5').replaceAll('s-process-5-number" aria-hidden="true"', 's-process-5-number"'), content)).toEqual(['1', '2', '3']);
+    expect(ownWords(pageOf('process-5').replaceAll('s-process-5-when" aria-hidden="true"', 's-process-5-when"'), content)).toEqual(['01', '02', '03']);
     // The number of a group is read the same way, on wording where no item names a group: then the layout numbers its groups itself.
     const ungrouped = pageWith('features-6', 'default', (section) => {
       for (const item of section.items as { group?: string }[]) item.group = undefined;
@@ -643,7 +643,7 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     const wrong = BATCH.flatMap((key) => darkFaults(key));
     expect(wrong).toEqual([]);
     // So that this does not pass by reading nothing.
-    expect(BATCH.filter((key) => darkRolesIn(key) > 0).map((key) => `${key}: ${darkRolesIn(key)}`)).toEqual(['about-9: 2', 'process-5: 3']);
+    expect(BATCH.filter((key) => darkRolesIn(key) > 0).map((key) => `${key}: ${darkRolesIn(key)}`)).toEqual(['about-9: 2', 'process-5: 4']);
     // features-9 writes none of its own: the base and the shared parts give its heading, its sentence and its cards their colours.
     expect(darkRolesIn('features-9')).toBe(0);
     for (const key of DARK) expect(metaOf(key).band, key).toBe('dark');
@@ -658,8 +658,9 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     const withoutBand = darkFaults('about-9', about);
     expect(withoutBand).toHaveLength(SIZES.length);
     expect(withoutBand[0]).toBe('about-9, default wording: ".s-about-9-para" sets color to --on-dark-soft, a colour of the dark bands, and p.s-about-9-para stands on nothing dark');
-    // The numerals of process-5, with the band taken out: one reading for each wording.
-    const process = layoutCss('process', 5).replace('.ui-band-dark .s-process-5-number', '.s-process-5-number');
+    // The hours of process-5, with the band taken out: one reading for each wording. (Since issue #365 the cell of the numerals is the cell of the hours.)
+    const process = layoutCss('process', 5).replace('.ui-band-dark .s-process-5-when', '.s-process-5-when');
+    expect(process).not.toBe(layoutCss('process', 5));
     expect(darkFaults('process-5', process).map((one) => /^process-5, (\w+) wording/.exec(one)![1])).toEqual([...SIZES]);
   });
 
@@ -690,8 +691,13 @@ describe('the eighteen layouts of wave 2, batch F', () => {
 
   it("about-5 makes one moment of every paragraph, about-7 one person of the team, and about-8 signs with the owner's name, or with the business name where there is none", () => {
     for (const size of SIZES) {
-      const paragraphs = (buildFixtureContent(designOf('about-5'), size).sections.about as ContentOf<'about'>).paragraphs.length;
-      expect(opened(pageOf('about-5', size).split('class="s-about-5-line"')[1] ?? '', 'li'), `about-5, ${size} wording`).toBe(paragraphs);
+      const about = buildFixtureContent(designOf('about-5'), size).sections.about as ContentOf<'about'>;
+      // One moment of every paragraph of the story, on the line where the wording holds no values and beside it where it does (issue #365); and on the line one step of every value.
+      const page = pageOf('about-5', size);
+      expect(page.match(/class="s-about-5-moment"/g)?.length, `about-5, ${size} wording`).toBe(about.paragraphs.length);
+      expect((page.match(/class="s-about-5-step"/g) ?? []).length, `about-5, ${size} wording`).toBe(about.values?.length ?? 0);
+      // With no values the moments stand on the line; with values the steps do.
+      expect(opened(page.split('class="s-about-5-line"')[1] ?? '', 'li'), `about-5, ${size} wording`).toBe((about.values?.length ?? 0) > 0 ? about.values!.length : about.paragraphs.length);
       const team = (buildFixtureContent(designOf('about-7'), size).sections.about as ContentOf<'about'>).team?.length ?? 0;
       expect(opened(pageOf('about-7', size).split('class="s-about-7-grid"')[1] ?? '', 'li'), `about-7, ${size} wording`).toBe(team);
       // With no team there is no empty list on the page.

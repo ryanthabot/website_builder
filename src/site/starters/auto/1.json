@@ -11,7 +11,7 @@
       { "id": "hero", "type": "hero", "layout": 4 },
       { "id": "cta-2", "type": "cta", "layout": 7 },
       { "id": "process", "type": "process", "layout": 9, "navLabel": "How a repair happens" },
-      { "id": "about", "type": "about", "layout": 2, "navLabel": "The garage" },
+      { "id": "about", "type": "about", "layout": 4, "navLabel": "The garage" },
       { "id": "cta", "type": "cta", "layout": 10 },
       { "id": "contact", "type": "contact", "layout": 8 },
       { "id": "footer", "type": "footer", "layout": 7 }

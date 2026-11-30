@@ -34,6 +34,7 @@
   line-height: var(--leading-snug);
   letter-spacing: var(--tracking-heading);
   color: var(--ink);
+  font-variant-numeric: lining-nums;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
