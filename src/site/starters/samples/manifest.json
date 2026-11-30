@@ -72,6 +72,51 @@
     "source": "https://unsplash.com/photos/man-using-string-trimmer-on-lawn-xWAsrLw_1hk"
   },
   {
+    "name": "home-services-9",
+    "alt": "Hands fixing a water heater with a spanner",
+    "width": 1200,
+    "height": 900,
+    "bytes": 38954,
+    "sha256": "898d6a80fe06352404be3d0bc8ed4239ec6bf51895437fee8822951c5e526152",
+    "source": "https://unsplash.com/photos/a-man-fixing-a-water-heater-in-a-room-kxuz4YrLxSc"
+  },
+  {
+    "name": "home-services-10",
+    "alt": "An engineer servicing a boiler on a wall",
+    "width": 1200,
+    "height": 900,
+    "bytes": 50888,
+    "sha256": "7ff965665b6148925a98e01a9994a0e2134b86fcc02d1fb623015448ca8c764e",
+    "source": "https://unsplash.com/photos/a-man-is-putting-something-in-a-cooler-eqGB4f-WHWA"
+  },
+  {
+    "name": "home-services-11",
+    "alt": "Hands tightening a pipe in an open sink cabinet",
+    "width": 960,
+    "height": 1265,
+    "bytes": 39220,
+    "sha256": "6f8780b87f0b4fa773206c1f202148f10665a17f5cb915dbec0db86caff1bf91",
+    "source": "https://unsplash.com/photos/a-man-working-on-a-pipe-in-a-cabinet-wzIjLL4KB-4"
+  },
+  {
+    "name": "home-services-12",
+    "alt": "A white bathroom with a pedestal basin and a plant",
+    "width": 960,
+    "height": 1439,
+    "bytes": 55734,
+    "sha256": "40727c154708c8bca131426bc6022112bfeb76bbfdf50b313fce506f9e25b37b",
+    "source": "https://unsplash.com/photos/bathroom-with-pedestal-sink-and-plants-U7PitHRnTNU"
+  },
+  {
+    "name": "home-services-13",
+    "alt": "An open toolbox on a floor",
+    "width": 1200,
+    "height": 800,
+    "bytes": 61222,
+    "sha256": "ba70f66df026277cb47a4bf6e7707814f0a7f956f3f1295e0e1d3d969bd4dc24",
+    "source": "https://unsplash.com/photos/black-and-red-tool-box-EcE9dFfXwwE"
+  },
+  {
     "name": "food-1",
     "alt": "Wine glasses, cutlery and menus on a restaurant table in warm evening light",
     "width": 1200,
