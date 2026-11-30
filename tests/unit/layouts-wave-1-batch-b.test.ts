@@ -116,10 +116,11 @@ const DRAWS: Record<Key, { draws: string[]; leaves: string[] }> = {
     draws: ['heading', 'paragraphs.*', 'pullQuote.text', 'pullQuote.attribution'],
     leaves: ['dates.*', 'ownerName', 'photo', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
   },
-  // A small portrait, the story and the badges: every paragraph the client wrote.
+  // The story, one quotation and the people with their photographs (issue #367, the garage): no photo of the section,
+  // figures, values or badges.
   'about-3': {
-    draws: ['heading', 'paragraphs.*', 'photo', 'badges.*'],
-    leaves: ['dates.*', 'ownerName', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo'],
+    draws: ['heading', 'paragraphs.*', 'pullQuote.text', 'pullQuote.attribution', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo'],
+    leaves: ['dates.*', 'ownerName', 'photo', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'badges.*'],
   },
   // The story and the values, with a tick the layout gives them: no photo.
   'about-4': {

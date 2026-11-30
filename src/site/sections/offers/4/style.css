@@ -1,41 +1,69 @@
 .s-offers-4-inner { display: grid; gap: var(--space-content); }
 
-/* Tiles on the tint band: an icon tile over the name, the line and the price. One column on the smallest phones, two
-   from 340px and three from 640px, as the kit packs its tiles. */
-.s-offers-4-grid { display: grid; gap: var(--space-gap); }
+/*
+ * The board. The heading and its sentence stand at the left, and the footnote with the button at the right on a desk,
+ * under the heading's last line. Under them the lines: the icon, the name with its line under it, and the price at the
+ * end of the row. A hairline closes each line, as it closes each line of a board.
+ */
+.s-offers-4-top { display: grid; gap: var(--space-content); align-items: end; }
+.s-offers-4-aside { display: grid; gap: var(--space-gap); justify-items: start; max-width: 22rem; }
+.s-offers-4-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
 .s-offers-4-tile {
   display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: var(--space-gap);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon text price";
+  gap: var(--pad-item);
+  align-items: start;
   min-width: 0;
-  padding: var(--pad-item);
-  background: var(--card-bg);
-  border: var(--border-w) var(--border-style) var(--card-border);
-  border-radius: var(--card-radius);
+  padding-block: var(--space-gap);
+  border-block-end: var(--border-w) var(--border-style) var(--line-strong);
 }
 .s-offers-4-icon {
+  grid-area: icon;
   display: inline-grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
   border-radius: var(--radius-md);
-  background: var(--tint);
+  background: var(--surface);
   color: var(--action-text);
 }
 .s-offers-4-icon .ui-icon { width: 1.35rem; height: 1.35rem; }
-/* The one thing the highlight colour marks in this layout: the icon tile of the item the client asked to highlight. */
-.s-offers-4-marked .s-offers-4-icon { background: var(--highlight); color: var(--on-highlight); }
-.s-offers-4-name { font-size: var(--text-lg); }
-.s-offers-4-line { color: var(--body); }
+.s-offers-4-text { grid-area: text; display: grid; gap: 0.25rem; min-width: 0; }
+.s-offers-4-name { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-offers-4-line { color: var(--body); overflow-wrap: anywhere; text-wrap: pretty; }
 .s-offers-4-price {
+  grid-area: price;
+  justify-self: end;
+  max-width: 100%;
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   font-weight: var(--weight-display);
   line-height: var(--leading-tight);
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: end;
+  overflow-wrap: anywhere;
 }
+
+/*
+ * The large line: the item the client asked to highlight. It stands first, across the whole width of the board, on a
+ * card of the surface colour; its name and its price are the one large thing in the layout. The highlight colour marks
+ * its icon alone.
+ */
+.s-offers-4-marked .s-offers-4-icon { background: var(--highlight); color: var(--on-highlight); }
+.s-offers-4-large {
+  order: -1;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-gap);
+  padding: var(--pad-card);
+  border: var(--border-w) var(--border-style) var(--line-strong);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+.s-offers-4-large .s-offers-4-name { font-family: var(--font-display); font-size: var(--text-xl); line-height: var(--leading-snug); }
+.s-offers-4-large .s-offers-4-price { font-size: var(--text-2xl); }
 
 /* The rest of the items, behind a box a visitor opens and closes. It works with no script. */
 .s-offers-4-more { display: grid; }
@@ -59,15 +87,25 @@
 .s-offers-4-plus { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
 .s-offers-4-more[open] > .s-offers-4-toggle { margin-block-end: var(--space-content); }
 .s-offers-4-more[open] > .s-offers-4-toggle .s-offers-4-plus { rotate: 45deg; }
+.s-offers-4-note { max-width: 44ch; font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; text-wrap: pretty; }
 
-.s-offers-4-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
-.s-offers-4-note { font-size: var(--text-sm); color: var(--muted); }
-
-@media (min-width: 340px) {
-  .s-offers-4-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* On a wide phone the price stands under the text rather than squeezing it. */
+@media (max-width: 479px) {
+  .s-offers-4-tile,
+  .s-offers-4-large { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "icon text" "icon price"; }
+  .s-offers-4-large .s-offers-4-price { justify-self: start; text-align: start; }
 }
 
-@media (min-width: 640px) {
-  .s-offers-4-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-gap) var(--space-content); }
-  .s-offers-4-tile { padding: var(--pad-card); }
+/* From 760px the board is two columns of lines, and the heading stands beside the footnote and the button. */
+@media (min-width: 760px) {
+  .s-offers-4-top { grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); column-gap: var(--space-content); }
+}
+
+/* From 1024px the board is two columns of lines. */
+@media (min-width: 1024px) {
+  .s-offers-4-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-content); }
+  /* The price of the large line is large, and its column closes around it: a price never breaks in two. */
+  .s-offers-4-large { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .s-offers-4-large .s-offers-4-name { font-size: var(--text-2xl); }
+  .s-offers-4-large .s-offers-4-price { font-size: var(--text-2xl); }
 }

@@ -3,10 +3,10 @@ import type { LayoutMeta } from '../../../contract/section';
 export const meta: LayoutMeta = {
   type: 'about',
   layout: 3,
-  name: 'Compact band',
-  description: 'A small portrait, the heading, the story and the badges in one row.',
+  name: 'The people',
+  description: 'Story and heading, one quotation, then the people in a row: a photo, a name, a line.',
   band: 'page',
   behaviours: ['reveal'],
-  slots: [{ name: 'photo', shapes: [{ shape: 'portrait', sizes: '8rem' }] }],
+  slots: [{ name: 'team.*.photo', shapes: [{ shape: 'portrait', sizes: '(max-width: 759px) 6.5rem, 20rem' }] }],
   density: 'many',
 };

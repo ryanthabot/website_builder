@@ -1,69 +1,40 @@
 .s-process-6 { display: grid; gap: var(--space-content); }
 
-/* Each step is a block in the tint colour. On a phone the path runs down: the point of one step reaches the notch cut
-   into the top of the next. The gap between two steps is the depth of the point and a little more. */
-.s-process-6-path { display: grid; gap: calc(0.75rem + var(--space-gap)); }
+/*
+ * The stencil numbers. Each step is a row on a phone: its number, large, then its title and its text, a hairline
+ * under each. From 760px the steps stand across in columns divided by hairlines, each opened by its number. No box, no
+ * card, no line joins them: the numbers and the rules say the order.
+ */
+.s-process-6-path { display: grid; grid-template-columns: minmax(0, 1fr); }
 .s-process-6-step {
-  position: relative;
   display: grid;
-  gap: var(--space-gap);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: var(--pad-item);
   align-content: start;
   min-width: 0;
-  padding: calc(0.75rem + var(--pad-item)) var(--pad-item);
-  background: var(--tint);
+  padding-block: var(--space-gap);
 }
-/* The point: a triangle of borders, in the fill of the step, beyond its bottom edge. */
-.s-process-6-point {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  translate: -50% 0;
-  width: 0;
-  height: 0;
-  border-inline: 0.75rem solid transparent;
-  border-block-start: 0.75rem solid var(--tint);
-}
-/* The notch: the same triangle in the colour of the band, cut into the top edge of the step. */
-.s-process-6-notch {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  translate: -50% 0;
-  width: 0;
-  height: 0;
-  border-inline: 0.75rem solid transparent;
-  border-block-start: 0.75rem solid var(--bg);
-}
+.s-process-6-step:not(:last-child) { border-block-end: var(--border-w) var(--border-style) var(--line-strong); }
 .s-process-6-number {
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-wide);
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
   color: var(--action-text);
-  font-variant-numeric: tabular-nums;
 }
-.s-process-6-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
-.s-process-6-text { font-size: var(--text-sm); color: var(--body); overflow-wrap: anywhere; }
+.s-process-6-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; text-wrap: balance; }
+.s-process-6-text { color: var(--body); overflow-wrap: anywhere; text-wrap: pretty; }
 .s-process-6-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 
-@media (min-width: 1024px) {
-  /* From 1024px the path runs across: every step on one row, the point of each reaching toward the next. */
+@media (min-width: 760px) {
   .s-process-6-path { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-  .s-process-6-step { padding: var(--pad-item) calc(0.75rem + var(--pad-item)); }
-  .s-process-6-point {
-    top: 50%;
-    left: 100%;
-    translate: 0 -50%;
-    border-inline: 0 solid transparent;
-    border-block: 0.75rem solid transparent;
-    border-inline-start: 0.75rem solid var(--tint);
-  }
-  .s-process-6-notch {
-    top: 50%;
-    left: 0;
-    translate: 0 -50%;
-    border-inline: 0 solid transparent;
-    border-block: 0.75rem solid transparent;
-    border-inline-start: 0.75rem solid var(--bg);
-  }
+  .s-process-6-step { padding: var(--space-gap) var(--space-content); }
+  .s-process-6-step:first-child { padding-inline-start: 0; }
+  .s-process-6-step:last-child { padding-inline-end: 0; }
+  /* The rule between two steps stands on the start edge of the second, which keeps room of its own after it. */
+  .s-process-6-step:not(:last-child) { border-block-end: 0; }
+  .s-process-6-step + .s-process-6-step { border-inline-start: var(--border-w) var(--border-style) var(--line-strong); padding-inline-start: var(--space-content); }
+  .s-process-6-number { font-size: var(--text-2xl); }
 }

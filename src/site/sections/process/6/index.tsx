@@ -3,7 +3,7 @@ import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
 
-/** The address of a button. A section goes through the context, so the link is also right from a legal page. */
+/** The address of a button. A section goes through the context, so the link is also right from a legal page (E.1). */
 function address(ctx: LayoutProps['ctx'], target: string): string {
   return target.startsWith('#') ? ctx.href(target) : target;
 }
@@ -25,10 +25,7 @@ export default function Process6({ section, content, ctx }: LayoutProps) {
             const text = shown(step.text);
             return (
               <li class="s-process-6-step" key={index} data-reveal={index < REVEALED ? '' : undefined}>
-                {/* The two triangles that make the chevron, each of borders. They are drawn, and say nothing. */}
-                <span class="s-process-6-notch" aria-hidden="true"></span>
-                <span class="s-process-6-point" aria-hidden="true"></span>
-                <span class="s-process-6-number" aria-hidden="true">{index + 1}</span>
+                <span class="s-process-6-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                 {title ? (
                   <h3 class="s-process-6-title" {...isSample(ctx, section.id, 'steps.' + index + '.title', title)}>
                     {title}

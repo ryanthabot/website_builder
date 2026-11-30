@@ -26015,7 +26015,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 1 | Photo cards | page | few | Three or four cards with a photo, the name, a line and the price |
 | 2 | Numbered rows | surface | many | Full-width rows with a number, the name, a line and the price |
 | 3 | Menu list | page | many | Two columns of rows with dotted leaders, grouped under their category headings |
-| 4 | Icon tiles | tint | few | A grid of tiles with an icon, the name and a line |
+| 4 | The board | tint | few | Lines with an icon, the name, a line and the price, a hairline under each. The item the client highlights is the large first line. Redesigned in place for the garage (issue #367) |
 | 5 | Grouped lists | page | many | Each category is a list that opens and closes |
 | 6 | Featured and list | page | few | One item in a large card, and the rest as a compact list beside it |
 | 7 | Image-led grid | surface | few | A grid of square photos with the name and the price |
@@ -26029,7 +26029,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 |---|---|---|---|
 | 1 | Portrait over tint block | page | A portrait with an offset block in the tint colour, the heading, the story and the figures |
 | 2 | Story columns | surface | The story in two columns, with a quotation pulled out |
-| 3 | Compact band | page | A small portrait, a short story and the badges in one row |
+| 3 | The people | page | The story beside its heading, one quotation, then the people in a row: a photograph, a name, a role and a line. Redesigned in place for the garage (issue #367) |
 | 4 | Split with values | page | The story on one side and the values with icons on the other |
 | 5 | Timeline | page | The story as three to five dated moments on a vertical line |
 | 6 | Big photo band | surface | A photo the full width, with a text card over one corner |
@@ -26047,7 +26047,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 3 | Steps along a line | page | The steps stand along a line: down the left on a phone, with the node of each step on the line; across the page from 1024px, a column a step. A node holds the icon the client chose for its step, or its number when they chose none. Redesigned for the Gardener template (issue #355): before, numbered circles joined by a line, with the text under each |
 | 4 | Alternating rows | tint | Each step a row, alternating between left and right |
 | 5 | Steps on a dark band | dark | The heading and the numbered steps on the dark band |
-| 6 | Chevron path | page | The steps as chevron shapes made of borders |
+| 6 | Stencil numbers | page | Each step opens with a large number of two digits. Rows on a phone; columns divided by rules on a desk. Redesigned in place for the garage (issue #367) |
 | 7 | Simple list | page | A numbered list with bold titles |
 | 8 | Icon tiles | surface | Each step an icon tile with a title and a line |
 | 9 | Sticky heading | page | The heading stays in view on the left while the steps scroll on the right |

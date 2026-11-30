@@ -4,16 +4,18 @@
   "name": "Car repair garage",
   "design": {
     "v": 1,
-    "theme": "bold",
-    "colours": { "preset": "ember" },
+    "theme": "corporate",
+    "colours": { "preset": "olive" },
     "sections": [
-      { "id": "header", "type": "header", "layout": 3 },
+      { "id": "header", "type": "header", "layout": 2 },
       { "id": "hero", "type": "hero", "layout": 4 },
-      { "id": "cta-2", "type": "cta", "layout": 7 },
-      { "id": "process", "type": "process", "layout": 9, "navLabel": "How a repair happens" },
-      { "id": "about", "type": "about", "layout": 2, "navLabel": "The garage" },
-      { "id": "cta", "type": "cta", "layout": 10 },
-      { "id": "contact", "type": "contact", "layout": 8 },
+      { "id": "offers", "type": "offers", "layout": 4, "navLabel": "Prices" },
+      { "id": "process", "type": "process", "layout": 6, "navLabel": "The visit" },
+      { "id": "gallery", "type": "gallery", "layout": 2, "navLabel": "The bay" },
+      { "id": "about", "type": "about", "layout": 3, "navLabel": "Mechanics" },
+      { "id": "faq", "type": "faq", "layout": 7, "navLabel": "Questions" },
+      { "id": "cta", "type": "cta", "layout": 9 },
+      { "id": "contact", "type": "contact", "layout": 2, "navLabel": "Book" },
       { "id": "footer", "type": "footer", "layout": 7 }
     ]
   },
@@ -21,64 +23,110 @@
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Book your safety check today",
-        "button": { "label": "Book a repair", "target": "#contact" },
-        "showPhone": false
+        "announcement": "Every make. Every age. A straight answer.",
+        "button": { "label": "Book a service", "target": "#contact" },
+        "showPhone": true
       },
       "hero": {
-        "eyebrow": "Servicing, repairs and tyres",
-        "headline": "Your car, fixed and back on the road.",
-        "subheadline": "An honest garage that shows you the worn part, explains the fix and charges what it quoted. All makes and ages welcome.",
-        "primaryButton": { "label": "Book a repair", "target": "#contact" },
-        "secondaryButton": { "label": "How a repair happens", "target": "#process" },
+        "eyebrow": "Auto repair, every make",
+        "headline": "Straight talk under the hood.",
+        "subheadline": "We find the fault, tell you the price, and wait for your go. No work starts before you say so.",
+        "primaryButton": { "label": "Book a service", "target": "#contact" },
+        "secondaryButton": { "label": "See the prices", "target": "#offers" },
         "photo": {
-          "sample": "auto-1",
-          "alt": "A mechanic leaning over a car engine with the bonnet up",
-          "focus": { "x": 55, "y": 45 }
+          "sample": "auto-10",
+          "alt": "A mechanic looking up at the underside of a raised car, strip lights above",
+          "focus": { "x": 35, "y": 48 }
         }
       },
-      "cta-2": {
-        "heading": "Wondering what that rattle is?",
-        "text": "Read how we find out before we touch a spanner.",
-        "button": { "label": "How a repair happens", "target": "#process" },
-        "secondaryButton": { "label": "Meet the garage", "target": "#about" }
+      "offers": {
+        "heading": "What the common jobs cost",
+        "intro": "Prices for most cars. We confirm yours before we start.",
+        "items": [
+          {
+            "description": "A mechanic finds the fault, and calls you with what is wrong, what it costs and how long it takes. The fee comes off the repair.",
+            "highlighted": true
+          },
+          { "description": "Up to five litres of oil, a new filter, and a look over the rest of the car while it is up." },
+          { "description": "Pads and labour for one axle. The old pads are shown to you." },
+          { "description": "Pads and rotors for one axle, most cars, done the same day." },
+          { "description": "Your winter or summer set, on the car and torqued. Book ahead in the rush." },
+          { "description": "The safety certificate a car needs when it is sold or re-registered. About an hour." },
+          { "description": "Tested, matched and installed. We take the old one off your hands." },
+          { "description": "All four wheels set to the maker's numbers. It stops the pull and the uneven wear." },
+          { "description": "Fresh fluid for the engine or the gearbox, by the maker's schedule." }
+        ],
+        "footnote": "Tax and parts included. If the job comes in under the estimate, you pay the lower.",
+        "cta": { "label": "Book a service", "target": "#contact" }
       },
       "process": {
-        "heading": "How a repair happens",
-        "intro": "Straight talking, from the first phone call.",
+        "heading": "How a visit goes",
+        "intro": "Four lines, and nothing done before you say go.",
         "steps": [
-          { "title": "Tell us the symptom", "text": "A noise, a warning light or a rattle you cannot place.", "icon": "wrench" },
-          { "title": "We diagnose", "text": "A proper look, and a call to you before any work starts.", "icon": "check" },
-          { "title": "We repair and test", "text": "The work is done, road tested and the old parts kept for you.", "icon": "car" }
+          { "title": "Tell us what it is doing", "text": "A noise, a light, a shudder. Call, or send it in the form. We answer between jobs." },
+          { "title": "We look, then call you", "text": "A mechanic finds the fault. You get the cause, the price and the time it takes, in that one call." },
+          { "title": "You say go. Or not", "text": "Nothing is ordered or taken apart before your yes. If a repair is not worth the money, we say so." },
+          { "title": "Fixed, driven, handed over", "text": "Every repair is road tested. The old part is on the counter with the bill, and the bill is the estimate or lower." }
         ],
-        "cta": { "label": "Book a repair", "target": "#contact" }
+        "cta": { "label": "Book a service", "target": "#contact" }
       },
-      "about": {
-        "heading": "The garage on the high street",
-        "paragraphs": [
-          "We have been fixing cars here long enough to see the same families come back with their children's cars. That only happens when people trust you, so we work hard to keep that trust.",
-          "We service and repair all makes, fit tyres, and are happy to look over a car before you buy it. If a repair is not worth doing, we will tell you so."
-        ],
-        "pullQuote": { "text": "If it is not safe, it does not leave the workshop." },
-        "values": [
-          { "title": "Shown the problem", "text": "The worn part is on the counter before we quote." },
-          { "title": "Quoted before work", "text": "And called first if anything changes." },
-          { "title": "Tested on the road", "text": "Every repair is driven before you get the keys." }
+      "gallery": {
+        "heading": "The bay, as it really is",
+        "photos": [
+          { "sample": "auto-11", "alt": "A green ute raised on a two-post lift in a cluttered workshop", "focus": { "x": 55, "y": 40 } },
+          { "sample": "auto-14", "alt": "A mechanic's dirty hands holding a worn brake shoe", "focus": { "x": 45, "y": 50 } },
+          { "sample": "auto-2", "alt": "A mechanic in overalls checking a car's engine", "focus": { "x": 22, "y": 50 } },
+          { "sample": "auto-13", "alt": "A mechanic's hands at work on a small part on a workbench, a disc in the foreground", "focus": { "x": 50, "y": 50 } }
         ]
       },
+      "about": {
+        "heading": "A father, a daughter, one rule",
+        "paragraphs": [
+          "Dad opened this garage with two bays and a borrowed hoist. I did my homework at the counter, got my ticket and came back to run the office. I still go under a car most mornings.",
+          "We work on every make. The year it was built matters less than how it has been looked after, and if a repair is not worth the money we tell you so."
+        ],
+        "pullQuote": { "text": "They showed me the old pad next to the new one. The bill was the estimate to the cent." },
+        "team": [
+          {
+            "bio": "Started it. Brakes, steering, and the cars nobody else will touch. First in, last to leave.",
+            "photo": { "sample": "auto-3", "alt": "A mechanic working under a car in a garage", "focus": { "x": 50, "y": 55 } }
+          },
+          {
+            "bio": "Ticketed, and the one who answers the phone. Electrical faults, hybrids, and the schedule.",
+            "photo": { "sample": "auto-17", "alt": "A smiling woman mechanic with a gloved hand raised, in a bright workshop", "focus": { "x": 50, "y": 30 } }
+          },
+          {
+            "bio": "Third year of the ticket. Oil, tires, inspections, and the questions nobody else thinks to ask.",
+            "photo": { "sample": "auto-18", "alt": "A young mechanic in red overalls leaning on a toolbox with its drawers open", "focus": { "x": 50, "y": 30 } }
+          }
+        ]
+      },
+      "faq": {
+        "heading": "Questions people ask before they call",
+        "items": []
+      },
       "cta": {
-        "heading": "That noise will not go away on its own.",
-        "text": "Bring it in and let us take a proper look.",
-        "button": { "label": "Book a repair", "target": "#contact" },
-        "secondaryButton": { "label": "About the garage", "target": "#about" }
+        "heading": "That noise will not fix itself.",
+        "text": "Bring it by. The look takes an hour, and you decide after the call.",
+        "button": { "label": "Book a service", "target": "#contact" },
+        "secondaryButton": { "label": "How a visit goes", "target": "#process" }
       },
       "contact": {
-        "heading": "Book a repair",
-        "intro": "Tell us what the car is doing and we will find you a slot.",
-        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
-        "successText": "Noted. The workshop has your request and we will call you back shortly."
+        "heading": "Book a service",
+        "intro": "Tell us what the car is doing. We call back with a time and a price.",
+        "fields": { "phone": true, "service": true, "date": false, "time": false, "partySize": false, "message": true },
+        "successText": "Received. We will call you with a time, or with one more question."
       },
-      "footer": { "tagline": "Back on the road, without the runaround." }
+      "footer": {
+        "tagline": "The old part on the counter. The bill as promised.",
+        "links": [
+          { "label": "Prices", "target": "#offers" },
+          { "label": "The visit", "target": "#process" },
+          { "label": "The bay", "target": "#gallery" },
+          { "label": "Mechanics", "target": "#about" },
+          { "label": "Questions", "target": "#faq" }
+        ]
+      }
     }
   }
 }

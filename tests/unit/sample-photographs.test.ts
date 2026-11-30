@@ -231,8 +231,12 @@ describe('the format: a starting design may carry sample photographs (issue #350
     expect(STARTERS.filter(carries).map((starter) => starter.id).sort()).toEqual(['auto/1', 'auto/2', 'beauty/1', 'beauty/2', 'creative-events/1', 'creative-events/2', 'food/2', 'health/1', 'health/2', 'home-services/2', 'pets/2', 'professional/1', 'professional/2', 'retail/2', 'teaching/1', 'teaching/2']);
     expect(STARTERS.filter((starter) => !carries(starter)).map((starter) => starter.id).sort()).toEqual(CARRYING_NONE);
     expect(STARTERS.filter((starter) => !heroShows(starter)).map((starter) => starter.id).sort()).toEqual(NONE_IN_THE_HERO);
-    // Known-bad: a design that has its photograph loses it.
-    const lost = withExamples(one('home-services/2'), (sections) => void delete sections.hero!.photo);
+    // Known-bad: a design that has its photographs loses them. Since the redesign of the gardener (issue #355) its gallery carries six beside the hero's, so all seven go: the hero's alone would leave it carrying photographs.
+    const lost = withExamples(one('home-services/2'), (sections) => {
+      void delete sections.hero!.photo;
+      sections.gallery!.photos = [];
+    });
+    expect(samplesIn(lost.examples)).toEqual([]);
     expect(listFaults(insteadOf(lost))).toEqual(['home-services/2 carries no photograph and is not named among those that carry none', 'home-services/2 shows no photograph in its hero and is not named among those that show none']);
     // Known-bad: a design named as carrying none is given one. It must come off both lists, and the reading says so.
     const given = withExamples(one('home-services/1'), (sections) => void (sections.hero!.photo = { sample: 'home-services-1', alt: 'A plumber at work' }));

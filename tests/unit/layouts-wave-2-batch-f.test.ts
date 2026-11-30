@@ -712,22 +712,34 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     })).toContain('<p class="s-about-8-name">Another business</p>');
   });
 
-  it('process-6 draws each chevron with two elements of borders, and no pseudo-element', () => {
+  it('process-6 opens each step with its number, of two digits and kept from assistive technology, and draws no pseudo-element (issue #367, the garage)', () => {
+    /** What is wrong with the numbers of a page of steps: not one number per step, in order, of two digits, and none read by assistive technology. */
+    const numberFaults = (page: string, steps: number): string[] => {
+      const numbers = read(page).elements.filter((element) => element.classes.includes('s-process-6-number'));
+      const wrong: string[] = [];
+      if (numbers.length !== steps) wrong.push(`${numbers.length} numbers stand on the page, for ${steps} steps`);
+      numbers.forEach((element, at) => {
+        if (element.text.trim() !== String(at + 1).padStart(2, '0')) wrong.push(`the number of step ${at + 1} is "${element.text.trim()}"`);
+        if (!element.hidden) wrong.push(`the number of step ${at + 1} is read by assistive technology`);
+      });
+      return wrong;
+    };
     const css = layoutCss('process', 6);
-    expect(ruleFor(css, 's-process-6-point')).toMatchObject({ position: 'absolute', 'border-block-start': '0.75rem solid var(--tint)' });
-    expect(ruleFor(css, 's-process-6-notch')).toMatchObject({ position: 'absolute', 'border-block-start': '0.75rem solid var(--bg)' });
     expect(filledPseudos(css)).toEqual([]);
     for (const size of SIZES) {
       const page = pageOf('process-6', size);
       const steps = (buildFixtureContent(designOf('process-6'), size).sections.process as ContentOf<'process'>).steps.length;
-      const { elements } = read(page);
-      // A point and a notch for every step, each drawn and saying nothing, and neither filled.
-      for (const part of ['s-process-6-point', 's-process-6-notch']) {
-        const found = elements.filter((element) => element.classes.includes(part));
-        expect(found.length, `${part}, ${size} wording`).toBe(steps);
-        expect(found.every((element) => element.hidden && element.text.trim() === ''), part).toBe(true);
-      }
+      expect(numberFaults(page, steps), `${size} wording`).toEqual([]);
+      // Known-bad for the reading, on the same page: the first number of one digit, and the last one not kept from assistive technology.
+      const last = String(steps).padStart(2, '0');
+      const planted = page.replace('aria-hidden="true">01<', 'aria-hidden="true">1<').replace(`aria-hidden="true">${last}<`, `>${last}<`);
+      expect(planted).not.toBe(page);
+      expect(numberFaults(planted, steps)).toEqual(['the number of step 1 is "1"', `the number of step ${steps} is read by assistive technology`]);
     }
+    // From 760px the steps stand across, and a rule stands on the start edge of each that follows another, which keeps room after it.
+    expect(ruleFor(css, 's-process-6-number')).toMatchObject({ 'font-variant-numeric': 'tabular-nums lining-nums' });
+    expect(propertiesAt(css, '760px', 's-process-6-path')).toContain('grid-auto-flow');
+    expect(propertiesAt(css, '760px', 's-process-6-step + .s-process-6-step')).toEqual(['border-inline-start', 'padding-inline-start']);
   });
 
   it('process-9 keeps the column that stays in view still: the reveal is marked on nothing that holds it, from 900px it sticks', () => {

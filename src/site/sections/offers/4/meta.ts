@@ -3,10 +3,10 @@ import type { LayoutMeta } from '../../../contract/section';
 export const meta: LayoutMeta = {
   type: 'offers',
   layout: 4,
-  name: 'Icon tiles',
-  description: 'Tiles with an icon, the name, a line and the price. More than six sit behind Show more.',
+  name: 'The board',
+  description: 'Icon, name, line and price on each line; the highlighted item is the large first one.',
   band: 'tint',
-  behaviours: ['reveal'],
+  behaviours: [],
   slots: [],
   density: 'few',
 };

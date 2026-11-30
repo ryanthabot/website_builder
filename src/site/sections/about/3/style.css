@@ -1,44 +1,59 @@
-/* On a phone the small portrait stands beside the heading, the story runs the full width under them, and the badges
-   wrap under that. From 880px the three are one row: the portrait, the heading with the story, the badges. */
-.s-about-3-grid {
+/*
+ * The people. On a phone the heading, the story and the quotation stand first, and each person follows as a row: the
+ * photograph beside the name, the role and the line. From 760px the heading stands at the left of the story, the
+ * quotation runs the whole width, and the people stand across under it, a photograph over each name. The row closes
+ * around their number, so no place stands empty beside the last one.
+ */
+.s-about-3-grid { display: grid; gap: var(--space-content); }
+.s-about-3-story { display: grid; gap: var(--pad-item); align-content: center; }
+.s-about-3-para { max-width: 58ch; overflow-wrap: anywhere; text-wrap: pretty; }
+
+/* The quotation: the one large thing here. It opens with a rule at its start edge, in the colour of the action. */
+.s-about-3-quote {
+  display: grid;
+  gap: var(--space-gap);
+  margin: 0;
+  padding-inline-start: var(--space-gap);
+  border-inline-start: calc(var(--border-w) * 2) var(--border-style) var(--action);
+}
+.s-about-3-quote p { margin: 0; max-width: 36ch; font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-medium); line-height: var(--leading-snug); color: var(--ink); overflow-wrap: anywhere; text-wrap: pretty; }
+.s-about-3-cite { font-size: var(--text-sm); color: var(--muted); font-style: normal; overflow-wrap: anywhere; }
+
+.s-about-3-team { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.s-about-3-person {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    "media heading"
-    "story story"
-    "badges badges";
-  gap: var(--space-gap) var(--pad-item);
-  align-items: center;
+  grid-template-areas: "photo name" "photo role" "photo bio";
+  gap: 0.25rem var(--pad-item);
+  align-content: start;
+  align-items: start;
+  min-width: 0;
+  padding-block: var(--space-gap);
 }
-.s-about-3-media { grid-area: media; width: 5rem; }
-.s-about-3-media .ui-photo { aspect-ratio: 1 / 1; object-position: 50% 30%; border-radius: var(--radius-pill); }
-.s-about-3-head { grid-area: heading; }
-.s-about-3-story { grid-area: story; display: grid; gap: var(--pad-item); }
-.s-about-3-para { max-width: 65ch; }
-.s-about-3-badges { grid-area: badges; display: flex; flex-wrap: wrap; gap: var(--space-gap); margin-block-start: var(--pad-item); }
-.s-about-3-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.9rem;
-  border: var(--border-w) var(--border-style) var(--line-strong);
-  border-radius: var(--chip-radius);
-  background: var(--surface);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--ink);
-}
-.s-about-3-badge .ui-icon { color: var(--action-text); }
+.s-about-3-person:not(:last-child) { border-block-end: var(--border-w) var(--border-style) var(--line-strong); }
+.s-about-3-portrait { grid-area: photo; display: block; width: 6.5rem; border-radius: var(--radius-md); }
+.s-about-3-portrait img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: inherit; }
+.s-about-3-name { grid-area: name; font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-about-3-role { grid-area: role; margin: 0; font-size: var(--text-sm); font-weight: var(--weight-bold); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--action-text); overflow-wrap: anywhere; }
+.s-about-3-bio { grid-area: bio; margin-block-start: var(--space-gap); color: var(--body); overflow-wrap: anywhere; text-wrap: pretty; }
 
-@media (min-width: 880px) {
-  .s-about-3-grid {
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 15rem);
-    grid-template-areas:
-      "media heading badges"
-      "media story badges";
-    column-gap: var(--space-content);
-    align-items: center;
-  }
-  .s-about-3-media { width: 8rem; }
-  .s-about-3-badges { flex-direction: column; flex-wrap: nowrap; margin-block-start: 0; }
+@media (min-width: 760px) {
+  .s-about-3-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--space-content); align-items: start; }
+  .s-about-3-quote,
+  .s-about-3-team { grid-column: 1 / -1; }
+  .s-about-3-quote p { font-size: var(--text-xl); max-width: 44ch; }
+  .s-about-3-team { column-gap: var(--space-gap); }
+  /* Each person a column: the photograph over the name, the role and the line. */
+  .s-about-3-person { grid-template-columns: minmax(0, 1fr); grid-template-areas: "photo" "name" "role" "bio"; border-block-end: 0; padding-block: 0; }
+  .s-about-3-portrait { width: 100%; }
+  .s-about-3-count-1 { grid-template-columns: minmax(0, 18rem); }
+  .s-about-3-count-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Three, or more than four, stand two by two until a desk has the room for a row of them. */
+  .s-about-3-count-3,
+  .s-about-3-count-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-content); }
+}
+
+@media (min-width: 1024px) {
+  .s-about-3-count-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .s-about-3-count-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
