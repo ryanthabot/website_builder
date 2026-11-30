@@ -37,12 +37,7 @@
           "sample": "beauty-8",
           "alt": "A barber trimming the hair at a client's neck with clippers",
           "focus": { "x": 50, "y": 52 }
-        },
-        "facts": [
-          { "label": "A cut, from" },
-          { "label": "Chairs in the shop" },
-          { "label": "Years on the street" }
-        ]
+        }
       },
       "offers": {
         "heading": "The board on the wall",
