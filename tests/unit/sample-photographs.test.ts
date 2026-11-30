@@ -65,10 +65,10 @@ function samplesIn(examples: unknown): { sectionId: string; path: string; sample
   return out;
 }
 
-/** The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo". */
+/** The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo", and "photos.0" the rule "photos.*", a photograph that is itself an item of a list (issue #356: the gallery of the restaurant). */
 function ruleOf(starter: Starter, sectionId: string, path: string): FieldRule | undefined {
   const rules = sectionId === 'site' ? SITE_RULES : SECTION_RULES[starter.design.sections.find((section) => section.id === sectionId)!.type].fields;
-  return rules.find((rule) => rule.path === path.replace(/\.\d+\./g, '.*.'));
+  return rules.find((rule) => rule.path === path.replace(/\.\d+(?=\.|$)/g, '.*'));
 }
 
 /** What a layout's `Photo` part is given, as the path of its section's wording that it reads. */
@@ -410,7 +410,8 @@ describe('a download', () => {
     const { files, samples } = await downloadOf(one('food/2'));
     const home = textIn(files, 'public/index.html');
     const handoff = textIn(files, 'HANDOFF.md');
-    expect(samples).toHaveLength(3);
+    // Since issue #356 the restaurant carries six: the hero, the plate of its menu, the chef's portrait and three in its gallery.
+    expect(samples).toHaveLength(6);
     expect(handoff).toContain("Photographs from the sample set (Unsplash licence): keep, or replace with the client's own.");
     for (const one of samples) {
       expect(pathsOf(files).some((path) => path.startsWith(`public/images/${one.photoId}-`)), one.name).toBe(true);

@@ -706,6 +706,20 @@ describe('the eighteen layouts of wave 2, batch I', () => {
     expect(bare(pageOf('trust-9', 'min'))).toBe('section\n  div.ui-container');
   });
 
+  it('faq-9 draws no list while the wording holds no question: the heading stands alone, and no empty list with the role of one is on the page (issue #356)', () => {
+    // A starting design holds no question (they are facts the client types), and an empty list with the role of one fails the audit of a page: "aria-required-children".
+    const listsWithNoItem = (html: string): string[] => [...html.matchAll(/<(ol|ul)([^>]*)><\/\1>/g)].filter(([, , attributes]) => /role="list"/.test(attributes ?? '')).map(([whole]) => whole);
+    const none = pageWith('faq-9', 'min', (own) => {
+      own.items = [];
+    });
+    expect(none).toContain('s-faq-9-inner');
+    expect(listsWithNoItem(none)).toEqual([]);
+    // The reading says the list put back on the page with no question in it, as the layout drew it before issue #356.
+    const drawn = none.replace('<div class="ui-section-heading">', '<ol class="s-faq-9-list" role="list"></ol><div class="ui-section-heading">');
+    expect(drawn).not.toBe(none);
+    expect(listsWithNoItem(drawn)).toEqual(['<ol class="s-faq-9-list" role="list"></ol>']);
+  });
+
   it('the reading of skeletons reports one layout under two numbers, and a layout in the shape another has', () => {
     const page = pageOf('faq-8');
     // The same page with its classes renamed: what a recolour of a layout would be.

@@ -4,7 +4,7 @@ export const meta: LayoutMeta = {
   type: 'hero',
   layout: 6,
   name: 'Photo at the left, words beside',
-  description: 'The photograph from the left edge and the words beside it on the dark band. On a phone the photograph is a short window and the words under it.',
+  description: 'Photo from the left edge, words beside it on the dark band; on a phone, the words under.',
   band: 'dark',
   behaviours: ['action-bar'],
   slots: [

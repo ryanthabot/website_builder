@@ -11,10 +11,11 @@
 
 /* The plate: the photograph with no frame around it, and the name, a line and the price under it. Nothing stands between the photograph and the band. */
 .s-offers-6-card { display: grid; gap: var(--space-gap); min-width: 0; }
-/* On a phone the photograph runs from edge to edge of the page. */
+/* On a phone the photograph runs from edge to edge of the page. The base caps an image at the width of its column: the cap is lifted here, or the photograph would stop one gutter short of each edge. */
 .s-offers-6-photo {
   display: block;
   width: calc(100% + 2 * var(--gutter));
+  max-width: none;
   margin-inline: calc(0px - var(--gutter));
   aspect-ratio: 4 / 3;
   object-fit: cover;
@@ -28,31 +29,21 @@
   border-block-start: var(--border-w) var(--border-style) var(--line-strong);
 }
 .s-offers-6-name { font-size: var(--text-2xl); overflow-wrap: anywhere; }
+/* The name of the plate and its price on one line, as a row of the list: the price is set as every price of the layout is (its name's own size, the lining figures of one width), and no mark sets it apart (issue #356: a box in the highlight colour read as a glitch beside the plain prices of the rows). */
+.s-offers-6-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-content); }
+.s-offers-6-price {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  font-variant-numeric: lining-nums tabular-nums;
+}
 .s-offers-6-line { color: var(--body); }
 .s-offers-6-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: var(--text-sm); color: var(--muted); }
 .s-offers-6-tags li { display: inline-flex; align-items: center; gap: 0.6rem; }
 .s-offers-6-tags li + li::before { content: "·"; }
-.s-offers-6-price {
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-display);
-  line-height: var(--leading-tight);
-  color: var(--ink);
-  /* A price is a number: the lining figures of one width, where the display font has them, and never its old-style ones that read as letters (issue #356). */
-  font-variant-numeric: lining-nums tabular-nums;
-}
-/* The one thing the highlight colour marks in this layout: the price of the item on the large plate. The mark has room
-   above and below the words, which stand taller than their line under a display font. */
-.s-offers-6-amount {
-  display: inline-flex;
-  align-items: center;
-  padding-block: 0.3em;
-  padding-inline: 0.6rem;
-  margin-inline-start: -0.6rem;
-  border-radius: var(--radius-pill);
-  background: var(--highlight);
-  color: var(--on-highlight);
-}
 
 /* The rows of the list: the name and the price on one line, a line of the client's own under the name, a hairline between two rows. */
 .s-offers-6-list { display: grid; min-width: 0; }
@@ -103,7 +94,7 @@
 .s-offers-6-note { font-size: var(--text-sm); color: var(--muted); }
 
 @media (min-width: 880px) {
-  .s-offers-6-photo { width: 100%; margin-inline: 0; }
+  .s-offers-6-photo { width: 100%; max-width: 100%; margin-inline: 0; }
   .s-offers-6-main { grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); column-gap: var(--space-content); align-items: stretch; }
   /*
    * The list beside the plate takes the height of the row, and its rows share it: standing at the top with two rows

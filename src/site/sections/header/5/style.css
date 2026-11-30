@@ -10,7 +10,7 @@
   min-height: 4.5rem;
   padding-block: 0.5rem;
 }
-/* The logo over the name, or the name alone. The name may wrap. */
+/* The logo over the name, or the name alone. The name may wrap. It is the wordmark of the business: the display font at the size of a heading's line, so that it stands above the links that flank it (issue #356). */
 .s-header-5-brand {
   grid-column: 2;
   display: grid;
@@ -21,7 +21,7 @@
   text-align: center;
   font-family: var(--font-display);
   font-weight: var(--weight-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   line-height: var(--leading-tight);
   color: var(--header-ink);
 }
