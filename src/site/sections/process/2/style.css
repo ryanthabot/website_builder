@@ -1,43 +1,38 @@
-/* The heading, the timeline and the button stand in one column through the middle of the section. */
-.s-process-2 { --s-process-2-mark: 2rem; display: grid; justify-items: center; gap: var(--space-content); }
-.s-process-2-head, .s-process-2-list, .s-process-2-actions { width: 100%; max-width: 44rem; }
-
+/* The visit as a ledger. One row a step: its number, large in the display font, then its title and its line, with a hairline
+ * between rows. The columns are the list's, and every row takes them (a subgrid), so each number, each title and each line begins
+ * where the others do. The rules are written on the container and on what it holds, never on the root: the root carries the class of
+ * the layout too (it is the same element as the band). */
+.s-process-2-inner { display: grid; gap: var(--space-content); }
+/* On a phone the number stands in a rail at the left, and the title and the line stack beside it. */
+.s-process-2-list { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--pad-item); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
 .s-process-2-step {
-  position: relative;
   display: grid;
-  grid-template-columns: var(--s-process-2-mark) minmax(0, 1fr);
-  gap: var(--pad-item);
-  padding-block-end: var(--space-content);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-areas: "number title" "number text";
+  row-gap: 0.35rem;
+  align-items: start;
+  padding-block: var(--pad-item);
+  border-block-end: var(--border-w) var(--border-style) var(--line);
 }
-.s-process-2-step:last-child { padding-block-end: 0; }
-/* The line of the timeline, from under one marker to the top of the next. It is an element and not a pseudo-element,
-   so that nothing a screen reader's audit reads as "a text over something it cannot measure" stands over this step. */
-.s-process-2-line {
-  position: absolute;
-  top: var(--s-process-2-mark);
-  bottom: 0;
-  left: calc(var(--s-process-2-mark) / 2);
-  width: var(--border-w);
-  translate: -50% 0;
-  background: var(--line-strong);
+.s-process-2-number {
+  grid-area: number;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums lining-nums;
 }
-.s-process-2-marker {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: var(--s-process-2-mark);
-  height: var(--s-process-2-mark);
-  border-radius: var(--radius-pill);
-  background: var(--action);
-  color: var(--on-action);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-}
-/* The title's first line sits level with the middle of the marker. */
-.s-process-2-body { display: grid; gap: 0.25rem; padding-block-start: 0.3rem; }
-.s-process-2-text { color: var(--body); }
+.s-process-2-title { grid-area: title; font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-process-2-text { grid-area: text; color: var(--body); overflow-wrap: anywhere; }
+.s-process-2-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 
-@media (min-width: 640px) {
-  .s-process-2 { --s-process-2-mark: 2.5rem; }
-  .s-process-2-body { padding-block-start: 0.5rem; }
+@media (min-width: 880px) {
+  /* From 880px a row is a line of a ledger: the number, the title and the line stand beside one another, each in a column of its own. */
+  .s-process-2-list { grid-template-columns: minmax(0, 0.5fr) minmax(0, 1fr) minmax(0, 1.5fr); column-gap: var(--space-content); }
+  .s-process-2-step { grid-template-areas: "number title text"; padding-block: var(--space-content); align-items: baseline; }
+  .s-process-2-number { font-size: var(--text-3xl); }
+  .s-process-2-title { font-size: var(--text-xl); }
 }

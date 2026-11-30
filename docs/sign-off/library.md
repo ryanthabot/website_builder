@@ -118,7 +118,7 @@ One line per layout: its name, its section type, and the file of its sheet under
 - `about-9` Dark band: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
 - `about-10` Figures and story: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
 - `process-1` Three numbered cards: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
-- `process-2` Vertical timeline: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
+- `process-2` Numbered ledger: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
 - `process-3` Horizontal step bar: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
 - `process-4` Alternating rows: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
 - `process-5` Steps on a dark band: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.

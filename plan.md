@@ -26009,7 +26009,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | # | Name | Band | What it is |
 |---|---|---|---|
 | 1 | Three numbered cards | page | A card per step, each with a large number |
-| 2 | Vertical timeline | surface | The steps down a line, with a marker at each |
+| 2 | Numbered ledger | surface | One row a step: a large number, its title and its line, with a hairline between rows |
 | 3 | Horizontal step bar | page | Numbered circles joined by a line, with the text under each |
 | 4 | Alternating rows | tint | Each step a row, alternating between left and right |
 | 5 | Steps on a dark band | dark | The heading and the numbered steps on the dark band |

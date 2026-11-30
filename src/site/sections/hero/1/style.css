@@ -4,8 +4,16 @@
 .s-hero-1-text { display: grid; gap: var(--space-gap); justify-items: start; }
 .s-hero-1-title { max-width: 18ch; }
 .s-hero-1-lede { max-width: 55ch; font-size: var(--text-lg); color: var(--body); }
+/* The one thing the highlight colour marks in this layout: the small label, as a sticker in the colour of the highlight. */
+.s-hero-1 .ui-eyebrow { padding: 0.3rem 0.85rem; border-radius: var(--radius-pill); background: var(--highlight); color: var(--on-highlight); }
+/* In the builder the label may still be the example: its mark takes the colour of its words, which can be read on the highlight. */
+.s-hero-1 .ui-eyebrow[data-sample] { text-decoration-color: var(--on-highlight); }
 .s-hero-1-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
-.s-hero-1-facts { display: flex; flex-wrap: wrap; gap: var(--pad-item) var(--space-content); padding-block-start: var(--space-gap); }
+/* The figures stand on a hairline, each in a column of one width, so a last one never stands alone under the others. They are numbers a
+ * visitor compares, so they line up. A long label wraps inside its own figure. */
+.s-hero-1-facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-content); width: 100%; padding-block-start: var(--space-gap); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-hero-1-facts .ui-figure { gap: var(--space-gap); }
+.s-hero-1-facts .ui-figure-value { font-variant-numeric: tabular-nums; }
 .s-hero-1-media { display: grid; }
 /*
  * The photo comes at two shapes, so it is a picture that holds the image. The crop is written on the image, which is what a browser
@@ -17,7 +25,12 @@
 .s-hero-1-media .ui-photo { border-radius: var(--radius-lg); }
 .s-hero-1-media .ui-photo > img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-lg); }
 
+/* A line stands between two figures. */
+.s-hero-1-facts li + li { padding-inline-start: var(--space-content); border-inline-start: var(--border-w) var(--border-style) var(--line); }
+
 @media (min-width: 880px) {
   .s-hero-1-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 45%); }
-  .s-hero-1-media .ui-photo > img { aspect-ratio: 4 / 5; }
+  /* From 880px the photo is a tall arch: the corner of a pill of the theme at the top, and its large corner at the foot. */
+  .s-hero-1-media .ui-photo { border-radius: var(--radius-pill) var(--radius-pill) var(--radius-lg) var(--radius-lg); }
+  .s-hero-1-media .ui-photo > img { aspect-ratio: 4 / 5; border-radius: var(--radius-pill) var(--radius-pill) var(--radius-lg) var(--radius-lg); }
 }
