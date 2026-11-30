@@ -1,10 +1,25 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { designer } from '../helpers/builder';
 import { library } from '../helpers/vite';
 import { stubTurnstile } from '../helpers/turnstile';
 
 // The double needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which
 // TypeScript erases.
-const { installApiMock } = await library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
+const { installApiMock, lastApiState } = await library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
+
+/** A photograph the double was given, as its route of a photo keeps it. `MockState` names no photographs, so they are read as what that route stores. */
+interface Given {
+  id: string;
+  kind: 'master' | 'thumb';
+  mime: string;
+  width: number;
+  height: number;
+  bytes: number;
+  data: Buffer;
+}
+const given = (): Given[] => (lastApiState().designs[0] as unknown as { photos: Given[] }).photos;
 
 /**
  * Issue #350. The sample photographs of the starting designs are kept in the repository and loaded by the builder only
@@ -50,4 +65,47 @@ test('the first screen loads nothing of the sample set, and choosing a design lo
   await page.waitForLoadState('networkidle');
   // Only that photograph: the manifest too is loaded then, as the address of nothing else is.
   expect(asked.filter((path) => !path.endsWith('manifest.json'))).toEqual(['/src/site/starters/samples/home-services-1.webp']);
+});
+
+test('a sample photograph goes through a save as any other: the server is given its master, byte for byte, and its thumbnail', async ({ page }) => {
+  await stubTurnstile(page);
+  await installApiMock(page);
+  await page.goto('/');
+  // The gardener's design names one photograph of the set, and it is shown from the browser's own store.
+  await page.locator('.b-pick-link[data-starter="home-services/2"]').click();
+  const site = page.frameLocator('iframe[name="preview"]');
+  await expect(site.locator('.s-hero-4-photo img')).toHaveAttribute('src', /^blob:/);
+  // The wording and the photos: the sample has its description from the set, so nothing is missing there. The business
+  // name is a fact a starting design never holds.
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await designer(page).getByLabel('Business name').fill('Green Garden');
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
+  await expect(page.getByRole('button', { name: 'Next: review and send' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByLabel('Your private link')).toHaveValue(/\/d\/[\w-]+$/);
+  // The link is shown as soon as the design is on the server; the photographs are sent after it. "Saved." comes last.
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+
+  const design = lastApiState().designs[0]!;
+  const saved = design.saves.at(-1)!.content as { sections: { hero: { photo: { photoId: string; alt: string; sample?: unknown } } } };
+  const photo = saved.sections.hero.photo;
+  const manifest = JSON.parse(readFileSync('src/site/starters/samples/manifest.json', 'utf8')) as { name: string; alt: string; width: number; height: number; bytes: number; sha256: string }[];
+  const sample = manifest.find((one) => one.name === 'home-services-1')!;
+  // The wording the server keeps names the photograph as it names any other: by an id of the visitor's own, with its
+  // description, and with no `sample`.
+  expect(photo.alt).toBe(sample.alt);
+  expect(photo).not.toHaveProperty('sample');
+  expect(photo.photoId).toMatch(/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/);
+
+  /** The kinds the server holds for an id of a photo, in the order of the alphabet. */
+  const kindsFor = (id: string): string[] => given().filter((one) => one.id === id).map((one) => one.kind).sort();
+  expect(kindsFor(photo.photoId)).toEqual(['master', 'thumb']);
+  // Known-bad for the reading: an id nobody kept is held as no photograph.
+  expect(kindsFor('never-kept')).toEqual([]);
+
+  // The master is the file of the set as it is: its size, and its bytes by the SHA-256 the manifest records.
+  const master = given().find((one) => one.id === photo.photoId && one.kind === 'master')!;
+  expect([master.mime, master.width, master.height, master.bytes]).toEqual(['image/webp', sample.width, sample.height, sample.bytes]);
+  expect(createHash('sha256').update(master.data).digest('hex')).toBe(sample.sha256);
 });

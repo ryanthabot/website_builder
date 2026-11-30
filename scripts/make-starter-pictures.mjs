@@ -93,9 +93,9 @@ try {
     const taken = await page.screenshot({ type: 'png' });
     await shrink.setContent(`<body style="margin:0"><img id="kept" width="${KEPT.width}" height="${KEPT.height}" style="display:block" src="data:image/png;base64,${taken.toString('base64')}"></body>`);
     await shrink.evaluate('document.getElementById("kept").decode().then(() => true)');
-    // The quality drops by steps until the picture is at most MOST bytes; the lowest is kept if none is.
+    // The quality drops by steps until the picture is at most MOST bytes, and never under 50; the last is kept if none fits.
     let kept;
-    for (const quality of [78, 72, 66, 60, 54, 48]) {
+    for (const quality of [78, 72, 66, 60, 54, 50]) {
       kept = await shrink.locator('#kept').screenshot({ type: 'webp', quality });
       if (kept.byteLength <= MOST) break;
     }
