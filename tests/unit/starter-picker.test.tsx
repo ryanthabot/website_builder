@@ -50,7 +50,8 @@ describe('the picker of the starting designs', () => {
     for (const [at, starter] of STARTERS.entries()) {
       const file = `${starter.id.replace('/', '-')}.webp`;
       // An empty attribute is written bare (`alt` for `alt=""`): the picture is decoration, since the link's words say what it is.
-      expect(cards(page())[at], starter.id).toMatch(new RegExp(`<img class="b-pick-img" src="[^"]*/${asPattern(file)}" width="640" height="480" alt(?:="")? loading="lazy" decoding="async"`));
+      // (Issue #350.) The picture is 640 by 550: the header and the whole hero of the design, with its photographs.
+      expect(cards(page())[at], starter.id).toMatch(new RegExp(`<img class="b-pick-img" src="[^"]*/${asPattern(file)}" width="640" height="550" alt(?:="")? loading="lazy" decoding="async"`));
     }
   });
 

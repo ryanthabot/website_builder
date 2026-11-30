@@ -70,20 +70,35 @@ function toFixOf(input: GenerateInput, samples: SampleMark[], placeholders: stri
 }
 
 /**
+ * The photographs of the sample set a download carries (issue #350): a licensed photograph is a photograph of the
+ * design, not a placeholder, so it is not among the things to fix. It is named under one line, for the agent to keep
+ * it or replace it with the client's own; the client confirms that it may be used, as for every photograph.
+ * `files` are the image files of the download, as the generator named them, to say where each photograph is.
+ */
+function samplePhotosOf(samples: GenerateInput['samples'], files: readonly string[]): string {
+  const carried = samples ?? [];
+  if (carried.length === 0) return 'Photographs from the sample set: none.';
+  const lines = carried.map((one) => `- ${one.name}, "${one.alt}": ${files.filter((path) => path.startsWith(`images/${one.photoId}-`)).map((path) => `public/${path}`).join(', ')}`);
+  return ['Photographs from the sample set (Unsplash licence): keep, or replace with the client\'s own. The client confirms that they may be used, as for every photograph.', '', ...lines].join('\n');
+}
+
+/**
  * Fills the template of `HANDOFF.md` (G.5): the brief for the agent.
- * `placeholders` are the placeholder photos of the download, as the generator named them under `images/`.
+ * `images` are the image files of the download, as the generator named them under `images/`: a placeholder among them
+ * is a thing to fix, and a photograph of the sample set is named under one line.
  * A value a visitor typed goes into a document, which is no script: this is what `replaceAll` is for (G.2).
  */
-export function fillHandoff(guide: string, input: GenerateInput, samples: SampleMark[], placeholders: string[], modules: LayoutModule[], theme: Theme): string {
+export function fillHandoff(guide: string, input: GenerateInput, samples: SampleMark[], images: string[], modules: LayoutModule[], theme: Theme): string {
   const { handoff } = input;
   const values: Record<string, string> = {
     businessName: input.content.site.businessName,
     version: String(handoff.version),
     approval: handoff.approvedAt ? `The client approved it on ${handoff.approvedAt}.` : 'The client has not approved it yet.',
     design: designOf(modules, input, theme),
+    photographs: samplePhotosOf(input.samples, images),
     contact: contactOf(input),
     conversation: conversationOf(input),
-    toFix: toFixOf(input, samples, placeholders),
+    toFix: toFixOf(input, samples, images.filter((path) => path.includes('placeholder-'))),
   };
   return fill(guide, values);
 }

@@ -30,7 +30,12 @@
         "headline": "Your car, fixed and back on the road.",
         "subheadline": "An honest garage that shows you the worn part, explains the fix and charges what it quoted. All makes and ages welcome.",
         "primaryButton": { "label": "Book a repair", "target": "#contact" },
-        "secondaryButton": { "label": "How a repair happens", "target": "#process" }
+        "secondaryButton": { "label": "How a repair happens", "target": "#process" },
+        "photo": {
+          "sample": "auto-1",
+          "alt": "A mechanic leaning over a car engine with the bonnet up",
+          "focus": { "x": 55, "y": 45 }
+        }
       },
       "cta-2": {
         "heading": "Wondering what that rattle is?",
