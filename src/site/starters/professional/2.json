@@ -5,7 +5,7 @@
   "design": {
     "v": 1,
     "theme": "luxury",
-    "colours": { "brand": "#5a1f2a", "highlight": "#d8c08a" },
+    "colours": { "brand": "#9c4257", "highlight": "#d8c08a" },
     "sections": [
       { "id": "header", "type": "header", "layout": 9 },
       { "id": "hero", "type": "hero", "layout": 4 },

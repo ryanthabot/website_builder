@@ -25973,7 +25973,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 6 | Side drawer | page | The name and a "Menu" button. The links slide in from the side |
 | 7 | Bottom tabs | page | A row with the name, and a fixed tab bar at the bottom of a phone with four icons and labels |
 | 8 | Two-tier bar | surface | A first row with the name, the phone and the social links. A second row with the links and the button. The name, or the logo, is a link to the first section of the page under the header: a page that shows links must offer a way inside the page, which the audit of the sweep reads on a page of the header alone (issue #204) |
-| 9 | Big wordmark | page | A large wordmark on the left and the links with wide spacing. No button |
+| 9 | Big wordmark | page | A large wordmark on the left and the links with wide spacing. No button. The announcement, where there is one, is a thin line in the colour of the action, in the small wide-set type of an eyebrow |
 | 10 | Announcement bar and minimal bar | page | An announcement line in the highlight colour above a minimal bar with the name and a menu button |
 
 ### `hero`
@@ -25995,7 +25995,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 
 | # | Name | Band | What it is |
 |---|---|---|---|
-| 1 | Figure row | page | Three or four large figures with their labels in a row |
+| 1 | Figure row | page | Three or four large figures with their labels in one row, a hairline between two; three stand side by side on a phone |
 | 2 | Logo strip | surface | Partner or press logos in one row |
 | 3 | Badge row | page | Round icon badges with a short line under each |
 | 4 | Tinted band | tint | Figures and badges together |
@@ -26044,7 +26044,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 2 | Vertical timeline | surface | The steps down a line, with a marker at each |
 | 3 | Horizontal step bar | page | Numbered circles joined by a line, with the text under each |
 | 4 | Alternating rows | tint | Each step a row, alternating between left and right |
-| 5 | Steps on a dark band | dark | The heading and the numbered steps on the dark band |
+| 5 | Steps on a dark band | dark | The heading and the numbered steps on the dark band: a rule over the first, and for each a large numeral, a title and a line, with a rule between two |
 | 6 | Chevron path | page | The steps as chevron shapes made of borders |
 | 7 | Simple list | page | A numbered list with bold titles |
 | 8 | Icon tiles | surface | Each step an icon tile with a title and a line |
@@ -26056,7 +26056,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | # | Name | Band | Density | What it is |
 |---|---|---|---|---|
 | 1 | Icon grid | page | many | Columns of an icon, a title and a line |
-| 2 | Checklist card | tint | many | The heading on the left, and a white card of ticked lists on the right |
+| 2 | Checklist card | page | many | The heading on the left, and a white card of ticked rows on the right; with nothing in the list yet, the words alone |
 | 3 | Text and list | page | many | A paragraph on one side and a ticked list on the other |
 | 4 | Tinted tiles | surface | many | Tiles with an icon and a title |
 | 5 | Icon rows | page | many | An icon on the left and the text on the right, with hairlines between |
@@ -26139,7 +26139,7 @@ No layout embeds a map. An embedded map is a third-party script, which the owner
 | 3 | Grid of open cards | page | many | Every question and answer on a card, all open |
 | 4 | By group | surface | many | Questions grouped under small headings, each one expanding |
 | 5 | Index and answers | page | many | An "On this page" list of links, then every answer |
-| 6 | Divided list | page | many | All open, with a hairline between questions |
+| 6 | Divided list | page | many | All open, with a rule over the first and a hairline between questions; from 760px each answer stands beside its question |
 | 7 | On a dark band | dark | many | Questions in one column on the dark band, each expanding |
 | 8 | In a tinted card | tint | many | Questions in a card on the tint band, each expanding |
 | 9 | Numbered | surface | many | Questions numbered |

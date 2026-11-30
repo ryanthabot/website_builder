@@ -40,7 +40,3 @@
 .ui-band-dark .s-process-5-step:not(:last-child) { border-block-end-color: var(--on-dark-15); }
 .ui-band-dark .s-process-5-number { color: var(--action-light); }
 .ui-band-dark .s-process-5-text { color: var(--on-dark-soft); }
-/* On the dark band the colour of the action is the band's own colour under most colour sets: the primary button is drawn
-   inverted, in the light colour of the band, and the band's colour on its words. */
-.ui-band-dark .s-process-5 .ui-btn-primary { background: var(--on-dark); color: var(--dark); }
-.ui-band-dark .s-process-5 .ui-btn-primary:hover { background: var(--on-dark-soft); }

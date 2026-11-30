@@ -5,7 +5,7 @@ export const meta: LayoutMeta = {
   layout: 2,
   name: 'Checklist card',
   description: 'The heading on the left, and a card of ticked lists on the right.',
-  band: 'tint',
+  band: 'page',
   behaviours: ['reveal'],
   slots: [],
   density: 'many',

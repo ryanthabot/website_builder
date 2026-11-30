@@ -45,7 +45,8 @@
 
 @media (min-width: 640px) {
   .s-offers-7-lead { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-content); align-items: stretch; }
-  .s-offers-7-photo-large { height: 100%; aspect-ratio: auto; }
+  /* The photograph is a tall panel: four to five, as tall as the words beside it when they are taller. */
+  .s-offers-7-photo-large { height: 100%; aspect-ratio: 4 / 5; }
   .s-offers-7-lead-body { align-content: center; padding-block: var(--space-content); }
   .s-offers-7-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-content); }
   .s-offers-7-cell { grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
