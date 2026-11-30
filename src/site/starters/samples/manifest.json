@@ -603,6 +603,87 @@
     "source": "https://unsplash.com/photos/therapist-using-ultrasound-device-on-patients-arm-PBdLYkML-b0"
   },
   {
+    "name": "health-9",
+    "alt": "A smiling young man in a pale grey polo shirt in a bright white room",
+    "width": 960,
+    "height": 1200,
+    "bytes": 39020,
+    "sha256": "cf03238dbb7ecf74b77c25f394002f23b502e7cb53adcca60f8d66dd9dd24ccc",
+    "source": "https://unsplash.com/photos/man-in-gray-polo-shirt-smiling-bBuUjB98PPY"
+  },
+  {
+    "name": "health-10",
+    "alt": "A smiling woman in a mustard tunic at a desk with a laptop",
+    "width": 960,
+    "height": 1200,
+    "bytes": 44680,
+    "sha256": "00efce92e9e2e572062673e093650261b03ff76450b877037f8b5ff5b0fb9bd1",
+    "source": "https://unsplash.com/photos/a-woman-sitting-at-a-table-aOnJSN230sA"
+  },
+  {
+    "name": "health-11",
+    "alt": "A smiling woman in a white coat in a clinic",
+    "width": 960,
+    "height": 1200,
+    "bytes": 82946,
+    "sha256": "ed7345fe06397c6ca737f1d4943eb9e09d2c0e7a313bb8c2e9df30e19401b541",
+    "source": "https://unsplash.com/photos/a-close-up-of-a-person-with-a-smile-on-their-face-P4VXFXKyOQM"
+  },
+  {
+    "name": "health-12",
+    "alt": "A therapist in navy scrubs with a clipboard beside a patient at walking rails",
+    "width": 960,
+    "height": 1200,
+    "bytes": 61932,
+    "sha256": "685e991fd8bed24201294861604ac620ea76e3223afb86c88e216da58da34148",
+    "source": "https://unsplash.com/photos/a-woman-standing-next-to-a-woman-on-a-treadmill-7vXHRcMGETQ"
+  },
+  {
+    "name": "health-13",
+    "alt": "A woman standing on a pressure plate in front of a screen, for a gait assessment",
+    "width": 1200,
+    "height": 800,
+    "bytes": 38704,
+    "sha256": "cde5351f00f75ba1a1ffd189e78e437e4e313d0afe573aa5eff3badcbd0f0b16",
+    "source": "https://unsplash.com/photos/woman-stands-on-pressure-plate-with-sensors-on-screen-interactive-game-X6twJhkKYRw"
+  },
+  {
+    "name": "health-14",
+    "alt": "A white reception desk under a lit reception sign",
+    "width": 960,
+    "height": 1440,
+    "bytes": 27830,
+    "sha256": "f8d978a9d844990f8f74ffe7458a94a60faa689b8b892f49aef3a9a05b0460e4",
+    "source": "https://unsplash.com/photos/modern-reception-desk-with-sign-overhead-27zLImvxwV0"
+  },
+  {
+    "name": "health-15",
+    "alt": "Exercise balls, rings and resistance bands hung on a wooden wall",
+    "width": 960,
+    "height": 1440,
+    "bytes": 75976,
+    "sha256": "031c61d35e3a114678713ab19cf221de341326ef7276c0e3c1b282f7b8a890c2",
+    "source": "https://unsplash.com/photos/gym-equipment-neatly-organized-on-a-wooden-wall-m56-PAdMhM0"
+  },
+  {
+    "name": "health-16",
+    "alt": "Resistance bands hanging on hooks against a dark wall",
+    "width": 960,
+    "height": 640,
+    "bytes": 121890,
+    "sha256": "10a5da6c68d65a4fb8f37fb63136bd174e2b37fe5fb12710befae750f0378143",
+    "source": "https://unsplash.com/photos/a-bunch-of-colorful-cords-hanging-on-a-wall-yNFuKkGYCxo"
+  },
+  {
+    "name": "health-17",
+    "alt": "A treatment room with a bed, a traction device and a spine chart on the wall",
+    "width": 643,
+    "height": 640,
+    "bytes": 16470,
+    "sha256": "c2ded9317b8e2ebe9f40dfbc399ea0cbab80c08a97021467f72e82eee10fa363",
+    "source": "https://unsplash.com/photos/white-and-black-stationary-bike-qMQ1gvgMrd0"
+  },
+  {
     "name": "professional-1",
     "alt": "A woman working at a laptop at a bright office desk",
     "width": 1200,
