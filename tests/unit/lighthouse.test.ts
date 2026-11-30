@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createServer, type AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { block, readPlan } from './plan-read';
 
@@ -13,6 +14,12 @@ import { block, readPlan } from './plan-read';
  * - the four floors, which this test holds on its own, from the vision;
  * - a score under a floor is reported, and the script ends with 1; on the floors themselves nothing is reported, and it ends with 0;
  * - the script is the block of O.9 of plan.md, line for line.
+ *
+ * Issue #316 (items 40, 42 and 43 of #245), each read with Lighthouse's answer replaced:
+ * - the "by design" sentence for `is-crawlable` is printed only while the page itself asks not to be listed (`noindex`), which
+ *   is while `launchReady` is false; once it no longer does, the same audit is a fault like any other;
+ * - the time to first byte is printed beside the scores, in milliseconds;
+ * - when nothing answers, the script names the address and the port it looked at, and says to start `npm run preview` first.
  */
 
 const SCRIPT = 'scripts/lighthouse.mjs';
@@ -21,11 +28,15 @@ type Category = 'performance' | 'accessibility' | 'best-practices' | 'seo';
 /** The lines of a block of the plan, as the file it gives holds them. */
 const text = (lines: string[]): string => `${lines.join('\n')}\n`;
 
-/** One page as a run read it: its four scores, and for each category the audits that fail in it. */
+/** One page as a run read it: its four scores, the time to first byte, and for each category the audits that fail in it. */
 interface Read {
   path: string;
   scores: Record<Category, number>;
   failed?: Partial<Record<Category, string[]>>;
+  /** Whether the page itself asks not to be listed, read from its own `noindex`. Left out when the page could not be read for it. */
+  noindex?: boolean;
+  /** The time to first byte of the page's own document, in milliseconds. Left out when Lighthouse gave no number. */
+  firstByteMs?: number;
 }
 
 /** The script, run once with these arguments and this on its input: what it printed, and how it ended. */
@@ -45,6 +56,9 @@ const sitemap = (...paths: string[]): string => `<?xml version="1.0" encoding="U
 
 /** What `judge` makes of three pages read as given: the script's report and its exit. */
 const judge = (...read: unknown[]): { status: number | null; out: string } => run(['judge'], JSON.stringify(read));
+
+/** The home page with SEO under its floor for one audit, `is-crawlable`, the state of every public page before the launch. */
+const notCrawlable = (path = '/'): Read => ({ ...onTheFloors(path), scores: { ...FLOORS, seo: 69 }, failed: { seo: ['is-crawlable'] } });
 
 describe('scripts/lighthouse.mjs', () => {
   it('is the block of O.9 of plan.md, line for line', () => {
@@ -99,12 +113,55 @@ describe('scripts/lighthouse.mjs', () => {
   });
 
   it('says that is-crawlable on its own is by design while launchReady is false, so it is not taken for a fault', () => {
-    const home: Read = { ...onTheFloors('/'), scores: { ...FLOORS, seo: 69 }, failed: { seo: ['is-crawlable'] } };
+    // Before the launch every public page asks not to be listed, which the run reads from the page itself.
+    const home: Read = { ...notCrawlable(), noindex: true };
     const out = judge(home).out;
     expect(out).toMatch(/the audit that fails is is-crawlable\. That is by design while launchReady is false/);
     // With another audit failing too, it is not said: something else is the matter.
     const both: Read = { ...home, failed: { seo: ['is-crawlable', 'document-title'] } };
     expect(judge(both).out).not.toMatch(/by design/);
+  });
+
+  it('after the launch, the page no longer asks not to be listed: the same audit is a fault like any other, and nothing says by design', () => {
+    const ran = judge({ ...notCrawlable(), noindex: false }, { ...notCrawlable('/privacy/'), noindex: false });
+    expect(ran.out).toMatch(/^ {2}\/: seo 69 is under its floor of 100: the audit that fails is is-crawlable\.$/m);
+    expect(ran.out).toMatch(/^ {2}\/privacy\/: seo 69 is under its floor of 100: the audit that fails is is-crawlable\.$/m);
+    expect(ran.out).not.toMatch(/by design/);
+    expect(ran.status).toBe(1);
+  });
+
+  it('a page that was not read for noindex is not called by design either: the fault is never waved away on a guess', () => {
+    const ran = judge(notCrawlable());
+    expect(ran.out).toMatch(/^ {2}\/: seo 69 is under its floor of 100: the audit that fails is is-crawlable\.$/m);
+    expect(ran.out).not.toMatch(/by design/);
+    expect(ran.status).toBe(1);
+  });
+
+  it('prints the time to first byte beside the scores, in whole milliseconds, and it changes no verdict', () => {
+    // 2450 ms is a slow answer: the floors are the floors, and a slow first byte is not a floor.
+    const ran = judge({ ...onTheFloors('/'), firstByteMs: 118.4 }, { ...onTheFloors('/privacy/'), firstByteMs: 2450 });
+    expect(ran.out).toMatch(/^\/: performance 95, accessibility 100, best-practices 100, seo 100, time to first byte 118 ms$/m);
+    expect(ran.out).toMatch(/^\/privacy\/: performance 95, accessibility 100, best-practices 100, seo 100, time to first byte 2450 ms$/m);
+    expect(ran.out).not.toMatch(/under its floor|NOT RUN/);
+    expect(ran.status).toBe(0);
+  });
+
+  it('with no number for the time to first byte, says so, and never leaves the line as if it had been read', () => {
+    const ran = judge(onTheFloors('/'));
+    expect(ran.out).toMatch(/^\/: performance 95, accessibility 100, best-practices 100, seo 100, time to first byte not read$/m);
+    expect(ran.status).toBe(0);
+  });
+
+  it('when nothing answers, names the address and the port it looked at, and says to start the preview first', async () => {
+    // A port that answered a moment ago and answers no longer, so nothing is listening where the script looks.
+    const server = createServer();
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+    const port = (server.address() as AddressInfo).port;
+    await new Promise<void>((done, failed) => server.close((error) => (error ? failed(error) : done())));
+    const ran = run([`http://127.0.0.1:${port}`]);
+    expect(ran.out).toBe('');
+    expect(ran.err).toMatch(new RegExp(`^Nothing answered at http://127\\.0\\.0\\.1:${port} \\(port ${port}\\): start \`npm run preview\` first, or give a live address\\. \\([A-Z_]+\\)\\r?\\n$`));
+    expect(ran.status).toBe(1);
   });
 
   it('a page that was not read is reported as not run, never as passed, and ends with 1', () => {
