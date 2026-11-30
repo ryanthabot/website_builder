@@ -25950,7 +25950,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 |---|---|---|---|
 | 1 | Text beside a photo | page | Two columns. The small label, the headline, the sentence, two buttons and three figures on the left. The photo on the right. Built in Stage 1 |
 | 2 | Full-bleed image | dark | A photo across the whole width with a scrim, and the headline in the middle |
-| 3 | Giant headline | page | A very large headline over a row of figures. No photo |
+| 3 | Counter photograph | page | A photograph from the top edge of the section to its right edge; the words stand low at the left, on the page band, over a ruled bar of figures and buttons. On a phone the photograph is a wide window first, then the words. Redesigned for the café (issue #351): before, a giant headline over a row of figures and no photo |
 | 4 | Split colour block | page | One half in the tint colour holding the text. The other half a photo from edge to edge |
 | 5 | Centred stack | page | The small label, the headline, the sentence and two buttons in the middle, then a wide photo |
 | 6 | Card on photo | dark | A photo background with a solid card holding the headline and the buttons to one side |
@@ -26000,7 +26000,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 5 | Timeline | page | The story as three to five dated moments on a vertical line |
 | 6 | Big photo band | surface | A photo the full width, with a text card over one corner |
 | 7 | Team grid | page | The heading, then a grid of people with a photo, a name and a role |
-| 8 | A note from the owner | page | A narrow column of text, a small portrait, and the owner's name |
+| 8 | A note from the owner | tint | A letter on the tint band: the heading, the story with its first line larger, and a portrait at work with the owner's name. Redesigned for the café (issue #351): before, the same note in a narrow column on the page band with a round avatar |
 | 9 | Dark band | dark | The story on the dark band, with a portrait in a frame |
 | 10 | Figures and story | page | Figures in a row above a story in two columns. No photo |
 
@@ -26014,7 +26014,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 4 | Alternating rows | tint | Each step a row, alternating between left and right |
 | 5 | Steps on a dark band | dark | The heading and the numbered steps on the dark band |
 | 6 | Chevron path | page | The steps as chevron shapes made of borders |
-| 7 | Simple list | page | A numbered list with bold titles |
+| 7 | A numbered line | surface | Each step a ruled row: a large number, the title and the line, one under another on a phone and on one row from 760px. Redesigned for the café (issue #351): before, a numbered list with bold titles on the page band |
 | 8 | Icon tiles | surface | Each step an icon tile with a title and a line |
 | 9 | Sticky heading | page | The heading stays in view on the left while the steps scroll on the right |
 | 10 | Photo steps | surface | Each step with a small photo above it, in a grid |

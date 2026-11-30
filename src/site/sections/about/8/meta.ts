@@ -4,9 +4,9 @@ export const meta: LayoutMeta = {
   type: 'about',
   layout: 8,
   name: 'A note from the owner',
-  description: 'A narrow column through the middle: the heading, the story, and a portrait with a name.',
-  band: 'page',
+  description: 'A letter on the tint band: the heading, the story, and a portrait at work with the name.',
+  band: 'tint',
   behaviours: ['reveal'],
-  slots: [{ name: 'photo', shapes: [{ shape: 'avatar', sizes: '4rem' }] }],
+  slots: [{ name: 'photo', shapes: [{ shape: 'portrait', sizes: '5.5rem' }] }],
   density: 'many',
 };

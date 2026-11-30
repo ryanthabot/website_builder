@@ -122,16 +122,17 @@ const withHero = (starter: Starter, layout: number): Starter =>
   });
 
 /**
- * The shape of a hero's first screen as the picture on the card of the picker shows it, which is with no photograph:
- * a starting design has none, and an empty slot is a quiet tinted panel (issue #235). Read from pictures of the ten
- * under the default theme (issue #297). Two layouts that put the same things in slightly different places are one
- * shape: with no photo, hero-2 and hero-6 are both a card on a dark field, and hero-7 and hero-8 both a panel over
- * the words.
+ * The shape of a hero's first screen as the picture on the card of the picker shows it: with no photograph a photo
+ * slot is a quiet tinted panel (issue #235), and with a sample photograph (issue #350) it is a photograph. Read from
+ * pictures of the ten under the default theme (issue #297). Two layouts that put the same things in slightly different
+ * places are one shape: with no photo, hero-2 and hero-6 are both a card on a dark field, and hero-7 and hero-8 both a
+ * panel over the words. Since issue #351 hero-3 is the counter photograph: its photo runs from the top edge of the
+ * section to its right edge, where hero-1's stands inside the container with room above it, so the two are not one shape.
  */
 const SHAPE_OF: Record<number, string> = {
   1: 'words at the left and a panel at the right',
   2: 'a card on a dark field',
-  3: 'giant words and no panel',
+  3: 'a photo from the top edge at the right and the words low at the left',
   4: 'a tinted half with the words and a panel half',
   5: 'words in the middle and a wide panel under',
   6: 'a card on a dark field',
@@ -310,18 +311,18 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
     const used = layoutsUsed(STARTERS);
     console.log(`The twenty starting designs use ${used.size} different layouts.`);
     expect(used.size).toBeGreaterThanOrEqual(60);
-    // Known-bad: every section on its first layout leaves one layout for each type the twenty use.
+    // Known-bad: every section on its first layout leaves one layout for each type the twenty use. Since the redesign of food/1 (issue #351) the café also carries an offers, a gallery, a location and a FAQ section, so their first layouts stand here too.
     const flat = STARTERS.map((starter) => withDesign(starter, (design) => design.sections.forEach((section) => (section.layout = 1))));
-    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'footer-1', 'header-1', 'hero-1', 'about-1', 'process-1'].sort());
+    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'faq-1', 'footer-1', 'gallery-1', 'header-1', 'hero-1', 'location-1', 'offers-1', 'about-1', 'process-1'].sort());
   });
 
   it('the two of one industry differ in theme and in at least four layouts', () => {
     expect(alike(STARTERS)).toEqual([]);
-    // Known-bad: the café with the restaurant's layouts and theme.
-    const twin: Starter = { ...laidOutLike(one('food/1'), one('food/2')), design: { ...laidOutLike(one('food/1'), one('food/2')).design, theme: one('food/2').design.theme } };
+    // Known-bad: the café with the restaurant's sections, layouts and theme. Since issue #351 the two hold different section types, so the whole design is given, not the layouts of the shared sections alone: the reading must still say both faults.
+    const twin: Starter = { ...one('food/1'), design: structuredClone(one('food/2').design) };
     expect(alike(instead(twin))).toEqual([`food: both are in the theme ${one('food/2').design.theme}`, 'food: the two differ in 0 layouts, fewer than four']);
-    // And with the layouts alone: one problem, not two.
-    expect(alike(instead(laidOutLike(one('food/1'), one('food/2'))))).toEqual(['food: the two differ in 0 layouts, fewer than four']);
+    // And with the sections and layouts alone: one problem, not two.
+    expect(alike(instead({ ...twin, design: { ...twin.design, theme: one('food/1').design.theme } }))).toEqual(['food: the two differ in 0 layouts, fewer than four']);
   });
 
   it('no two designs share their header, hero and footer', () => {

@@ -1,37 +1,67 @@
-.s-hero-3-inner { display: grid; gap: var(--space-content); }
+/*
+ * The photograph opens the section at its very top, with no room above it: no header lies over a hero (header-4 stands
+ * in the flow above it, since issue #192), so the room a section keeps above its content would only stand as an empty
+ * band over the photograph (issue #263). The words keep the room under them, inside the section.
+ */
+.s-hero-3 { padding-block: 0; }
+/* One stage holds the words and the photograph. On a phone the photograph stands first, from edge to edge, and the words under it. */
+.s-hero-3-stage { display: grid; }
+/*
+ * The photograph comes at two shapes, so it is a picture that holds the image. The crop is written on the image, which
+ * is what a browser crops (issue #287): on the picture it would only size the box. On a phone it is a wide window, three
+ * by two, so that the headline and the first button come inside the first screen.
+ */
+.s-hero-3-photo { display: block; grid-row: 1; width: 100%; }
+.s-hero-3-photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.s-hero-3-words { grid-row: 2; display: grid; gap: var(--space-content); padding: var(--space-content) var(--gutter) var(--space-section); }
 .s-hero-3-head { display: grid; gap: var(--space-gap); }
-/* The headline takes the whole width. It is a tenth larger than the largest size of the theme. */
-.s-hero-3-title { max-width: none; font-size: calc(var(--text-3xl) * 1.1); }
-.s-hero-3-lede { max-width: 60ch; font-size: var(--text-lg); color: var(--body); }
+/* The headline takes the whole column: a line to each sentence, as the café chalks it. */
+.s-hero-3-title { max-width: 13ch; font-size: var(--text-3xl); }
+.s-hero-3-lede { max-width: 48ch; font-size: var(--text-lg); color: var(--body); }
 
-/* A ruled bar: the figures at the left, each in its own cell behind a hairline, and the buttons at the end. */
+/* A ruled bar closes the words: a hairline, then the figures in their cells, then the buttons. */
 .s-hero-3-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
   gap: var(--space-content);
-  padding-block: var(--space-content);
-  border-block: var(--border-w) var(--border-style) var(--line-strong);
+  padding-block-start: var(--space-content);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
 }
 /* Each figure takes an equal cell, so a long one wraps inside its own cell and never carries the row past the edge. The labels sit at the foot of every cell, so they line up under values of one line or two. */
 .s-hero-3-facts { display: flex; flex: 1 1 16rem; flex-wrap: wrap; gap: var(--space-gap) 0; }
 .s-hero-3-facts .ui-figure { flex: 1 1 0; min-width: 5rem; padding-inline: var(--pad-item); grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
 .s-hero-3-facts .ui-figure:first-child { padding-inline-start: 0; }
 .s-hero-3-facts .ui-figure + .ui-figure { border-inline-start: var(--border-w) var(--border-style) var(--line-strong); }
+/* On a phone the buttons share the width of the screen, side by side. */
 .s-hero-3-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+.s-hero-3-actions .ui-btn { flex: 1 1 auto; }
 
 @media (max-width: 639px) {
-  /* On a phone the figures stand over the buttons, which share the width. */
-  .s-hero-3-bar { flex-direction: column; align-items: stretch; }
   /*
-   * The list is as tall as its figures: in the bar turned into a column its basis of 16rem would be a height, and stood
-   * the labels about 150px under their values (issue #263). Its cells are of one width, each with the same side room;
-   * the list steps out by that room, so the first value and the last label end flush with the block above.
+   * The list is as tall as its figures: in a column its basis of 16rem would be a height, and stood the labels about
+   * 150px under their values (issue #263). Its cells are of one width, each with the same side room; the list steps out
+   * by that room, so the first value and the last label end flush with the block above.
    */
   .s-hero-3-facts { flex: none; margin-inline: calc(0px - var(--pad-item)); }
   /* And each label under its own value: in a column, a row of one fraction in a cell is sized from the cell's narrowest width, and stood the label a line under a value of one line. */
   .s-hero-3-facts .ui-figure { grid-template-rows: auto auto; align-content: start; }
   .s-hero-3-facts .ui-figure:first-child { padding-inline-start: var(--pad-item); }
-  .s-hero-3-actions .ui-btn { flex: 1 1 auto; }
+}
+
+@media (min-width: 880px) {
+  /*
+   * From 880px the photograph fills the right of the section, from its top edge to its end, and the words stand low at the
+   * left of it, on the page band: they never lie over the photograph, so the subject of the photograph stands where the
+   * words do not fall. The words begin where the container of every section begins.
+   */
+  .s-hero-3-stage { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-rows: 1fr; }
+  .s-hero-3-photo { grid-column: 2; height: 100%; }
+  .s-hero-3-photo img { height: 100%; aspect-ratio: auto; }
+  .s-hero-3-words {
+    grid-row: 1;
+    grid-column: 1;
+    align-content: end;
+    padding-block: var(--space-section);
+    padding-inline: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter))) var(--space-content);
+  }
+  .s-hero-3-actions .ui-btn { flex: 0 0 auto; }
 }

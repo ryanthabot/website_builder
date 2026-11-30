@@ -1,21 +1,28 @@
-/* A narrow column through the middle of the section, with a lot of room at the sides. */
+/*
+ * A note from the owner, as a letter on tinted paper (issue #351): the band is the tint, the column is a page of letter
+ * size, the first paragraph opens larger as the first line of a letter does, and the signature is a portrait at work
+ * with the name beside it.
+ */
 .s-about-8 { display: grid; justify-items: center; }
-.s-about-8-note { display: grid; gap: var(--space-content); width: 100%; max-width: 38rem; }
+.s-about-8-note { display: grid; gap: var(--space-content); width: 100%; max-width: 42rem; }
 .s-about-8-story { display: grid; gap: var(--pad-item); }
+/* The first paragraph opens the letter a size larger; the rest follow in the size of a lede. */
 .s-about-8-para { font-size: var(--text-lg); line-height: var(--leading-normal); color: var(--body); overflow-wrap: anywhere; }
+.s-about-8-para:first-child { font-size: var(--text-xl); line-height: var(--leading-snug); color: var(--ink); font-weight: var(--weight-medium); }
 
-/* The signature: a rule, then a small round portrait and the name beside it. */
+/* The signature: a rule, then a portrait at work and the name beside it. */
 .s-about-8-sign {
   display: flex;
   align-items: center;
-  gap: var(--space-gap);
+  gap: var(--space-content);
   padding-block-start: var(--space-content);
   border-block-start: var(--border-w) var(--border-style) var(--line-strong);
 }
-.s-about-8-portrait { flex: none; width: 4rem; aspect-ratio: 1 / 1; border-radius: var(--radius-pill); object-position: 50% 30%; }
+/* The portrait comes at one shape, so the crop is written on the image itself (issue #287). */
+.s-about-8-portrait { flex: none; width: 5.5rem; aspect-ratio: 4 / 5; border-radius: var(--radius-md); object-fit: cover; object-position: 50% 30%; }
 .s-about-8-name {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   font-weight: var(--weight-display);
   line-height: var(--leading-snug);
   letter-spacing: var(--tracking-heading);

@@ -118,8 +118,8 @@ const DRAWS: Record<Key, { draws: string[]; leaves: string[] }> = {
   'header-4': { draws: ['announcement', 'button'], leaves: ['showPhone'] },
   // The words and the buttons on a plate over the photo: no figures.
   'hero-2': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'photo'], leaves: ['facts.*.value', 'facts.*.label'] },
-  // The headline over the figures: no photo.
-  'hero-3': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'facts.*.value', 'facts.*.label'], leaves: ['photo'] },
+  // The words, the buttons, the photo and the figures: everything a hero carries (issue #351: the counter photograph).
+  'hero-3': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'photo', 'facts.*.value', 'facts.*.label'], leaves: [] },
   // The words in the tint block and the photo beside them: no figures.
   'hero-4': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'photo'], leaves: ['facts.*.value', 'facts.*.label'] },
   'gallery-1': { draws: ['heading', 'photos.*'], leaves: [] },

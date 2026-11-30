@@ -9,65 +9,94 @@
     "sections": [
       { "id": "header", "type": "header", "layout": 10 },
       { "id": "hero", "type": "hero", "layout": 3 },
-      { "id": "about", "type": "about", "layout": 8, "navLabel": "Who we are" },
+      { "id": "menu", "type": "offers", "layout": 3, "navLabel": "Menu" },
+      { "id": "about", "type": "about", "layout": 8, "navLabel": "The kitchen" },
+      { "id": "gallery", "type": "gallery", "layout": 6, "navLabel": "From the counter" },
       { "id": "cta", "type": "cta", "layout": 1 },
-      { "id": "process", "type": "process", "layout": 7, "navLabel": "Lunch" },
-      { "id": "contact", "type": "contact", "layout": 3 },
-      { "id": "footer", "type": "footer", "layout": 4 }
+      { "id": "process", "type": "process", "layout": 7, "navLabel": "How lunch works" },
+      { "id": "location", "type": "location", "layout": 4, "navLabel": "Find us" },
+      { "id": "faq", "type": "faq", "layout": 2, "navLabel": "Questions" },
+      { "id": "contact", "type": "contact", "layout": 5, "navLabel": "Book" },
+      { "id": "footer", "type": "footer", "layout": 5 }
     ]
   },
   "examples": {
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Weekend breakfast rolls are back",
-        "button": { "label": "See how lunch works", "target": "#process" },
+        "announcement": "Bread at seven. Lunch at twelve.",
+        "button": { "label": "Book a table", "target": "#contact" },
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Coffee, lunch and a warm welcome",
+        "eyebrow": "A small café with a long counter",
         "headline": "Good coffee. Honest food. Stay a while.",
-        "subheadline": "A small café on the corner, where the bread is baked in the morning and the soup changes with the season.",
-        "primaryButton": { "label": "Plan a visit", "target": "#contact" },
-        "secondaryButton": { "label": "Who we are", "target": "#about" }
+        "subheadline": "The ovens go on before the shutters come up, and the menu is chalked fresh every morning.",
+        "primaryButton": { "label": "Book a table", "target": "#contact" },
+        "secondaryButton": { "label": "Today's menu", "target": "#menu" }
+      },
+      "menu": {
+        "heading": "Today's menu",
+        "intro": "Eight things at lunch, chalked at nine. When they are gone, they are gone.",
+        "items": [
+          { "description": "Sourdough from the morning bake, butter, and a soft egg from the farm up the road." },
+          { "description": "The soup of the day with a hunk of toast. Ask what it is; it changes with the market." },
+          { "description": "Roasted roots, herbs and yoghurt on a bed of grain. Warm bread on the side." },
+          { "description": "Pork and apple on our own loaf, with pickled cabbage and mustard." },
+          { "description": "Fishcake, peas and lemon. The one dish that never leaves the board." },
+          { "description": "A small plate for small people: bread, cheese, fruit and a glass of milk." },
+          { "description": "The cake stand at three: almond, lemon, or whatever came out of the oven best." },
+          { "description": "Filter coffee in a pot for one, or a flat white if the morning needs it." }
+        ],
+        "footnote": "Tell us about allergies when you order. Most dishes can be made without gluten.",
+        "cta": { "label": "Book for lunch", "target": "#contact" }
       },
       "about": {
-        "heading": "A note from us",
+        "heading": "A note from the kitchen",
         "paragraphs": [
-          "We opened with two tables, a borrowed grinder and a stubborn belief that a neighbourhood needs somewhere to sit.",
-          "The bread is baked here each morning, the vegetables come from the market, and the coffee is roasted a few streets away. If it is not good enough for our own lunch, it does not go on the counter."
+          "We opened with two tables, a borrowed grinder and a stubborn belief that a street needs somewhere to sit.",
+          "The bread is baked here each morning. The vegetables come from the market, the coffee is roasted a few streets away, and the menu is chalked at nine because that is when we know what is good.",
+          "If it is not good enough for our own lunch, it does not go on the counter."
         ],
-        "pullQuote": { "text": "A café is a living room the whole street shares." },
-        "values": [
-          { "title": "Baked here", "text": "The ovens go on before the shutters come up." },
-          { "title": "Bought nearby", "text": "Market vegetables and coffee roasted round the corner." },
-          { "title": "No rush", "text": "Sit as long as your tea stays warm." }
-        ]
+        "pullQuote": { "text": "A café is a living room the whole street shares." }
+      },
+      "gallery": {
+        "heading": "From the counter"
       },
       "cta": {
-        "heading": "Fancy joining us for lunch?",
-        "text": "Tell us when you are coming, especially if you are a table of friends.",
-        "button": { "label": "Get in touch", "target": "#contact" },
+        "heading": "Stay for lunch.",
+        "text": "Tables for two to eight. Tell us the day and the time, and we will keep a seat.",
+        "button": { "label": "Book a table", "target": "#contact" },
         "secondaryButton": { "label": "How lunch works", "target": "#process" }
       },
       "process": {
         "heading": "How lunch works",
         "intro": "Simple, on purpose. Order at the counter and we do the rest.",
         "steps": [
-          { "title": "Come in and say hello", "text": "Grab a seat anywhere, or order first if you are in a hurry.", "icon": "utensils" },
-          { "title": "Order at the counter", "text": "Today's board is chalked up fresh each morning.", "icon": "check" },
+          { "title": "Come in and sit anywhere", "text": "Grab a seat, or book ahead if you are a party of friends.", "icon": "home" },
+          { "title": "Order at the counter", "text": "Today's board is chalked up at nine. Pay then, or run a tab.", "icon": "utensils" },
           { "title": "We bring it over", "text": "Find a table and we will find you with your food.", "icon": "heart" },
           { "title": "Linger as long as you like", "text": "There is no rush. Refills are waiting at the counter.", "icon": "clock" }
         ],
-        "cta": { "label": "Plan a visit", "target": "#contact" }
+        "cta": { "label": "Book a table", "target": "#contact" }
+      },
+      "location": {
+        "heading": "Find us",
+        "note": "Step-free from the street. Prams fit by the window, and dogs are welcome at the pavement tables.",
+        "showAddress": true,
+        "showHours": true
+      },
+      "faq": {
+        "heading": "Questions people ask",
+        "items": []
       },
       "contact": {
-        "heading": "Say hello",
-        "intro": "For table requests, cakes to order or anything else, drop us a line.",
-        "fields": { "phone": false, "service": false, "date": false, "time": false, "partySize": false, "message": true },
-        "successText": "Message received. We read everything and will reply before your visit."
+        "heading": "Book a table",
+        "intro": "Tell us the day, the time and how many of you. We reply the same day, and by nine the next morning at the latest.",
+        "fields": { "phone": false, "service": false, "date": true, "time": true, "partySize": true, "message": true },
+        "successText": "Your request is in. We will confirm by email before the day."
       },
-      "footer": { "tagline": "Coffee, lunch and a warm welcome." }
+      "footer": { "tagline": "Bread at seven, lunch at twelve, and the kettle on all day." }
     }
   }
 }
