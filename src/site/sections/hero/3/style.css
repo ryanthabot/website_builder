@@ -36,6 +36,12 @@
 .s-hero-3-actions .ui-btn { flex: 1 1 auto; }
 
 @media (max-width: 639px) {
+  /*
+   * On a phone the photograph is a window of at most a quarter of the screen's height, so that the headline and the first
+   * button stand inside the first screen on every phone (issue #351): on a tall one the window is three by two, and on a
+   * short one it is a letterbox that keeps the subject of the photograph, where its focus lies.
+   */
+  .s-hero-3-photo img { max-height: 24vh; }
   /* On a phone the bar comes close under the sentence, so that the first button stands inside the first screen. */
   .s-hero-3-words { gap: var(--space-gap); }
   .s-hero-3-bar { padding-block-start: var(--space-gap); }
