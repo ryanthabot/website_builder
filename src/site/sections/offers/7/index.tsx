@@ -29,35 +29,68 @@ export default function Offers7({ section, content, ctx }: LayoutProps) {
   const footnote = shown(offers.footnote);
   // One cell at most is marked, the first the client asked to highlight.
   const marked = items.findIndex((item) => item.highlighted);
-  const cell = (item: OfferItem, index: number) => {
-    const price = item.price ? priceText(item.price) : undefined;
+  // The first item stands large: the rest are small cells under it. A short line of each is drawn where it is given.
+  const [first, ...others] = items;
+  const shownItems = others.slice(0, OPEN - 1);
+  const rest = others.slice(OPEN - 1);
+  const price = (item: OfferItem, index: number, large: boolean) => {
+    const text = item.price ? priceText(item.price) : undefined;
+    if (!text) return null;
     return (
-      <li class={`s-offers-7-cell${index === marked ? ' s-offers-7-marked' : ''}`} data-reveal="" key={index}>
-        <Photo ctx={ctx} photo={item.photo} slot={meta.slots[0]} class="s-offers-7-photo" />
-        <h3 class="s-offers-7-name">{item.name}</h3>
+      <p class={`s-offers-7-price${large ? ' s-offers-7-price-large' : ''}`}>
         {/* The one thing the highlight colour marks in this layout: the price of the item the client asked to highlight. */}
-        {price ? (
-          <p class="s-offers-7-price">
-            <span class="s-offers-7-amount">{price}</span>
-          </p>
-        ) : null}
+        <span class={`s-offers-7-amount${index === marked ? ' s-offers-7-marked' : ''}`}>{text}</span>
+      </p>
+    );
+  };
+  const cell = (item: OfferItem, index: number) => {
+    const line = shown(item.description);
+    return (
+      <li class="s-offers-7-cell" data-reveal="" key={index}>
+        <Photo ctx={ctx} photo={item.photo} slot={meta.slots[0]} class="s-offers-7-photo" />
+        <div class="s-offers-7-body">
+          <h3 class="s-offers-7-name">{item.name}</h3>
+          {line ? (
+            <p class="s-offers-7-line" {...isSample(ctx, section.id, `items.${index}.description`, line)}>
+              {line}
+            </p>
+          ) : null}
+          {price(item, index, false)}
+        </div>
       </li>
     );
   };
-  const rest = items.slice(OPEN);
+  const line = first ? shown(first.description) : undefined;
   return (
     <Section section={section} meta={meta}>
       <Container class="s-offers-7-inner">
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={offers.heading} intro={offers.intro} />
-        <ul class="s-offers-7-grid">{items.slice(0, OPEN).map(cell)}</ul>
-        {rest.length > 0 ? (
-          <details class="s-offers-7-more">
-            <summary class="s-offers-7-toggle">
-              <span>Show more</span>
-              <Icon name="plus" class="s-offers-7-icon" />
-            </summary>
-            <ul class="s-offers-7-grid s-offers-7-rest">{rest.map((item, at) => cell(item, at + OPEN))}</ul>
-          </details>
+        {first ? (
+          <>
+            {/* The large cell: its photograph at the start and its words beside it, from 640px. On a phone the photograph stands over the words. */}
+            <div class="s-offers-7-lead" data-reveal="">
+              <Photo ctx={ctx} photo={first.photo} slot={meta.slots[0]} class="s-offers-7-photo s-offers-7-photo-large" />
+              <div class="s-offers-7-lead-body">
+                <h3 class="s-offers-7-name s-offers-7-name-large">{first.name}</h3>
+                {line ? (
+                  <p class="s-offers-7-line s-offers-7-line-large" {...isSample(ctx, section.id, 'items.0.description', line)}>
+                    {line}
+                  </p>
+                ) : null}
+                {price(first, 0, true)}
+              </div>
+            </div>
+            {shownItems.length > 0 ? <ul class="s-offers-7-grid">{shownItems.map((item, at) => cell(item, at + 1))}</ul> : null}
+            {rest.length > 0 ? (
+              <details class="s-offers-7-more">
+                <summary class="s-offers-7-toggle">
+                  <span>Show more</span>
+                  <Icon name="plus" class="s-offers-7-icon" />
+                </summary>
+                <ul class="s-offers-7-grid s-offers-7-rest">{rest.map((item, at) => cell(item, at + OPEN))}</ul>
+              </details>
+            ) : null}
+          </>
         ) : null}
         {footnote || offers.cta ? (
           <div class="s-offers-7-foot">

@@ -26016,7 +26016,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 4 | Icon tiles | tint | few | A grid of tiles with an icon, the name and a line |
 | 5 | Grouped lists | page | many | Each category is a list that opens and closes |
 | 6 | Featured and list | page | few | One item in a large card, and the rest as a compact list beside it |
-| 7 | Image-led grid | surface | few | A grid of square photos with the name and the price |
+| 7 | One large, the rest small | surface | few | The first item large, its photograph a tall panel and its price set large; the rest as small cells under it, with the same |
 | 8 | Alternating rows | page | few | Photo and text, alternating left and right, for up to five items |
 | 9 | Price table | surface | many | A table of name, description and price. It scrolls inside itself on a phone |
 | 10 | Carousel | page | few | Cards in a row that moves with arrows |
@@ -26026,7 +26026,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | # | Name | Band | What it is |
 |---|---|---|---|
 | 1 | Portrait over tint block | page | A portrait with an offset block in the tint colour, the heading, the story and the figures |
-| 2 | Story columns | surface | The story in two columns, with a quotation pulled out |
+| 2 | Story and people | surface | The story in two columns, the people each with a portrait, a name, a role and a line, and a sentence set large between two rules |
 | 3 | Compact band | page | A small portrait, a short story and the badges in one row |
 | 4 | Split with values | page | The story on one side and the values with icons on the other |
 | 5 | Timeline | page | The story as three to five dated moments on a vertical line |

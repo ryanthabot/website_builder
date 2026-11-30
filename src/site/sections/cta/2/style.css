@@ -8,3 +8,7 @@
 /* The colours of the dark band, under that band alone. The heading takes its own there from the base. */
 .s-cta-2.ui-band-dark .s-cta-2-rule { background: var(--action-light); }
 .ui-band-dark .s-cta-2-text { color: var(--on-dark-soft); }
+/* On the dark band the colour of the action is the band's own colour under most colour sets: the primary button is drawn
+   inverted, in the light colour of the band, and the band's colour on its words (issue #362). */
+.ui-band-dark .s-cta-2 .ui-btn-primary { background: var(--on-dark); color: var(--dark); }
+.ui-band-dark .s-cta-2 .ui-btn-primary:hover { background: var(--on-dark-soft); }

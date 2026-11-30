@@ -27,6 +27,9 @@
 
 @media (min-width: 880px) {
   .s-features-2-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--space-section); }
+  /* With nothing in the list yet, the words take the whole row. */
+  .s-features-2-bare { grid-template-columns: minmax(0, 1fr); }
+  .s-features-2-bare .s-features-2-copy { max-width: 44rem; }
 }
 
 @media (min-width: 1024px) {

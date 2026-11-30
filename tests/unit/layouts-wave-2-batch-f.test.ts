@@ -643,7 +643,7 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     const wrong = BATCH.flatMap((key) => darkFaults(key));
     expect(wrong).toEqual([]);
     // So that this does not pass by reading nothing.
-    expect(BATCH.filter((key) => darkRolesIn(key) > 0).map((key) => `${key}: ${darkRolesIn(key)}`)).toEqual(['about-9: 2', 'process-5: 3']);
+    expect(BATCH.filter((key) => darkRolesIn(key) > 0).map((key) => `${key}: ${darkRolesIn(key)}`)).toEqual(['about-9: 2', 'process-5: 6']);
     // features-9 writes none of its own: the base and the shared parts give its heading, its sentence and its cards their colours.
     expect(darkRolesIn('features-9')).toBe(0);
     for (const key of DARK) expect(metaOf(key).band, key).toBe('dark');

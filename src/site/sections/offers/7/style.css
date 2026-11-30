@@ -1,19 +1,27 @@
 .s-offers-7-inner { display: grid; gap: var(--space-content); }
 
-/* A grid of square photos, the name and the price under each. One column on a phone, two from 340px, three from 640px. */
-.s-offers-7-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
-.s-offers-7-cell { display: grid; gap: var(--space-gap); min-width: 0; }
-/* The photo is drawn in the shape its slot asks for, the kit's square: the crop is on the image itself. */
+/*
+ * The large cell: the first item, the one a visitor compares before the rest. On a phone its photograph stands over its words,
+ * four to three; from 640px the photograph is a tall panel at the start and the words stand beside it, the price set large.
+ */
+.s-offers-7-lead { display: grid; gap: var(--space-gap); min-width: 0; }
+/* The photograph is drawn in the shape its slot asks for, the kit's square: the crop is on the image itself (issue #287). */
 .s-offers-7-photo { aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--card-radius); }
+.s-offers-7-photo-large { aspect-ratio: 4 / 3; }
+.s-offers-7-lead-body { display: grid; gap: var(--space-gap); align-content: start; justify-items: start; min-width: 0; }
 .s-offers-7-name { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-offers-7-name-large { font-size: var(--text-2xl); }
+.s-offers-7-line { font-size: var(--text-sm); color: var(--body); overflow-wrap: anywhere; text-wrap: pretty; }
+.s-offers-7-line-large { max-width: 44ch; font-size: var(--text-lg); }
 .s-offers-7-price {
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: var(--weight-display);
   line-height: var(--leading-tight);
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
+.s-offers-7-price-large { padding-block-start: var(--space-gap); font-size: var(--text-3xl); line-height: 1; }
 /* The one thing the highlight colour marks in this layout: the price of the item the client asked to highlight. The
    mark has room above and below the words, which stand taller than their line under a display font. */
 .s-offers-7-amount {
@@ -24,7 +32,27 @@
   margin-inline-start: -0.6rem;
   border-radius: var(--radius-pill);
 }
-.s-offers-7-marked .s-offers-7-amount { background: var(--highlight); color: var(--on-highlight); }
+.s-offers-7-amount.s-offers-7-marked { background: var(--highlight); color: var(--on-highlight); }
+
+/*
+ * The small cells. On a phone each is a row: a square photograph beside its words. From 640px each takes a column of
+ * three, and the photograph is a square. The row closes around what it is given: one cell alone takes a third of the
+ * row, as wide as the others; two share the row between them.
+ */
+.s-offers-7-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-content) var(--space-gap); }
+.s-offers-7-cell { display: grid; grid-template-columns: minmax(0, 6rem) minmax(0, 1fr); gap: var(--space-gap) var(--space-content); align-items: start; min-width: 0; }
+.s-offers-7-body { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
+
+@media (min-width: 640px) {
+  .s-offers-7-lead { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-content); align-items: stretch; }
+  .s-offers-7-photo-large { height: 100%; aspect-ratio: auto; }
+  .s-offers-7-lead-body { align-content: center; padding-block: var(--space-content); }
+  .s-offers-7-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-content); }
+  .s-offers-7-cell { grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
+  /* Two cells share the row; one alone takes a third of it, as wide as the others. */
+  .s-offers-7-grid:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-offers-7-grid:has(> :only-child) { grid-template-columns: minmax(0, calc((100% - 2 * var(--space-content)) / 3)); }
+}
 
 /* The rest of the items, behind a box a visitor opens and closes. It works with no script. */
 .s-offers-7-more { display: grid; }
@@ -49,13 +77,5 @@
 .s-offers-7-more[open] > .s-offers-7-toggle { margin-block-end: var(--space-content); }
 .s-offers-7-more[open] > .s-offers-7-toggle .s-offers-7-icon { rotate: 45deg; }
 
-.s-offers-7-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
-.s-offers-7-note { font-size: var(--text-sm); color: var(--muted); }
-
-@media (min-width: 340px) {
-  .s-offers-7-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (min-width: 640px) {
-  .s-offers-7-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-gap) var(--space-content); }
-}
+.s-offers-7-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); padding-block-start: var(--space-content); border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-offers-7-note { max-width: 60ch; font-size: var(--text-sm); color: var(--muted); }

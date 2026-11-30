@@ -1,19 +1,20 @@
 .s-faq-6-inner { display: grid; gap: var(--space-content); }
 
-/* A list with a hairline between two questions. On a phone the answer stands under its question; from 760px it stands
-   beside it, so each question and its answer read as one row. */
+/* A list with a hairline between two questions, and a rule over the first. On a phone the answer stands under its question; from 760px
+   it stands beside it, so each question and its answer read as one row of a ledger. */
 .s-faq-6-list { display: grid; border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
-.s-faq-6-item { display: grid; gap: var(--space-gap); padding-block: var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-faq-6-item { display: grid; gap: var(--space-gap); padding-block: var(--space-content); border-block-end: var(--border-w) var(--border-style) var(--line); }
 .s-faq-6-question {
   font-family: var(--font-display);
   font-weight: var(--weight-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   line-height: var(--leading-snug);
   letter-spacing: var(--tracking-heading);
   color: var(--ink);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
-.s-faq-6-answer { max-width: 68ch; color: var(--body); overflow-wrap: anywhere; }
+.s-faq-6-answer { max-width: 68ch; color: var(--body); overflow-wrap: anywhere; text-wrap: pretty; }
 
 @media (min-width: 760px) {
   .s-faq-6-item { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--space-section); }

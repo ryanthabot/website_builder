@@ -1,10 +1,13 @@
 /* The colours of a page band come first: the rhythm of E.2 gives this section the page band when the section above it
    is dark. The colours of the dark band are written after them, under that band alone. */
 .s-process-5 { display: grid; gap: var(--space-content); }
-.s-process-5-rows { display: grid; }
+/* A rule opens the ledger, and a rule stands between two steps. */
+.s-process-5-rows { display: grid; border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
 
-/* A row per step, a rule between two. On a phone the numeral stands over its title and its line; from 760px the three
-   sit side by side: the numeral, the title, the line. */
+/*
+ * A row per step, as a ledger's line: the numeral large at the start, then the title and the line. On a phone the numeral
+ * stands over its title and its line; from 760px the three sit side by side.
+ */
 .s-process-5-step {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -16,23 +19,28 @@
 .s-process-5-number {
   grid-row: span 2;
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  font-size: var(--text-3xl);
   font-weight: var(--weight-display);
-  line-height: 1;
+  line-height: 0.9;
   letter-spacing: var(--tracking-heading);
   color: var(--action-text);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
-.s-process-5-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
-.s-process-5-text { color: var(--body); overflow-wrap: anywhere; }
+.s-process-5-title { font-size: var(--text-xl); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-process-5-text { max-width: 60ch; color: var(--body); overflow-wrap: anywhere; text-wrap: pretty; }
 .s-process-5-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 
 @media (min-width: 760px) {
-  .s-process-5-step { grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 1.6fr); }
+  .s-process-5-step { grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 1.6fr); align-items: baseline; }
   .s-process-5-number { grid-row: auto; }
 }
 
 /* The colours of the dark band, under that band alone. The heading takes its own there from the base. */
+.ui-band-dark .s-process-5-rows { border-block-start-color: var(--on-dark-15); }
 .ui-band-dark .s-process-5-step:not(:last-child) { border-block-end-color: var(--on-dark-15); }
 .ui-band-dark .s-process-5-number { color: var(--action-light); }
 .ui-band-dark .s-process-5-text { color: var(--on-dark-soft); }
+/* On the dark band the colour of the action is the band's own colour under most colour sets: the primary button is drawn
+   inverted, in the light colour of the band, and the band's colour on its words. */
+.ui-band-dark .s-process-5 .ui-btn-primary { background: var(--on-dark); color: var(--dark); }
+.ui-band-dark .s-process-5 .ui-btn-primary:hover { background: var(--on-dark-soft); }

@@ -1,31 +1,48 @@
 .s-about-2 { display: grid; gap: var(--space-content); }
-.s-about-2-lead { max-width: 62ch; font-size: var(--text-lg); color: var(--ink); }
+.s-about-2-lead { max-width: 62ch; font-size: var(--text-lg); color: var(--ink); text-wrap: pretty; }
 
-/* The quotation, pulled out of the story: set larger, and brought in from the side by a bar. */
-.s-about-2-quote {
-  display: grid;
-  gap: var(--pad-item);
-  padding-block: var(--space-gap);
-  padding-inline: var(--pad-item) 0;
-  border-inline-start: 0.1875rem solid var(--action);
-}
-.s-about-2-mark { width: 2rem; height: 2rem; color: var(--action-text); }
+/*
+ * The people. On a phone each is a row: a square portrait beside the name, the role and the line. From 640px each takes
+ * a column of three, and the portrait is four to five. The grid closes around the people it is given (issue #269,
+ * decision A): two share a row of three, and one alone takes a third of the row at its start, as wide as the others.
+ */
+.s-about-2-team { display: grid; gap: var(--space-content) var(--space-gap); }
+.s-about-2-person { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: var(--space-content); align-items: start; min-width: 0; }
+/* The crop is set on the image, where the browser crops (issue #287). */
+.s-about-2-photo { aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--card-radius); }
+.s-about-2-who { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
+.s-about-2-name { font-size: var(--text-xl); overflow-wrap: anywhere; }
+.s-about-2-role { font-size: var(--text-sm); font-weight: var(--weight-medium); letter-spacing: 0.02em; color: var(--action-text); overflow-wrap: anywhere; }
+.s-about-2-bio { font-size: var(--text-base); color: var(--body); overflow-wrap: anywhere; text-wrap: pretty; }
+
+/* One sentence, set large: a rule above and under it, as a ledger marks its line. */
+.s-about-2-quote { display: grid; gap: var(--space-gap); padding-block: var(--space-content); border-block: var(--border-w) var(--border-style) var(--line-strong); }
 .s-about-2-quote-text {
-  max-width: 32ch;
+  max-width: 36ch;
   font-family: var(--font-display);
-  font-size: var(--text-xl);
+  font-size: var(--text-2xl);
   font-weight: var(--weight-display);
   line-height: var(--leading-snug);
   letter-spacing: var(--tracking-heading);
   color: var(--ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .s-about-2-source { font-size: var(--text-sm); color: var(--muted); }
 
 .s-about-2-story { display: grid; gap: var(--pad-item); }
 .s-about-2-para { max-width: 65ch; }
 
+@media (min-width: 640px) {
+  .s-about-2-team { grid-template-columns: repeat(auto-fit, minmax(calc((100% - 2 * var(--space-content)) / 3 - 1px), 1fr)); column-gap: var(--space-content); }
+  .s-about-2-person { grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
+  .s-about-2-photo { aspect-ratio: 4 / 5; }
+  .s-about-2-bio { font-size: var(--text-sm); }
+  /* One person alone takes a third of the row, where two stand on one row and three on the next (issue #269). */
+  .s-about-2-team:has(> :only-child) { grid-template-columns: minmax(0, calc((100% - 2 * var(--space-content)) / 3)); }
+}
+
 @media (min-width: 880px) {
-  .s-about-2-quote { padding-inline: var(--space-content); }
   /* The story runs on in two columns. A paragraph is not split between them. */
   .s-about-2-story { display: block; columns: 2; column-gap: var(--space-content); }
   .s-about-2-para { margin-block-end: var(--pad-item); break-inside: avoid; }

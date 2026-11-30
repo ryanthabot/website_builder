@@ -5,75 +5,132 @@
   "design": {
     "v": 1,
     "theme": "luxury",
-    "colours": { "preset": "ink" },
+    "colours": { "brand": "#5a1f2a", "highlight": "#d8c08a" },
     "sections": [
-      { "id": "header", "type": "header", "layout": 1 },
-      { "id": "hero", "type": "hero", "layout": 1 },
-      { "id": "about", "type": "about", "layout": 2, "navLabel": "The practice" },
-      { "id": "process", "type": "process", "layout": 1 },
-      { "id": "cta", "type": "cta", "layout": 5 },
-      { "id": "contact", "type": "contact", "layout": 7 },
-      { "id": "footer", "type": "footer", "layout": 6 }
+      { "id": "header", "type": "header", "layout": 9 },
+      { "id": "hero", "type": "hero", "layout": 4 },
+      { "id": "trust", "type": "trust", "layout": 1 },
+      { "id": "offers", "type": "offers", "layout": 7, "navLabel": "Services" },
+      { "id": "process", "type": "process", "layout": 5, "navLabel": "How a matter goes" },
+      { "id": "about", "type": "about", "layout": 2, "navLabel": "The lawyers" },
+      { "id": "features", "type": "features", "layout": 2, "navLabel": "First meeting" },
+      { "id": "faq", "type": "faq", "layout": 6 },
+      { "id": "cta", "type": "cta", "layout": 2 },
+      { "id": "contact", "type": "contact", "layout": 2, "navLabel": "Book a consultation" },
+      { "id": "footer", "type": "footer", "layout": 5 }
     ]
   },
   "examples": {
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Here to help with life's legal moments",
-        "button": { "label": "Request a consultation", "target": "#contact" },
+        "announcement": "Confidential advice, in plain words",
+        "button": { "label": "Book a consultation", "target": "#contact" },
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Family and property law",
-        "headline": "Clear advice when it matters most.",
-        "subheadline": "A calm, confidential space to talk through a separation, a property purchase or a will, with a lawyer who explains every step.",
-        "primaryButton": { "label": "Request a consultation", "target": "#contact" },
-        "secondaryButton": { "label": "How a matter proceeds", "target": "#process" },
-        "photo": { "sample": "professional-5", "alt": "An empty meeting room with a long table and chairs" }
+        "eyebrow": "Family law. Wills. Contracts.",
+        "headline": "Plain advice on hard days.",
+        "subheadline": "A small law firm that listens first, explains your options in ordinary words, and tells you what it costs before we begin.",
+        "primaryButton": { "label": "Book a consultation", "target": "#contact" },
+        "secondaryButton": { "label": "What a meeting costs", "target": "#offers" },
+        "photo": {
+          "sample": "professional-9",
+          "alt": "A man at a desk with a pen over a document, talking to a client across it",
+          "focus": { "x": 55, "y": 45 }
+        }
       },
-      "about": {
-        "heading": "A practice built on listening",
-        "paragraphs": [
-          "We are a small law office with a simple way of working: hear the whole story first, explain the options in ordinary language and only then talk about what to do next.",
-          "Clients come to us at difficult moments. We keep the process as clear and as calm as we can, so that you always know where your matter stands and what it will cost."
-        ],
-        "pullQuote": { "text": "Good advice begins with understanding, not with a letter." },
-        "values": [
-          { "title": "Heard first", "text": "We listen before we advise." },
-          { "title": "In plain words", "text": "Your options, explained without the jargon." },
-          { "title": "Kept informed", "text": "You always know where your matter stands." }
+      "trust": {
+        "heading": "The facts, before you call",
+        "figures": [
+          { "label": "Years in practice" },
+          { "label": "Lawyers in the practice" },
+          { "label": "First consultation, fixed" }
         ]
       },
-      "process": {
-        "heading": "How a matter proceeds",
-        "intro": "Three steps, and no surprises along the way.",
-        "steps": [
-          { "title": "An initial conversation", "text": "Tell us your situation. We tell you whether we can help.", "icon": "phone" },
-          { "title": "A clear plan in writing", "text": "Your options, our advice and an estimate of the cost.", "icon": "briefcase" },
-          { "title": "We act for you", "text": "With regular updates in words that make sense.", "icon": "check" }
+      "offers": {
+        "heading": "What we handle",
+        "intro": "Three areas of law, and one first meeting that tells you whether you need us at all.",
+        "items": [
+          {
+            "description": "Forty-five minutes with a lawyer. You leave with your options in writing.",
+            "photo": { "sample": "professional-10", "alt": "A man in a suit talking over a coffee at a glass table", "focus": { "x": 38, "y": 45 } },
+            "highlighted": true
+          },
+          {
+            "description": "Separation, divorce and parenting plans, settled around a table where that is possible.",
+            "photo": { "sample": "professional-11", "alt": "A quiet room with a wooden table, four chairs and a window", "focus": { "x": 50, "y": 55 } }
+          },
+          {
+            "description": "Wills, powers of attorney and probate, written in words your family can read.",
+            "photo": { "sample": "professional-13", "alt": "A hand signing a document that another hand holds steady", "focus": { "x": 45, "y": 55 } }
+          },
+          {
+            "description": "Leases, shareholder agreements and employment contracts for small businesses.",
+            "photo": { "sample": "professional-12", "alt": "Rows of bound law reports on wooden shelves", "focus": { "x": 50, "y": 45 } }
+          }
         ],
-        "cta": { "label": "Request a consultation", "target": "#contact" }
+        "footnote": "Every matter begins with the same first meeting. Its fee is credited if you go ahead.",
+        "cta": { "label": "Book a consultation", "target": "#contact" }
+      },
+      "process": {
+        "heading": "How a matter goes",
+        "intro": "Three steps, and you know where you stand at each one.",
+        "steps": [
+          { "title": "The first meeting", "text": "You talk, we listen, and we ask what you want to happen. You leave with your options in plain words.", "icon": "phone" },
+          { "title": "A plan in writing", "text": "What we will do, how long it should take and what it will cost. Nothing starts until you say yes.", "icon": "briefcase" },
+          { "title": "We act, and you hear from us", "text": "A regular update at every step, in words that make sense. A matter ends when you tell us it is settled.", "icon": "check" }
+        ],
+        "cta": { "label": "Book a consultation", "target": "#contact" }
+      },
+      "about": {
+        "heading": "Who will sit across from you",
+        "paragraphs": [
+          "We opened with two desks and one rule: hear the whole story before giving any advice. The desks have changed. The rule has not.",
+          "We keep the practice small on purpose. Three lawyers and one assistant, and nobody handing your file to someone you have never met."
+        ],
+        "pullQuote": { "text": "They let me finish. Then they told me what my options were, and what each one would cost." },
+        "team": [
+          { "photo": { "sample": "professional-15", "alt": "A man in a dark suit at a desk with his hands together", "focus": { "x": 50, "y": 35 } } },
+          { "photo": { "sample": "professional-16", "alt": "A bald man with glasses and a beard in a suit at a wooden table", "focus": { "x": 50, "y": 35 } } },
+          { "photo": { "sample": "professional-17", "alt": "A young man in a suit and tie at a wooden table in a leather chair", "focus": { "x": 50, "y": 35 } } }
+        ]
+      },
+      "features": {
+        "heading": "What to bring to a first meeting",
+        "intro": "Not much. Come as you are, and bring what you have.",
+        "items": [{ "icon": "briefcase" }, { "icon": "check" }, { "icon": "users" }, { "icon": "shield-check" }, { "icon": "clock" }],
+        "cta": { "label": "Book a consultation", "target": "#contact" }
+      },
+      "faq": {
+        "heading": "Questions people ask us",
+        "items": []
       },
       "cta": {
-        "heading": "Talk to someone who can explain it.",
-        "text": "The first conversation is without obligation.",
-        "button": { "label": "Request a consultation", "target": "#contact" },
-        "secondaryButton": { "label": "About the practice", "target": "#about" }
+        "heading": "You can start with one conversation.",
+        "text": "A fixed fee, a lawyer who listens, and nothing you say repeated.",
+        "button": { "label": "Book a consultation", "target": "#contact" },
+        "secondaryButton": { "label": "See the questions", "target": "#faq" }
       },
       "contact": {
-        "heading": "Request a consultation",
-        "intro": "Tell us briefly what you need help with. Everything you tell us is confidential.",
-        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "heading": "Book a consultation",
+        "intro": "A few lines about your situation are enough. We reply within one business day, in confidence.",
+        "fields": { "phone": true, "service": true, "date": false, "time": false, "partySize": false, "message": true },
         "steps": [
-          { "title": "Write to us", "text": "A short outline of your situation is enough to begin." },
-          { "title": "We reply in confidence", "text": "We suggest a time to talk, by phone or in person." },
-          { "title": "We take it from there", "text": "Clear advice on your options and the next steps." }
+          { "title": "Write to us", "text": "Two or three lines. No legal words needed." },
+          { "title": "We reply in confidence", "text": "A lawyer answers, usually the same day, with a time to meet or call." },
+          { "title": "We take it from there", "text": "Clear advice on your options, and what each one costs." }
         ],
-        "successText": "Received. It is held in confidence and we will reply shortly.",
-        "photo": { "sample": "professional-4", "alt": "A group talking around a table in a bright office" }
+        "successText": "Received. It is held in confidence, and we will reply within one business day."
       },
-      "footer": { "tagline": "Clear advice when it matters most." }
+      "footer": {
+        "tagline": "Plain advice on hard days.",
+        "links": [
+          { "label": "Services", "target": "#offers" },
+          { "label": "The lawyers", "target": "#about" },
+          { "label": "Questions", "target": "#faq" }
+        ]
+      }
     }
   }
 }

@@ -171,8 +171,8 @@ const LISTED = {
     first: ['items.*.photo'],
     once: { 'items.*.description': 's-offers-6-line', 'items.*.tags.*': 's-offers-6-tags' },
   },
-  // A grid of photographs with the name and the price: no line, no tags, no category.
-  'offers-7': { draws: ['heading', 'intro', 'items.*.name', 'items.*.price', 'items.*.photo', 'items.*.highlighted', 'footnote', 'cta'], leaves: ['items.*.description', 'items.*.tags.*', 'items.*.group'] },
+  // The first item large, with its photograph, its line and its price; the rest as small cells with the same three. No tags, no category. Since issue #362 every item's line is drawn.
+  'offers-7': { draws: ['heading', 'intro', 'items.*.name', 'items.*.description', 'items.*.price', 'items.*.photo', 'items.*.highlighted', 'footnote', 'cta'], leaves: ['items.*.tags.*', 'items.*.group'] },
   'offers-8': { draws: OFFERS_ALL, leaves: ['items.*.group'] },
   // A table of the name, the line and the price: no photograph, no tags, no category.
   'offers-9': { draws: ['heading', 'intro', 'items.*.name', 'items.*.description', 'items.*.price', 'items.*.highlighted', 'footnote', 'cta'], leaves: ['items.*.photo', 'items.*.tags.*', 'items.*.group'] },
@@ -710,7 +710,8 @@ function cropFaults(key: Key, css = cssOf(key)): string[] {
 const ITEMS: Partial<Record<Key, string[]>> = {
   'offers-5': ['s-offers-5-item'],
   'offers-6': ['s-offers-6-card', 's-offers-6-row'],
-  'offers-7': ['s-offers-7-cell'],
+  // The first item of offers-7 stands in a large cell of its own since issue #362; it is an item as the small cells are.
+  'offers-7': ['s-offers-7-cell', 's-offers-7-lead'],
   'offers-8': ['s-offers-8-row'],
   'offers-9': ['s-offers-9-row'],
   'offers-10': ['s-offers-10-card'],
@@ -1015,10 +1016,10 @@ describe('the eighteen layouts of wave 2, batch E', () => {
     expect(BATCH.filter((key) => metaOf(key).slots.length > 0)).toEqual(['offers-6', 'offers-7', 'offers-8', 'offers-10', 'contact-7']);
     expect(tracksOf('repeat(2, minmax(0, 1fr))')).toEqual(['minmax(0, 1fr)', 'minmax(0, 1fr)']);
     expect(tracksOf('minmax(0, max-content) minmax(0, 1fr) 1fr')).toEqual(['minmax(0, max-content)', 'minmax(0, 1fr)', '1fr']);
-    // Known-bad: a column that does not start from zero, a photograph in a wrapper of two shapes, and an image whose rule sets no shape.
+    // Known-bad: a column that does not start from zero, a photograph in a wrapper of two shapes, and an image whose rule sets no shape. Since issue #362 the two columns of a grid are those of the large cell.
     const wide = cssOf('offers-7').replace('repeat(2, minmax(0, 1fr))', 'repeat(2, 1fr)');
     expect(wide).not.toBe(cssOf('offers-7'));
-    expect(photoFaults('offers-7', wide)).toEqual(['offers-7: ".s-offers-7-grid" sets the column "1fr", and every column starts from minmax(0, …)', 'offers-7: ".s-offers-7-grid" sets the column "1fr", and every column starts from minmax(0, …)']);
+    expect(photoFaults('offers-7', wide)).toEqual(['offers-7: ".s-offers-7-lead" sets the column "1fr", and every column starts from minmax(0, …)', 'offers-7: ".s-offers-7-lead" sets the column "1fr", and every column starts from minmax(0, …)']);
     expect(photoFaults('offers-7', cssOf('offers-7'), pageOf('offers-7').replace('<img class="ui-photo s-offers-7-photo"', '<picture><img class="ui-photo s-offers-7-photo"'))).toEqual(['offers-7: wraps its photograph in a picture, and the crop of a photo goes on the image itself']);
     const loose = cssOf('offers-7').replace('.s-offers-7-photo { aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--card-radius); }', '.s-offers-7-photo { border-radius: var(--card-radius); }');
     expect(loose).not.toBe(cssOf('offers-7'));

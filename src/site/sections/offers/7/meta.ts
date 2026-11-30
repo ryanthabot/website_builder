@@ -3,10 +3,10 @@ import type { LayoutMeta } from '../../../contract/section';
 export const meta: LayoutMeta = {
   type: 'offers',
   layout: 7,
-  name: 'Image-led grid',
-  description: 'A grid of square photos, the name and price under each. The rest sit behind Show more.',
+  name: 'One large, the rest small',
+  description: 'The first item large, its photograph a tall panel and its price set large; the rest as small cells under it.',
   band: 'surface',
   behaviours: ['reveal'],
-  slots: [{ name: 'photo', shapes: [{ shape: 'square', sizes: '(min-width: 640px) 30vw, (min-width: 340px) 45vw, 90vw' }] }],
+  slots: [{ name: 'photo', shapes: [{ shape: 'card', sizes: '(min-width: 640px) 40vw, 90vw' }] }],
   density: 'few',
 };

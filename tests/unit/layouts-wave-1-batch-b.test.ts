@@ -111,10 +111,10 @@ const DRAWS: Record<Key, { draws: string[]; leaves: string[] }> = {
     draws: ['heading', 'paragraphs.*', 'photo', 'figures.*.value', 'figures.*.label'],
     leaves: ['dates.*', 'ownerName', 'pullQuote.text', 'pullQuote.attribution', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
   },
-  // The story and the quotation: no photo, figures, values, team or badges.
+  // The story, the people each with a portrait, a name, a role and a line, and the quotation: no photo of the section's own, figures, values or badges (issue #362).
   'about-2': {
-    draws: ['heading', 'paragraphs.*', 'pullQuote.text', 'pullQuote.attribution'],
-    leaves: ['dates.*', 'ownerName', 'photo', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
+    draws: ['heading', 'paragraphs.*', 'pullQuote.text', 'pullQuote.attribution', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo'],
+    leaves: ['dates.*', 'ownerName', 'photo', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'badges.*'],
   },
   // A small portrait, the story and the badges: every paragraph the client wrote.
   'about-3': {
