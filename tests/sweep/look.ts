@@ -1875,3 +1875,94 @@ export async function read(page: Page, probe: Probe, theme: string, built?: Buil
   const numbers = (await page.evaluate(probe.probe, probe.layout)) as Numbers;
   return { numbers, faults: probe.faults(numbers) };
 }
+
+/*
+ * Issue #363, the Dog groomer: the three layouts its designer changed in place (pricing-9, about-4 and cta-4). Each stood as it was drawn on main, and its change
+ * is the design: so each known-bad is planted, with what the reading gives on main's layout. They stand last, so that they run after every reading that came before.
+ */
+
+/** The cards of pricing-9 against the top of their row: where the top of each card stands, and which plan is marked (none: -1). Runs in the page. */
+export function raisedOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const row = root.querySelector(`.s-${layout}-grid`)!.getBoundingClientRect().top;
+  const plans = [...root.querySelectorAll(`.s-${layout}-plan`)];
+  return {
+    cards: plans.length,
+    tops: plans.map((plan) => round(plan.querySelector(`.s-${layout}-card`)!.getBoundingClientRect().top - row)),
+    marked: plans.findIndex((plan) => plan.classList.contains(`s-${layout}-marked`)),
+  };
+}
+
+/** What is wrong with the cards of pricing-9: no card to read, none marked, or a marked card that lies level with the others instead of standing raised above the row. */
+const raisedFaults =
+  ({ cards, tops, marked }: Numbers): string[] => {
+    if ((cards as number) === 0) return ['no card was found under the layout (0 read)'];
+    if ((marked as number) === -1) return [`${cards} cards stand in the row and none is marked: none stands raised`];
+    const mine = (tops as number[])[marked as number]!;
+    const above = Math.min(...(tops as number[]).filter((_, at) => at !== marked)) - mine;
+    return above < 4 ? [`the marked card stands ${above}px above the others: it lies level with the row (${(tops as number[]).join(', ')}px under the top of the row)`] : [];
+  };
+
+/** The quotation of about-4 against the story it stands under: whether it is drawn, how far under the last paragraph, inside the column of the story or beyond it, and on how many lines its values stand. Runs in the page. */
+export function quotationOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const quote = root.querySelector(`.s-${layout}-quote`);
+  const values = [...root.querySelectorAll(`.s-${layout}-value`)];
+  if (!quote) return { drawn: 0, under: 0, inside: 0, values: values.length, lines: new Set(values.map((value) => round(value.getBoundingClientRect().top))).size };
+  const box = quote.getBoundingClientRect();
+  const story = root.querySelector(`.s-${layout}-story`)!.getBoundingClientRect();
+  const last = root.querySelector(`.s-${layout}-paragraphs`)!.getBoundingClientRect();
+  return {
+    drawn: 1,
+    under: round(box.top - last.bottom),
+    inside: round(story.right - box.right),
+    values: values.length,
+    lines: new Set(values.map((value) => round(value.getBoundingClientRect().top))).size,
+  };
+}
+
+/** What is wrong with the quotation of about-4: none drawn, one that stands over the end of the story, one that stands outside the column of the story, or values that share a line. */
+const quotationFaults =
+  ({ drawn, under, inside, values, lines }: Numbers): string[] => [
+    ...((drawn as number) === 0 ? ['the quotation is not drawn under the story (0 found)'] : []),
+    ...((drawn as number) === 1 && (under as number) < 0 ? [`the quotation stands ${-under as number}px over the end of the story`] : []),
+    ...((drawn as number) === 1 && (inside as number) < -1 ? [`the quotation stands ${-inside as number}px beyond the column of the story`] : []),
+    ...((lines as number) < (values as number) ? [`${values} values stand on ${lines} lines: some share a row`] : []),
+  ];
+
+/** The plate of cta-4 against its band, from 880px: how far it stands from the start of the band and from its end, and the share of the band it takes. Runs in the page. */
+export function plateOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const band = root.getBoundingClientRect();
+  const plate = root.querySelector(`.s-${layout}-plate`)!.getBoundingClientRect();
+  return { from: round(plate.left - band.left), to: round(band.right - plate.right), share: round((plate.width / band.width) * 1000) / 10 };
+}
+
+/** What is wrong with the plate of cta-4 from 880px: one that stands as far from the start of the band as from its end (in the middle, over the subject of the photograph). */
+const plateFaults =
+  ({ from, to, share }: Numbers): string[] => [
+    ...((from as number) >= (to as number) - 1 ? [`the plate stands ${from}px from the start of the band and ${to}px from its end: it is in the middle, over the subject of the photograph`] : []),
+    ...((share as number) > 70 ? [`the plate takes ${share}% of the band, and leaves the photograph no room beside it`] : []),
+  ];
+
+const LOOK_363: Probe[] = [
+  {
+    layout: 'pricing-9', width: 1280, issue: 363, title: 'the card of the plan the client marked stands raised above the others of its row', probe: raisedOf, faults: raisedFaults,
+    // Planted: on main the cards lay level, the fourth in a row of its own under three.
+    knownBad: { numbers: { cards: 4, tops: [0, 0, 0, 390.5], marked: 1 }, faults: 1 },
+  },
+  {
+    layout: 'about-4', width: 1280, issue: 363, title: 'a client’s line stands as a quotation under the story, inside its column, and each value stands on a line of its own', probe: quotationOf, faults: quotationFaults,
+    // Planted: on main no quotation was drawn, and the third of three values stood alone in a row of two (issue #269, decision A).
+    knownBad: { numbers: { drawn: 0, under: 0, inside: 0, values: 3, lines: 2 }, faults: 2 },
+  },
+  {
+    layout: 'cta-4', width: 1280, issue: 363, title: 'from 880px the plate stands at the start of the band, nearer to it than to its end, so the photograph shows beside it', probe: plateOf, faults: plateFaults,
+    // Planted: on main the plate stood in the middle of a band 1280px wide, 272px from each end.
+    knownBad: { numbers: { from: 272, to: 272, share: 52.5 }, faults: 1 },
+  },
+];
+PROBES.push(...LOOK_363);
