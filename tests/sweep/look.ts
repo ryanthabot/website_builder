@@ -59,6 +59,11 @@ export interface Probe {
    * what a slot leaves empty (issue #314, item 37). The gallery serves it at `<size>-sheet.html`.
    */
   sheet?: boolean;
+  /**
+   * The height of the window the reading is taken in (issue #361): 800 where it is left out. A reading of the first screen of a phone
+   * names 844, the height of its screen.
+   */
+  height?: number;
 }
 
 /** Waits for the fonts and the images of the page. Runs in the page. */
@@ -548,8 +553,8 @@ const KNOWN_BAD_LOGOS: Numbers = { logos: 7, perRow: [3, 3, 1], first: 115, last
  * holds a lone item in the middle of the row, as the last person of a team stands on a phone. Runs in the page.
  */
 export function rowsOf(layout: string): Numbers {
-  // The last word of the class of the grid: ".s-about-4-values" is "values".
-  const grids: Record<string, string> = { 'about-4': 'values', 'about-7': 'grid', 'faq-4': 'groups', 'features-6': 'groups', 'pricing-9': 'grid' };
+  // The last word of the class of the grid: ".s-about-4-values" is "values". Since issue #362 about-2 lays its people in a grid of one column on a phone and three from 640px, read here like any grid.
+  const grids: Record<string, string> = { 'about-2': 'team', 'about-4': 'values', 'about-7': 'grid', 'faq-4': 'groups', 'features-6': 'groups', 'offers-7': 'grid', 'pricing-9': 'grid' };
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const grid = root.querySelector(`.s-${layout}-${grids[layout]}`)!;
   const box = grid.getBoundingClientRect();
@@ -1842,7 +1847,7 @@ export type Built = (page: Page, layout: string, theme: string) => Promise<void>
 
 /** What the reading of one probe gives on the page it names: the page of its layout on the gallery, at its width and with its wording; or its built page. */
 export async function read(page: Page, probe: Probe, theme: string, built?: Built): Promise<Reading> {
-  await page.setViewportSize({ width: probe.width, height: 800 });
+  await page.setViewportSize({ width: probe.width, height: probe.height ?? 800 });
   if (probe.built) {
     await built!(page, probe.layout, theme);
     await page.evaluate(settle);
@@ -1875,3 +1880,495 @@ export async function read(page: Page, probe: Probe, theme: string, built?: Buil
   const numbers = (await page.evaluate(probe.probe, probe.layout)) as Numbers;
   return { numbers, faults: probe.faults(numbers) };
 }
+
+/*
+ * Issue #365: the Event planner (creative-events/2) redesigned five layouts in place: hero-10, process-5, gallery-8, pricing-7 and about-5. None of them
+ * held a reading here before, so each reading below is given a known-bad that is planted: the numbers the reading gives for the fault it was
+ * written to report. They stand last, so that they run after every reading that came before.
+ */
+
+/**
+ * The photograph of hero-10 against its section and the first screen: whether one was found, whether the page is a phone,
+ * how far an empty band stands over it, how far it stands from the left edge of the page, what share of the first screen it
+ * takes, whether it runs under the words, whether the label stands on it, and whether the label is filled with the highlight
+ * colour as the page draws it. Runs in the page.
+ */
+export function photoAtTheEdge(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const phone = window.innerWidth < 880 ? 1 : 0;
+  const photo = root.querySelector('.s-hero-10-media img');
+  // The line a theme itself draws at the top of a band, which is let through where the room over the photograph is read.
+  const border = parseFloat(getComputedStyle(root).borderTopWidth);
+  if (!photo) return { missing: 1, phone, above: 0, border, left: 0, share: 0, under: 0, label: 0, marked: 0 };
+  const section = root.getBoundingClientRect();
+  const box = photo.getBoundingClientRect();
+  const words = root.querySelector('.s-hero-10-words')!.getBoundingClientRect();
+  const label = root.querySelector('.s-hero-10-label');
+  const mark = label?.getBoundingClientRect();
+  // The highlight as the page draws it, read on an element of the page's own that is filled with the role.
+  const probe = document.createElement('span');
+  probe.style.background = 'var(--highlight)';
+  root.appendChild(probe);
+  const highlight = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  // The words stand beside the photograph on a wide page and under it on a phone: the photograph runs under them only where the two share a line.
+  const sharesALine = box.bottom > words.top + 1;
+  return {
+    missing: 0,
+    phone,
+    above: round(box.top - section.top),
+    border,
+    left: round(box.left - section.left),
+    share: Math.round((box.height / window.innerHeight) * 100),
+    under: sharesALine && box.right > words.left + 1 ? 1 : 0,
+    label: mark && mark.left >= box.left - 0.5 && mark.right <= box.right + 0.5 && mark.top >= box.top - 0.5 && mark.bottom <= box.bottom + 0.5 ? 1 : 0,
+    marked: label && getComputedStyle(label).backgroundColor === highlight ? 1 : 0,
+  };
+}
+
+/**
+ * What is wrong with the photograph of hero-10: none found, an empty band over it beyond the line the theme draws at the edge
+ * of a band (issue #304), room at the left edge, more than half of a phone's first screen, under the words it shares a line
+ * with, a label off it or not in the highlight colour.
+ */
+const edgeFaults =
+  ({ missing, phone, above, border, left, share, under, label, marked }: Numbers): string[] => [
+    ...((missing as number) === 1 ? ['no photograph was found in the hero (0 read)'] : []),
+    ...((above as number) - (border as number) > 1 ? [`an empty band of the section stands ${above}px over the photograph, where the theme's own line is ${border}px`] : []),
+    ...((left as number) > 1 ? [`the photograph stands ${left}px from the left edge of the page`] : []),
+    ...((phone as number) === 1 && (share as number) > 50 ? [`the photograph takes ${share}% of the first screen on a phone, more than half`] : []),
+    ...((under as number) === 1 ? [`the photograph runs under the words (${under} read, where 0 is right)`] : []),
+    ...((label as number) === 0 ? [`the label stands off the photograph (${label} found on it of 1)`] : []),
+    ...((marked as number) === 0 ? [`the label is not filled with the highlight colour (${marked} of 1)`] : []),
+  ];
+
+/**
+ * The rows of the ledger of process-5: whether a rule opens it, how many steps there are, where each hour starts, how
+ * many lines each takes, whether each is set in tabular figures, where each title starts, whether each hour stands on the
+ * line of the words of its title, and whether each is larger than them. An hour or a title that is not there is read as
+ * -1, never as a number that is not one. Runs in the page.
+ */
+export function hoursLedgerOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const list = root.querySelector('.s-process-5-rows');
+  const rows = [...root.querySelectorAll('.s-process-5-step')];
+  const read = rows.map((row) => {
+    const when = row.querySelector('.s-process-5-when');
+    const title = row.querySelector('.s-process-5-title');
+    if (!when || !title) return { left: -1, lines: 0, tabular: 0, title: -1, together: 0, larger: 0 };
+    const range = document.createRange();
+    range.selectNodeContents(when);
+    // One line for each place a character begins its height at.
+    const tops = new Set([...range.getClientRects()].filter((one) => one.width > 0).map((one) => Math.round(one.top)));
+    const hour = when.getBoundingClientRect();
+    const words = title.getBoundingClientRect();
+    const oneLine = Math.min(hour.bottom, words.bottom) - Math.max(hour.top, words.top) > Math.min(hour.height, words.height) / 2;
+    const larger = parseFloat(getComputedStyle(when).fontSize) > parseFloat(getComputedStyle(title).fontSize);
+    return { left: round(hour.left), lines: tops.size, tabular: getComputedStyle(when).fontVariantNumeric.includes('tabular-nums') ? 1 : 0, title: round(words.left), together: oneLine ? 1 : 0, larger: larger ? 1 : 0 };
+  });
+  return {
+    rule: list ? parseFloat(getComputedStyle(list).borderTopWidth) : 0,
+    steps: rows.length,
+    lefts: read.map((one) => one.left),
+    lines: read.map((one) => one.lines),
+    tabular: read.map((one) => one.tabular),
+    titles: read.map((one) => one.title),
+    together: read.map((one) => one.together),
+    larger: read.map((one) => one.larger),
+  };
+}
+
+/** What is wrong with the ledger: no rule over it, no step, hours or titles that do not start at one place, an hour on more than one line or not in tabular figures, an hour off the line of its title's words or no larger than them. */
+const hoursLedgerFaults =
+  ({ rule, steps, lefts, lines, tabular, titles, together, larger }: Numbers): string[] => {
+    if ((steps as number) === 0) return ['no step was found in the layout (0 read)'];
+    const wrong: string[] = [];
+    if ((rule as number) < 1) wrong.push(`no rule stands over the ledger: its line is ${rule}px wide`);
+    if (spread(lefts as number[]) > 1) wrong.push(`the hours do not start at one place: ${list(lefts as number[])}`);
+    if (spread(titles as number[]) > 1) wrong.push(`the titles do not start at one place: ${list(titles as number[])}`);
+    (lines as number[]).forEach((count, at) => { if (count !== 1) wrong.push(`the hour of step ${at + 1} takes ${count} lines`); });
+    (tabular as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the hour of step ${at + 1} is not set in tabular figures`); });
+    (together as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the hour of step ${at + 1} does not stand on the line of the words of its title`); });
+    (larger as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the hour of step ${at + 1} is no larger than the words of its title (1 is larger, ${one} read)`); });
+    return wrong;
+  };
+
+/**
+ * The plates of gallery-8 by row: how many plates and rows there are, how far the photographs of a row are apart in height,
+ * how far each row ends short of its right edge, how many captions there are, and how many stand under a rule and with
+ * the number of their plate. Runs in the page.
+ */
+export function platesOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const rows = [...root.querySelectorAll('.s-gallery-8-pair')];
+  const heights: number[] = [];
+  const ends: number[] = [];
+  for (const row of rows) {
+    const photos = [...row.querySelectorAll('.s-gallery-8-plate img')].map((one) => one.getBoundingClientRect());
+    heights.push(photos.length > 0 ? round(Math.max(...photos.map((one) => one.height)) - Math.min(...photos.map((one) => one.height))) : 0);
+    ends.push(photos.length > 0 ? round(row.getBoundingClientRect().right - Math.max(...photos.map((one) => one.right))) : 0);
+  }
+  const captions = [...root.querySelectorAll('.s-gallery-8-caption')];
+  return {
+    plates: root.querySelectorAll('.s-gallery-8-plate').length,
+    rows: rows.length,
+    heights,
+    ends,
+    captions: captions.length,
+    ruled: captions.filter((one) => parseFloat(getComputedStyle(one).borderTopWidth) > 0).length,
+    numbered: captions.filter((one) => one.querySelector('.s-gallery-8-number') !== null).length,
+  };
+}
+
+/** What is wrong with the plates: none found, photographs of one row apart in height, a row that ends short, a caption with no rule or with no number. */
+const plateFaults =
+  ({ plates, heights, ends, captions, ruled, numbered }: Numbers): string[] => [
+    ...((plates as number) === 0 ? ['no plate was found in the layout (0 read)'] : []),
+    ...(heights as number[]).flatMap((gap, at) => (gap > 1 ? [`the photographs of row ${at + 1} stand ${gap}px apart in height`] : [])),
+    ...(ends as number[]).flatMap((room, at) => (room > 1 ? [`row ${at + 1} ends ${room}px short of its right edge`] : [])),
+    ...((ruled as number) < (captions as number) ? [`${Number(captions) - Number(ruled)} of ${captions} captions stand with no rule above them`] : []),
+    ...((numbered as number) < (captions as number) ? [`${Number(captions) - Number(numbered)} of ${captions} captions stand with no number`] : []),
+  ];
+
+/**
+ * The rows of the fee ledger of pricing-7: how many there are, whether the page is wide (760px and over), where each name
+ * and each line starts, how many lines each price takes, whether each is set in tabular figures, and where each button
+ * ends, each from the left edge of the list. A thing that is not there is read as -1, never as a number that is not one.
+ * Runs in the page.
+ */
+export function feeRowsOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const list = root.querySelector('.s-pricing-7-list')!.getBoundingClientRect().left;
+  const rows = [...root.querySelectorAll('.s-pricing-7-row')].map((row) => {
+    const name = row.querySelector('.s-pricing-7-name');
+    const text = row.querySelector('.s-pricing-7-text');
+    const amount = row.querySelector('.s-pricing-7-amount');
+    const button = row.querySelector('.ui-btn');
+    let lines = 0;
+    if (amount) {
+      const range = document.createRange();
+      range.selectNodeContents(amount);
+      lines = new Set([...range.getClientRects()].filter((one) => one.width > 0).map((one) => Math.round(one.top))).size;
+    }
+    return {
+      name: name ? round(name.getBoundingClientRect().left - list) : -1,
+      text: text ? round(text.getBoundingClientRect().left - list) : -1,
+      lines,
+      tabular: amount ? (getComputedStyle(amount).fontVariantNumeric.includes('tabular-nums') ? 1 : 0) : 1,
+      end: button ? round(button.getBoundingClientRect().right - list) : -1,
+    };
+  });
+  return { rows: rows.length, wide: window.innerWidth >= 760 ? 1 : 0, names: rows.map((one) => one.name), texts: rows.map((one) => one.text), lines: rows.map((one) => one.lines), tabular: rows.map((one) => one.tabular), ends: rows.map((one) => one.end) };
+}
+
+/** What is wrong with the fee ledger: no row, names or lines that do not start at one place, a price on more than one line or not in tabular figures, and on a wide page buttons that do not end at one place. */
+const feeFaults =
+  ({ rows, wide, names, texts, lines, tabular, ends }: Numbers): string[] => {
+    if ((rows as number) === 0) return ['no row was found in the layout (0 read)'];
+    const wrong: string[] = [];
+    if (spread(names as number[]) > 1) wrong.push(`the names of the rows do not start at one place: ${list(names as number[])}`);
+    const textLefts = (texts as number[]).filter((one) => one >= 0);
+    if (textLefts.length > 1 && spread(textLefts) > 1) wrong.push(`the lines of the plans do not start at one place: ${list(textLefts)}`);
+    (lines as number[]).forEach((count, at) => { if (count !== 1) wrong.push(`the price of row ${at + 1} takes ${count} lines`); });
+    (tabular as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the price of row ${at + 1} is not set in tabular figures`); });
+    const buttonEnds = (ends as number[]).filter((one) => one >= 0);
+    if ((wide as number) === 1 && buttonEnds.length > 1 && spread(buttonEnds) > 1) wrong.push(`the buttons of the rows do not end at one place: ${list(buttonEnds)}`);
+    return wrong;
+  };
+
+/**
+ * The steps of the numbered line of about-5: how many there are, whether the line is drawn, where each number and each
+ * title starts, how many digits each number is written with, whether each is set in tabular figures, and whether each
+ * number stands on the line of its title. A thing that is not there is read as -1, never as a number that is not one.
+ * Runs in the page.
+ */
+export function stepsOnALineOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const line = root.querySelector('.s-about-5-line');
+  const rows = [...root.querySelectorAll('.s-about-5-line > .s-about-5-step')];
+  const read = rows.map((row) => {
+    const number = row.querySelector('.s-about-5-number');
+    const title = row.querySelector('.s-about-5-title');
+    if (!number || !title) return { left: -1, digits: 0, tabular: 0, title: -1, together: 0 };
+    const one = number.getBoundingClientRect();
+    const words = title.getBoundingClientRect();
+    const oneLine = Math.min(one.bottom, words.bottom) - Math.max(one.top, words.top) > Math.min(one.height, words.height) / 2;
+    return { left: round(one.left), digits: (number.textContent ?? '').trim().length, tabular: getComputedStyle(number).fontVariantNumeric.includes('tabular-nums') ? 1 : 0, title: round(words.left), together: oneLine ? 1 : 0 };
+  });
+  return {
+    steps: rows.length,
+    line: line ? (parseFloat(getComputedStyle(line).borderInlineStartWidth) > 0 ? 1 : 0) : 0,
+    numbers: read.map((one) => one.left),
+    digits: read.map((one) => one.digits),
+    tabular: read.map((one) => one.tabular),
+    titles: read.map((one) => one.title),
+    together: read.map((one) => one.together),
+  };
+}
+
+/** What is wrong with the numbered line: no step or no line, numbers or titles that do not start at one place, a number not written with two digits or not in tabular figures, a number off the line of its title. */
+const onALineFaults =
+  ({ steps, line, numbers, digits, tabular, titles, together }: Numbers): string[] => {
+    if ((steps as number) === 0) return ['no step was found on the line (0 read)'];
+    const wrong: string[] = [];
+    if ((line as number) !== 1) wrong.push('the steps do not stand down a line: no line is drawn');
+    if (spread(numbers as number[]) > 1) wrong.push(`the numbers do not start at one place: ${list(numbers as number[])}`);
+    if (spread(titles as number[]) > 1) wrong.push(`the titles do not start at one place: ${list(titles as number[])}`);
+    (digits as number[]).forEach((count, at) => { if (count !== 2) wrong.push(`the number of step ${at + 1} is written with ${count} digits, not two`); });
+    (tabular as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the number of step ${at + 1} is not set in tabular figures`); });
+    (together as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the number of step ${at + 1} does not stand on the line of the words of its title`); });
+    return wrong;
+  };
+
+/** What each reading of issue #365 gives for the fault it was written to report: planted, as none of the five layouts held a reading before. */
+const KNOWN_BAD_365 = {
+  edge: { numbers: { missing: 0, phone: 1, above: 48, border: 0, left: 24, share: 62, under: 0, label: 0, marked: 0 }, faults: 5 },
+  edgeWide: { numbers: { missing: 0, phone: 0, above: 48, border: 0, left: 24, share: 60, under: 0, label: 0, marked: 0 }, faults: 4 },
+  crop: { numbers: { photos: 1, off: [62] }, faults: 1 },
+  // What the first picture of round 1 showed at 1280px: no rule over the ledger, and each hour on two lines, its words off its line.
+  ledger: { numbers: { rule: 0, steps: 3, lefts: [60, 60, 60], lines: [2, 2, 2], tabular: [1, 1, 1], titles: [264, 264, 264], together: [0, 0, 0], larger: [1, 1, 1] }, faults: 7 },
+  // What main drew: three cards of different heights in one row, their captions with no rule and no number.
+  plates: { numbers: { plates: 3, rows: 1, heights: [40], ends: [0], captions: 3, ruled: 0, numbered: 0 }, faults: 3 },
+  fees: { numbers: { rows: 3, wide: 1, names: [60, 60, 260], texts: [60, 60, 60], lines: [1, 2, 1], tabular: [1, 1, 1], ends: [1100, 900, 1100] }, faults: 3 },
+  feesPhone: { numbers: { rows: 3, wide: 0, names: [16, 16, 180], texts: [16, 16, 16], lines: [1, 2, 1], tabular: [1, 1, 1], ends: [150, 230, 150] }, faults: 2 },
+  onALine: { numbers: { steps: 3, line: 1, numbers: [60, 76, 60], digits: [2, 1, 2], tabular: [1, 0, 1], titles: [100, 100, 140], together: [1, 1, 0] }, faults: 5 },
+};
+
+const LOOK_365: Probe[] = [
+  ...[390, 1280].map((width): Probe => ({
+    layout: 'hero-10', width, issue: 365, title: 'the photograph opens the hero at its left edge, takes no more than half of a phone\u2019s first screen, never runs under the words, and the label stands on it in the highlight colour', probe: photoAtTheEdge, faults: edgeFaults,
+    knownBad: width === 390 ? KNOWN_BAD_365.edge : KNOWN_BAD_365.edgeWide,
+  })),
+  ...[390, 1280].map((width): Probe => ({
+    layout: 'hero-10', width, issue: 365, title: 'the photograph fills the box of its slot, so the crop reaches the photo', probe: cropOf, faults: cropFaults, knownBad: KNOWN_BAD_365.crop,
+  })),
+  ...[390, 1280].map((width): Probe => ({
+    layout: 'process-5', width, issue: 365, title: 'a rule opens the ledger, and each hour starts at one place, on one line, in tabular figures, larger than its title and on the line of its words', probe: hoursLedgerOf, faults: hoursLedgerFaults, knownBad: KNOWN_BAD_365.ledger,
+  })),
+  {
+    layout: 'gallery-8', width: 1280, issue: 365, title: 'the plates of a row are of one height and close on the right edge, and every caption stands under a rule with the number of its plate', probe: platesOf, faults: plateFaults, knownBad: KNOWN_BAD_365.plates,
+  },
+  ...[390, 1280].map((width): Probe => ({
+    layout: 'pricing-7', width, issue: 365, title: 'the names and the lines of the fee ledger start at one place, each price is on one line in tabular figures, and on a wide page the buttons end at one place', probe: feeRowsOf, faults: feeFaults,
+    knownBad: width === 390 ? KNOWN_BAD_365.feesPhone : KNOWN_BAD_365.fees,
+  })),
+  ...[390, 1280].map((width): Probe => ({
+    layout: 'about-5', width, issue: 365, title: 'the steps stand down a line, their numbers of two digits in tabular figures at one place, on the line of the words of their titles', probe: stepsOnALineOf, faults: onALineFaults, knownBad: KNOWN_BAD_365.onALine,
+  })),
+];
+PROBES.push(...LOOK_365);
+
+/**
+ * Issue #362, the redesign of the law office (professional/2): the readings of the layouts it changed in place, and of the hero it
+ * uses. Each is given first the numbers of its fault, and must report it; then the page as it is must stand right, under the ten themes.
+ */
+
+/**
+ * The first screen of a phone, on the BUILT page, at the top of the page: where the headline of the hero ends, where its first button ends, how many
+ * pixels of its photograph stand inside the screen, and the height of the screen. Runs in the page.
+ */
+export function phoneScreenOf(layout: string): Numbers {
+  window.scrollTo(0, 0);
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const half = (value: number): number => Math.round(value * 2) / 2;
+  const found = [root.querySelector('h1'), root.querySelector('.ui-btn'), root.querySelector('.ui-photo')];
+  const [headline, button, photo] = found.map((element) => (element ? element.getBoundingClientRect() : null));
+  const screen = window.innerHeight;
+  const shown = photo ? Math.max(0, Math.min(photo.bottom, screen) - Math.max(photo.top, 0)) : 0;
+  return {
+    screen,
+    read: found.filter((element) => element !== null).length,
+    headline: headline ? half(headline.bottom) : 0,
+    button: button ? half(button.bottom) : 0,
+    photo: half(shown),
+  };
+}
+
+/** What is wrong with the first screen of a phone: something not read; the headline or the first button under the foot of the screen; a photograph that takes more than half of it. */
+const phoneScreenFaults =
+  ({ screen, read, headline, button, photo }: Numbers): string[] => [
+    ...((read as number) !== 3 ? [`the headline, the first button or the photograph was not found (${read} of 3 read)`] : []),
+    ...((headline as number) > (screen as number) ? [`the headline ends at ${headline}px, under the foot of the first screen (${screen}px)`] : []),
+    ...((button as number) > (screen as number) ? [`the first button ends at ${button}px, under the foot of the first screen (${screen}px)`] : []),
+    ...((photo as number) > (screen as number) / 2 ? [`the photograph takes ${photo}px of the first screen (${screen}px), more than half of it`] : []),
+  ];
+
+/** The people of about-2 by row: how many rows, how many on each, and the height at which each name begins under its portrait, in the order of the page. Runs in the page. */
+export function nameHeightsOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const half = (value: number): number => Math.round(value * 2) / 2;
+  const people = [...root.querySelectorAll('.s-about-2-person')].map((person) => ({ top: half(person.getBoundingClientRect().top), name: half(person.querySelector('.s-about-2-name')!.getBoundingClientRect().top) }));
+  // From the top: a person stands on the row before them when their tops are one.
+  const rows: { top: number; name: number }[][] = [];
+  for (const person of people) {
+    const row = rows.at(-1);
+    if (row && Math.abs(row[0]!.top - person.top) <= 1) row.push(person);
+    else rows.push([person]);
+  }
+  return { rows: rows.length, perRow: rows.map((row) => row.length), names: rows.flat().map((one) => one.name) };
+}
+
+/** What is wrong with the names of a row of about-2: a name that begins at another height than the others of its row, because its portrait is not as tall as theirs. */
+const nameHeightFaults =
+  ({ rows, perRow, names }: Numbers): string[] => {
+    const wrong: string[] = (rows as number) === 0 ? ['no person was found (0 read)'] : [];
+    let from = 0;
+    (perRow as number[]).forEach((count, at) => {
+      const heights = (names as number[]).slice(from, from + count);
+      from += count;
+      if (heights.length > 1 && spread(heights) > 1) wrong.push(`in row ${at + 1} the names do not begin at one height: they spread ${spread(heights)}px`);
+    });
+    return wrong;
+  };
+
+/** The large cell of offers-7 at a wide page: whether its words stand beside its photograph, and the size of its price beside the largest price of the small cells. Runs in the page. */
+export function leadOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const half = (value: number): number => Math.round(value * 2) / 2;
+  const photo = root.querySelector('.s-offers-7-photo-large');
+  const body = root.querySelector('.s-offers-7-lead-body');
+  if (!photo || !body) return { read: 0, beside: 0, large: 0, small: 0 };
+  const picture = photo.getBoundingClientRect();
+  const words = body.getBoundingClientRect();
+  const beside = words.left >= picture.right + 1 && words.bottom > picture.top + 1 && words.top < picture.bottom - 1 ? 1 : 0;
+  const size = (element: Element | null): number => (element ? half(parseFloat(getComputedStyle(element).fontSize) * 10) / 10 : 0);
+  return { read: 2, beside, large: size(root.querySelector('.s-offers-7-price-large')), small: Math.max(0, ...[...root.querySelectorAll('.s-offers-7-price:not(.s-offers-7-price-large)')].map(size)) };
+}
+
+/** What is wrong with the large cell of offers-7: nothing read; its words under its photograph on a wide page; its price no larger than the prices of the small cells. */
+const leadFaults =
+  ({ read, beside, large, small }: Numbers): string[] => [
+    ...((read as number) !== 2 ? [`the photograph or the words of the large cell were not found (${read} of 2 read)`] : []),
+    ...((read as number) === 2 && (beside as number) === 0 ? ['the words of the large cell stand under its photograph: beside reads 0, where 1 is beside'] : []),
+    ...((read as number) === 2 && (large as number) <= (small as number) ? [`the price of the large cell is ${large}px, and a price of the small cells ${small}px`] : []),
+  ];
+
+/**
+ * The ledger of process-5: the rule over its first step, and the size of each numeral beside the size of its title. Since issue #365 the
+ * numeral of a row is its hour, in the cell of the hours (`.s-process-5-when`), or the number of its step where its title begins with no hour.
+ * Runs in the page.
+ */
+export function numeralsOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const rows = root.querySelector('.s-process-5-rows')!;
+  const steps = [...root.querySelectorAll('.s-process-5-step')];
+  return {
+    rule: parseFloat(getComputedStyle(rows).borderTopWidth),
+    numbers: steps.map((step) => parseFloat(getComputedStyle(step.querySelector('.s-process-5-when')!).fontSize)),
+    titles: steps.map((step) => parseFloat(getComputedStyle(step.querySelector('.s-process-5-title')!).fontSize)),
+  };
+}
+
+/** What is wrong with the ledger: no rule over the first step; a numeral no larger than the title of its step. */
+const numeralFaults =
+  ({ rule, numbers, titles }: Numbers): string[] => [
+    ...((rule as number) < 1 ? [`no rule stands over the first step: its line is ${rule}px wide`] : []),
+    ...((numbers as number[]).flatMap((size, at) => (size <= (titles as number[])[at]! ? [`the numeral of step ${at + 1} is ${size}px, and its title ${(titles as number[])[at]!}px`] : []))),
+  ];
+
+/** The list of features-2: how many columns the browser lays out, which is none (0): each thing is a row. Runs in the page. */
+export function rowListOf(layout: string): Numbers {
+  const list = document.querySelector(`[class^="s-${layout} "] .s-features-2-list`);
+  if (!list) return { columns: 0, drawn: 0 };
+  const count = parseInt(getComputedStyle(list).columnCount, 10);
+  return { columns: Number.isNaN(count) ? 0 : count, drawn: 1 };
+}
+
+/** What is wrong with the list of features-2: set in columns, where a thing is split between two. */
+const rowListFaults =
+  ({ columns, drawn }: Numbers): string[] =>
+    (drawn as number) === 1 && (columns as number) > 0 ? [`the list is set in ${columns} columns, and each thing to bring is a row`] : [];
+
+/** The questions of faq-6 on a wide page: whether each answer stands beside its question, or under it. Runs in the page. */
+export function answersOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  return {
+    items: [...root.querySelectorAll('.s-faq-6-item')].map((item) => {
+      const question = item.querySelector('.s-faq-6-question')!.getBoundingClientRect();
+      const answer = item.querySelector('.s-faq-6-answer')!.getBoundingClientRect();
+      return answer.left >= question.right && answer.top < question.bottom ? 1 : 0;
+    }),
+  };
+}
+
+/** What is wrong with the answers of faq-6 on a wide page: one that stands under its question. */
+const answerFaults =
+  ({ items }: Numbers): string[] => [
+    ...((items as number[]).length === 0 ? ['no question was found (0 read)'] : []),
+    ...((items as number[]).flatMap((beside, at) => (beside === 0 ? [`the answer of question ${at + 1} stands under its question`] : []))),
+  ];
+
+/** The announcement of header-9: how tall it is. Runs in the page. */
+export function lineOf(layout: string): Numbers {
+  const line = document.querySelector(`[class^="s-${layout} "] .s-header-9-announcement`);
+  return line ? { height: Math.round(line.getBoundingClientRect().height * 2) / 2, size: parseFloat(getComputedStyle(line).fontSize) } : { height: 0, size: 0 };
+}
+
+/** What is wrong with the announcement of header-9: a bar taller than a thin line. */
+const lineFaults =
+  ({ height, size }: Numbers): string[] =>
+    (size as number) > 0 && (height as number) > 48 ? [`the announcement stands ${height}px tall, where a thin line is at most 48px`] : [];
+
+/** Planted: what `phoneScreenOf` gives for a hero whose photograph opens the page and pushes its first button under the foot of the screen. */
+const KNOWN_BAD_362_SCREEN: Numbers = { screen: 844, read: 3, headline: 300, button: 870, photo: 460 };
+/** Planted: what `rowsOf` gives for a row of two with the third alone at its start, at 1280px and at 390px. */
+const KNOWN_BAD_362_ROWS: Record<number, Numbers> = { 1280: { items: 3, perRow: [2, 1], widths: [360, 360, 360], before: [0, 0], after: [0, 380] }, 390: { items: 3, perRow: [2, 1], widths: [169.5, 169.5, 169.5], before: [0, 0], after: [0, 180.5] } };
+/** Planted: what `rowsOf` gives for the small cells of offers-7 with five cells left in rows of three and two. */
+const KNOWN_BAD_362_CELLS: Numbers = { items: 5, perRow: [3, 2], widths: [340, 340, 340, 340, 340], before: [0, 0], after: [0, 362] };
+/** Planted: what `nameHeightsOf` gives for a row whose portraits are not as tall as one another. */
+const KNOWN_BAD_362_NAMES: Numbers = { rows: 1, perRow: [3], names: [760, 820, 760] };
+/** Planted: what `leadOf` gives for a large cell whose words stand under its photograph and whose price is no larger than the others. */
+const KNOWN_BAD_362_LEAD: Numbers = { read: 2, beside: 0, large: 18, small: 28.8 };
+/** Planted: what `numeralsOf` gives for a ledger with no rule over it and numerals no larger than their titles. */
+const KNOWN_BAD_362_NUMERALS: Numbers = { rule: 0, numbers: [18, 18, 18], titles: [18, 18, 18] };
+/** Planted: what `rowListOf` gives for a list set in two columns. */
+const KNOWN_BAD_362_LIST: Numbers = { columns: 2, drawn: 1 };
+/** Planted: what `answersOf` gives for a page where the second answer stands under its question. */
+const KNOWN_BAD_362_ANSWERS: Numbers = { items: [1, 0, 1] };
+/** Planted: what `lineOf` gives for an announcement the height of a bar. */
+const KNOWN_BAD_362_LINE: Numbers = { height: 64, size: 16 };
+
+const LOOK_362: Probe[] = [
+  {
+    layout: 'hero-4', width: 390, height: 844, built: true, issue: 362, title: 'on a phone, the headline and the first button stand inside the first screen, and the photograph takes at most half of it', probe: phoneScreenOf, faults: phoneScreenFaults,
+    knownBad: { numbers: KNOWN_BAD_362_SCREEN, faults: 2 },
+  },
+  ...[1280, 390].map((width): Probe => ({
+    layout: 'about-2', width, issue: 362, title: 'the people close around what the layout is given: no row leaves an empty cell at one of its ends', probe: rowsOf, faults: rowFaults,
+    knownBad: { numbers: KNOWN_BAD_362_ROWS[width]!, faults: 1 },
+  })),
+  ...[1280, 390].map((width): Probe => ({
+    layout: 'about-2', width, issue: 362, title: 'the names of a row begin at one height under their portraits', probe: nameHeightsOf, faults: nameHeightFaults,
+    knownBad: { numbers: KNOWN_BAD_362_NAMES, faults: 1 },
+  })),
+  {
+    layout: 'offers-7', width: 1280, issue: 362, title: 'the words of the large cell stand beside its photograph, and its price is the largest on the page', probe: leadOf, faults: leadFaults,
+    knownBad: { numbers: KNOWN_BAD_362_LEAD, faults: 2 },
+  },
+  ...(['default', 'many'] as const).map((size): Probe => ({
+    layout: 'offers-7', width: 1280, size, issue: 362, title: 'the small cells close around what the layout is given: no row leaves an empty cell at one of its ends', probe: rowsOf, faults: rowFaults,
+    knownBad: { numbers: KNOWN_BAD_362_CELLS, faults: 1 },
+  })),
+  ...[1280, 390].map((width): Probe => ({
+    layout: 'process-5', width, issue: 362, title: 'a rule stands over the ledger, and each numeral is larger than the title of its step', probe: numeralsOf, faults: numeralFaults,
+    knownBad: { numbers: KNOWN_BAD_362_NUMERALS, faults: 4 },
+  })),
+  ...[1280, 390].map((width): Probe => ({
+    layout: 'features-2', width, issue: 362, title: 'the list is never set in columns: each thing to bring is a row', probe: rowListOf, faults: rowListFaults,
+    knownBad: { numbers: KNOWN_BAD_362_LIST, faults: 1 },
+  })),
+  {
+    layout: 'faq-6', width: 1280, issue: 362, title: 'each answer stands beside its question on a wide page', probe: answersOf, faults: answerFaults,
+    knownBad: { numbers: KNOWN_BAD_362_ANSWERS, faults: 1 },
+  },
+  {
+    layout: 'header-9', width: 1280, issue: 362, title: 'the announcement is a thin line, never a bar', probe: lineOf, faults: lineFaults,
+    knownBad: { numbers: KNOWN_BAD_362_LINE, faults: 1 },
+  },
+];
+PROBES.push(...LOOK_362);

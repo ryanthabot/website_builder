@@ -10,10 +10,11 @@ function address(ctx: LayoutProps['ctx'], target: string): string {
 
 export default function Features2({ section, content, ctx }: LayoutProps) {
   const features = content as ContentOf<'features'>;
-  const items = features.items ?? [];
+  // An item whose title and line are both blank is a list item the builder holds for the client to fill: it is not drawn.
+  const items = (features.items ?? []).filter((item) => shown(item.title) || shown(item.text));
   return (
     <Section section={section} meta={meta}>
-      <Container class="s-features-2-grid">
+      <Container class={items.length > 0 ? 's-features-2-grid' : 's-features-2-grid s-features-2-bare'}>
         <div class="s-features-2-copy">
           <SectionHeading id={section.id} section={section} ctx={ctx} heading={features.heading} intro={features.intro} />
           {features.cta ? (
@@ -22,26 +23,28 @@ export default function Features2({ section, content, ctx }: LayoutProps) {
             </div>
           ) : null}
         </div>
-        <div class="ui-card s-features-2-card" data-reveal="">
-          <ul class="s-features-2-list">
-            {items.map((item, index) => {
-              // A text that is blank counts as missing (E.4), so each one is asked for before it is drawn.
-              const title = shown(item.title);
-              const text = shown(item.text);
-              return (
-                <li class="s-features-2-item" key={index}>
-                  <span class="s-features-2-tick" aria-hidden="true">
-                    <Icon name="check" />
-                  </span>
-                  <div class="s-features-2-body">
-                    {title ? <h3 class="s-features-2-title">{title}</h3> : null}
-                    {text ? <p class="s-features-2-text">{text}</p> : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        {items.length > 0 ? (
+          <div class="ui-card s-features-2-card" data-reveal="">
+            <ul class="s-features-2-list">
+              {items.map((item, index) => {
+                // A text that is blank counts as missing (E.4), so each one is asked for before it is drawn.
+                const title = shown(item.title);
+                const text = shown(item.text);
+                return (
+                  <li class="s-features-2-item" key={index}>
+                    <span class="s-features-2-tick" aria-hidden="true">
+                      <Icon name="check" />
+                    </span>
+                    <div class="s-features-2-body">
+                      {title ? <h3 class="s-features-2-title">{title}</h3> : null}
+                      {text ? <p class="s-features-2-text">{text}</p> : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
       </Container>
     </Section>
   );

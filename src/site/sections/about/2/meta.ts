@@ -3,10 +3,10 @@ import type { LayoutMeta } from '../../../contract/section';
 export const meta: LayoutMeta = {
   type: 'about',
   layout: 2,
-  name: 'Story columns',
-  description: 'The story in two columns, with its first line larger and a quotation pulled out.',
+  name: 'Story and people',
+  description: 'The story in two columns, the people each with a portrait, and one sentence set large.',
   band: 'surface',
   behaviours: ['reveal'],
-  slots: [],
+  slots: [{ name: 'photo', shapes: [{ shape: 'portrait', sizes: '(min-width: 640px) 30vw, 8rem' }] }],
   density: 'many',
 };

@@ -1310,8 +1310,9 @@ describe('the focus ring on a box a layout fills with --highlight', () => {
     // What was found is said, so that a report can quote it.
     sayFound('highlight');
     const found = new Set(layoutsFound('highlight'));
-    // The two layouts of the issue are among them, and so is the layout that drew its ring right.
-    for (const layout of ['cta-1', 'pricing-5', 'hero-10']) expect(found.has(layout), `"${layout}" was not found, and it holds something that takes the focus in a box filled with --highlight.`).toBe(true);
+    // The two layouts of the issue are among them, and so is the layout that drew its ring right. hero-10 was among them until issue #365: its block in the highlight colour held the headline and the buttons; now the highlight fills its label alone, which holds no button and nothing that takes the focus.
+    for (const layout of ['cta-1', 'pricing-5']) expect(found.has(layout), `"${layout}" was not found, and it holds something that takes the focus in a box filled with --highlight.`).toBe(true);
+    expect(found.has('hero-10'), 'hero-10 holds nothing that takes the focus in a box filled with --highlight since issue #365: its label holds words alone').toBe(false);
   });
 
   it('is drawn in a role the verifier holds to 3:1 on --highlight, for everything found, in every theme', () => {

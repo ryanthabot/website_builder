@@ -1,9 +1,47 @@
-.s-about-5 { display: grid; gap: var(--space-content); }
+/* On a phone the heading and the story stand over the line; from 880px the story is at the left and the line at the right. */
+.s-about-5-grid { display: grid; gap: var(--space-content); }
 
-/* The line of the timeline is the border of the list, so nothing stands between the line and a reader that a check
-   cannot measure. Each moment sits beside it, its dot on the line. */
-.s-about-5-line { display: grid; gap: var(--space-content); border-inline-start: var(--border-w) var(--border-style) var(--line-strong); }
-.s-about-5-moment { position: relative; padding-inline-start: var(--space-content); }
+/* The side: the heading, and the story under it in a measure a reader keeps: one moment for each paragraph of the story. */
+.s-about-5-side { display: grid; gap: var(--space-content); align-content: start; }
+.s-about-5-story { display: grid; gap: var(--space-gap); }
+.s-about-5-story .s-about-5-moment { display: grid; gap: var(--space-gap); }
+
+/* The line and what stands under it. */
+.s-about-5-main { display: grid; gap: var(--space-content); align-content: start; }
+
+/*
+ * The line of the steps is the border of the list, so nothing stands between the line and a reader that a check cannot
+ * measure. Each step sits beside it: its number in the first column, on the line's side, and its title and its line
+ * in the second. On a phone the line of a step stands under its title.
+ */
+.s-about-5-line { display: grid; border-inline-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-about-5-step {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  column-gap: var(--space-gap);
+  row-gap: var(--space-gap);
+  align-items: baseline;
+  padding-inline-start: var(--space-content);
+  padding-block: var(--space-gap) var(--space-content);
+}
+.s-about-5-step:last-child { padding-block-end: 0; }
+/* The numbers are read down the column: the digits are of one width. */
+.s-about-5-number {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  letter-spacing: var(--tracking-heading);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.s-about-5-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-about-5-text { max-width: 56ch; color: var(--body); overflow-wrap: anywhere; }
+.s-about-5-step .s-about-5-text { grid-column: 2; }
+
+/* A moment of the story when it stands on the line, with no values: its dot on the line, its date, and its words. */
+.s-about-5-line > .s-about-5-moment { position: relative; display: grid; gap: var(--space-gap); padding-inline-start: var(--space-content); padding-block: var(--space-content); }
+.s-about-5-line > .s-about-5-moment:last-child { padding-block-end: 0; }
 .s-about-5-dot {
   position: absolute;
   top: 0.45em;
@@ -11,21 +49,34 @@
   translate: -50% 0;
   width: 0.875rem;
   height: 0.875rem;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--action);
   /* A ring in the colour of the band lifts the dot off the line. */
-  box-shadow: 0 0 0 0.3rem var(--bg);
+  box-shadow: 0 0 0 0.3rem var(--surface);
 }
-.s-about-5-text { max-width: 58ch; color: var(--body); overflow-wrap: anywhere; }
-
 /* When the moment happened, above its words: small, in the colour of an accent, and never squeezed onto the line. */
 .s-about-5-date {
-  margin-block-end: 0.35rem;
   font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-wide);
   color: var(--action-text);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
   overflow-wrap: anywhere;
+}
+
+/*
+ * What a client said: on a rule of its own, under the story. It is set in the body type, a size larger, as a thing that
+ * was said and not a thing that was set.
+ */
+.s-about-5-quote { display: grid; gap: var(--space-gap); margin: 0; padding-block-start: var(--space-content); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-about-5-said { max-width: 36ch; font-size: var(--text-xl); font-weight: var(--weight-medium); line-height: var(--leading-snug); color: var(--ink); overflow-wrap: anywhere; }
+.s-about-5-by { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
+
+@media (min-width: 880px) {
+  /* The story and the quotation stand at the left, one under the other; the line takes the whole height at the right. */
+  .s-about-5-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: 'side main' 'quote main'; column-gap: var(--space-section); align-items: start; }
+  .s-about-5-side { grid-area: side; }
+  .s-about-5-main { grid-area: main; }
+  .s-about-5-quote { grid-area: quote; }
 }

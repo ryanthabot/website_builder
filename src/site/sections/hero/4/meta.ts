@@ -4,7 +4,7 @@ export const meta: LayoutMeta = {
   type: 'hero',
   layout: 4,
   name: 'Split colour block',
-  description: 'One half in the tint colour holds the words. The other half is a photo from edge to edge.',
+  description: 'The words on a dark block with a short ruled line. The photo is set into it, edge to edge.',
   band: 'page',
   behaviours: ['action-bar'],
   slots: [

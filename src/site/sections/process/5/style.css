@@ -1,38 +1,48 @@
 /* The colours of a page band come first: the rhythm of E.2 gives this section the page band when the section above it
    is dark. The colours of the dark band are written after them, under that band alone. */
 .s-process-5 { display: grid; gap: var(--space-content); }
-.s-process-5-rows { display: grid; }
 
-/* A row per step, a rule between two. On a phone the numeral stands over its title and its line; from 760px the three
-   sit side by side: the numeral, the title, the line. */
+/*
+ * A ledger: a rule opens it and a rule stands between two rows. Each row has three cells: the hour in the column of the
+ * hours, as wide as five digits of its own size; the words of the title after it; and the line of the step. On a phone the
+ * line stands under the words; from 880px it stands in a third cell beside them. The three are set on one baseline.
+ */
+.s-process-5-rows { display: grid; border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
 .s-process-5-step {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-gap) var(--space-content);
-  align-items: start;
-  padding-block: var(--space-content);
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  column-gap: var(--space-gap);
+  row-gap: var(--space-gap);
+  align-items: baseline;
+  padding-block: var(--space-gap) var(--space-content);
+  border-block-end: var(--border-w) var(--border-style) var(--line-strong);
 }
-.s-process-5-step:not(:last-child) { border-block-end: var(--border-w) var(--border-style) var(--line-strong); }
-.s-process-5-number {
-  grid-row: span 2;
+.s-process-5-step:last-child { border-block-end: 0; }
+/* An hour is read down the column: the digits are of one width and of one height, and an hour never breaks. */
+.s-process-5-when {
+  grid-column: 1;
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   font-weight: var(--weight-display);
   line-height: 1;
   letter-spacing: var(--tracking-heading);
   color: var(--action-text);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
 }
-.s-process-5-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
-.s-process-5-text { color: var(--body); overflow-wrap: anywhere; }
+.s-process-5-title { grid-column: 2; font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-process-5-text { grid-column: 2; max-width: 60ch; color: var(--body); overflow-wrap: anywhere; text-wrap: pretty; }
 .s-process-5-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 
-@media (min-width: 760px) {
-  .s-process-5-step { grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 1.6fr); }
-  .s-process-5-number { grid-row: auto; }
+@media (min-width: 880px) {
+  /* The column of the hours is as wide as an hour of five digits at its size here, with room to spare. */
+  .s-process-5-step { grid-template-columns: 10.5rem minmax(0, 1fr) minmax(0, 1.4fr); column-gap: var(--space-content); }
+  .s-process-5-when { font-size: var(--text-2xl); }
+  .s-process-5-text { grid-column: 3; }
 }
 
 /* The colours of the dark band, under that band alone. The heading takes its own there from the base. */
-.ui-band-dark .s-process-5-step:not(:last-child) { border-block-end-color: var(--on-dark-15); }
-.ui-band-dark .s-process-5-number { color: var(--action-light); }
+.ui-band-dark .s-process-5-rows { border-block-start-color: var(--on-dark-15); }
+.ui-band-dark .s-process-5-step { border-block-end-color: var(--on-dark-15); }
+.ui-band-dark .s-process-5-when { color: var(--action-light); }
 .ui-band-dark .s-process-5-text { color: var(--on-dark-soft); }

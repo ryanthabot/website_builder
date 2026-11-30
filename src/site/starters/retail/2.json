@@ -10,7 +10,7 @@
       { "id": "header", "type": "header", "layout": 3 },
       { "id": "hero", "type": "hero", "layout": 1 },
       { "id": "process", "type": "process", "layout": 6, "navLabel": "Repairs" },
-      { "id": "about", "type": "about", "layout": 2 },
+      { "id": "about", "type": "about", "layout": 4 },
       { "id": "cta", "type": "cta", "layout": 10 },
       { "id": "contact", "type": "contact", "layout": 4 },
       { "id": "footer", "type": "footer", "layout": 8 }

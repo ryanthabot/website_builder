@@ -30,7 +30,12 @@
         "headline": "Find your feet on the mat.",
         "subheadline": "Slow mornings, strong flows and classes for people who have never touched a toe. Everyone starts somewhere.",
         "primaryButton": { "label": "Book a class", "target": "#contact" },
-        "secondaryButton": { "label": "Your first class", "target": "#process" }
+        "secondaryButton": { "label": "Your first class", "target": "#process" },
+        "photo": {
+          "sample": "health-5",
+          "alt": "A woman sitting cross-legged on a yoga mat",
+          "focus": { "x": 50, "y": 45 }
+        }
       },
       "process": {
         "heading": "Your first class",

@@ -22,9 +22,10 @@ export default function Hero4({ section, content, ctx }: LayoutProps) {
   return (
     <Section section={section} meta={meta}>
       <div class="s-hero-4-split">
-        {/* One half: a block in the tint colour, holding the words. */}
+        {/* One half: the dark block, holding the words. A short ruled line opens it, drawn and saying nothing. */}
         <div class="s-hero-4-text">
           <div class="s-hero-4-inner">
+            <span class="s-hero-4-mark" aria-hidden="true"></span>
             {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
             <h1 id={section.id + '-heading'} class="s-hero-4-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
               {hero.headline}
@@ -40,7 +41,7 @@ export default function Hero4({ section, content, ctx }: LayoutProps) {
             ) : null}
           </div>
         </div>
-        {/* The other half: the photo, from edge to edge. */}
+        {/* The other half: the photo, set into the block with the theme's large corners, from edge to edge. */}
         <div class="s-hero-4-media">
           <Photo ctx={ctx} photo={hero.photo} slot={meta.slots[0]} class="s-hero-4-photo" />
         </div>
