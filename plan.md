@@ -26034,7 +26034,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 7 | Simple list | page | A numbered list with bold titles |
 | 8 | Icon tiles | surface | Each step an icon tile with a title and a line |
 | 9 | Sticky heading | page | The heading stays in view on the left while the steps scroll on the right |
-| 10 | One large step, two small | surface | Each step a framed photograph over its number, its title and its line, one under another on a phone; from 880px the first stands large at the start and the next two stand small at the end, one over the other. Redesigned for the hair salon (issue #353): before, a card per step in a grid |
+| 10 | One large step, two small | tint | Each step a framed photograph over its number, its title and its line, one under another on a phone; from 880px the first stands large at the start and the next two stand small at the end, one over the other. Redesigned for the hair salon (issue #353): before, a card per step in a grid on the surface band |
 
 ### `features`
 
@@ -26154,7 +26154,7 @@ No layout embeds a map. An embedded map is a third-party script, which the owner
 | 3 | Short form in the middle | page | The heading and a short form, both in the middle |
 | 4 | Form on a surface | surface | The form, with the contact details under it |
 | 5 | Booking card | page | A card that asks for a date, a time and the number of people first |
-| 6 | Cards above the form | surface | A card to call, a card to write and a card to visit, then the form |
+| 6 | Ways above the form | surface | A column to call, a column to write and a column to visit, each under a rule, then the form in a card under them. Redesigned for the hair salon (issue #353): before, a card for each way |
 | 7 | Photo backdrop | dark | A photo with the form card over it |
 | 8 | One line | page | Name, email and message in one row on a wide screen |
 | 9 | Narrow form | surface | A narrow form on one side, with a long heading beside it |

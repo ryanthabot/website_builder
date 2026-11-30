@@ -16,7 +16,7 @@
  * the picture it would only size the box around the image, and a tall photograph would carry the page past the edge. The theme's
  * large radius rounds the one corner that meets the page: the others run off the edge.
  */
-.s-hero-5-window { margin-inline-start: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter))); }
+.s-hero-5-window { margin-block-start: var(--space-content); margin-inline-start: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter))); }
 .s-hero-5-photo { display: block; }
 .s-hero-5-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
 

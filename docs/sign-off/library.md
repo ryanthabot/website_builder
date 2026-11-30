@@ -202,7 +202,7 @@ One line per layout: its name, its section type, and the file of its sheet under
 - `contact-3` Short form in the middle: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
 - `contact-4` Form on a surface: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
 - `contact-5` Booking card: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
-- `contact-6` Cards above the form: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
+- `contact-6` Ways above the form: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
 - `contact-7` Photo backdrop: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
 - `contact-8` One line: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
 - `contact-9` Narrow form: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.

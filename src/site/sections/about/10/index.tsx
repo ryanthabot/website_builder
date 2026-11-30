@@ -63,8 +63,8 @@ export default function About10({ section, content, ctx }: LayoutProps) {
                 <li class="s-about-10-person" key={index} data-reveal={index < REVEALED ? '' : undefined}>
                   {person.photo ? <Photo ctx={ctx} photo={person.photo} slot={meta.slots[0]} class="s-about-10-portrait" /> : null}
                   <div class="s-about-10-who">
-                    {name ? <h3 class="s-about-10-name">{name}</h3> : null}
                     {role ? <p class="s-about-10-role">{role}</p> : null}
+                    {name ? <h3 class="s-about-10-name">{name}</h3> : null}
                   </div>
                   {bio ? (
                     <p class="s-about-10-bio" {...isSample(ctx, section.id, `team.${index}.bio`, bio)}>
