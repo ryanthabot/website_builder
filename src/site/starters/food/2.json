@@ -28,11 +28,16 @@
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "A small room, an open kitchen",
+        "eyebrow": "Small room, open kitchen",
         "headline": "The plate comes first.",
         "subheadline": "A short menu, written each morning after the market. Nothing out of season.",
         "primaryButton": { "label": "Book a table", "target": "#contact" },
         "secondaryButton": { "label": "See the menu", "target": "#menu" },
+        "facts": [
+          { "label": "Seats in the room" },
+          { "label": "Years on the street" },
+          { "label": "Seatings a night" }
+        ],
         "photo": {
           "sample": "food-4",
           "alt": "A chef pouring sauce over a plated steak",
