@@ -1,8 +1,8 @@
 import { catalog } from '../../site/contract/catalog';
-import type { Content, SectionContent, SiteContent } from '../../site/spec/content';
+import type { Content, PhotoRef, SectionContent, SiteContent } from '../../site/spec/content';
 import { nextSectionId, validateDesign, type ColourChoice, type Design, type DesignError, type SectionInstance, type SectionType } from '../../site/spec/design';
 import { SECTION_RULES } from '../../site/spec/schema';
-import type { Starter } from '../../site/starters/types';
+import type { Examples, Starter } from '../../site/starters/types';
 
 /**
  * A design an action was asked for that is not a valid design. `errors` says what is wrong, as `validateDesign` does.
@@ -65,14 +65,55 @@ export function setColours(design: Design, colours: ColourChoice): Design {
   return checked({ ...design, colours });
 }
 
-/** A starting design as the builder holds it: the design, the wording, which starts as the examples, and the examples themselves. */
+/** A starting design as the builder holds it: the design, the wording, which starts as the examples, the examples themselves, and the sample photographs the wording names. */
 export interface AppliedStarter {
   design: Design;
   content: Content;
   examples: Content;
+  /** Every sample photograph the wording names, with the id each is known by. The builder keeps each file in its photo store under that id (`keepSamples`, issue #350). */
+  samples: SampleUse[];
+}
+
+/** A sample photograph a starting design uses: its name in the sample set, and the id its wording knows it by. */
+export interface SampleUse {
+  photoId: string;
+  sample: string;
+  alt: string;
+  focus?: { x: number; y: number };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isFocus = (value: unknown): value is { x: number; y: number } => isObject(value) && Number.isFinite(value.x) && Number.isFinite(value.y);
+
+/**
+ * The examples of a starting design with every sample photograph made a photo of the wording (issue #350): each takes
+ * an id of its own, as a photo the visitor adds does, and is written down for the builder to keep under that id. Two
+ * slots that name one photograph are two photos. The examples are never changed.
+ */
+function withSamples(given: Examples, samples: SampleUse[]): Content {
+  const walk = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(walk);
+    if (!isObject(value)) return value;
+    if (typeof value.sample === 'string') {
+      const photo: PhotoRef = { photoId: crypto.randomUUID(), alt: typeof value.alt === 'string' ? value.alt : '', ...(isFocus(value.focus) ? { focus: value.focus } : {}) };
+      samples.push({ photoId: photo.photoId, sample: value.sample, alt: photo.alt, ...(photo.focus ? { focus: photo.focus } : {}) });
+      return photo;
+    }
+    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, walk(inner)]));
+  };
+  return walk(given) as Content;
+}
+
+/** A copy of the wording without the photographs whose ids are given: each slot that held one is left empty, as a slot the visitor never filled. */
+export function withoutPhotos(given: Content, ids: readonly string[]): Content {
+  const lost = new Set(ids);
+  const walk = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(walk);
+    if (!isObject(value)) return value;
+    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, isObject(inner) && typeof inner.photoId === 'string' && lost.has(inner.photoId) ? undefined : walk(inner)]));
+  };
+  return walk(given) as Content;
+}
 
 /** The wording of a starter as the builder holds it: every section of the design is there, and every list of a section is a list. */
 function withLists(given: Content | undefined, design: Design): Content {
@@ -88,10 +129,15 @@ function withLists(given: Content | undefined, design: Design): Content {
   return { site, sections };
 }
 
-/** Applies a starting design: its design, with its example wording and no facts. The starter itself is never changed. */
+/**
+ * Applies a starting design: its design, with its example wording and no facts. The starter itself is never changed.
+ * A sample photograph of its examples (issue #350) is made a photo of the wording under an id of its own, and named
+ * in `samples` for the builder to keep; one that is left empty stays empty.
+ */
 export function applyStarter(starter: Starter): AppliedStarter {
   const design = checked({ ...starter.design, starter: starter.id });
   design.starter = starter.id;
-  const examples = withLists(starter.examples, design);
-  return { design, content: structuredClone(examples), examples };
+  const samples: SampleUse[] = [];
+  const examples = withLists(withSamples(starter.examples, samples), design);
+  return { design, content: structuredClone(examples), examples, samples };
 }

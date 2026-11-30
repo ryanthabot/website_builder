@@ -20008,6 +20008,8 @@ Six optional names were added by issue #217, each for a layout whose row of Appe
 
 Two optional names were added by issue #303, for two layouts whose row of Appendix L asks for a photograph and whose section the format gave none: `photo` on a contact section, of the type `PhotoRef`, drawn by contact-7 ("Photo backdrop") alone, and `photo` on a footer section, of the type `PhotoRef`, drawn by footer-9 ("Photo strip") alone. Each is left out or blank when the client gave nothing. A blank means what it means for a slot that is part of the shape of its layout (hero-1, about-1, cta-4): the builder marks the slot "Photo: add yours", and a download carries the plan's grey placeholder until the owner fills it. Before the issue both layouts drew nothing in the slot, in the builder and in every download, and the sheets the owner signs showed a photograph put there by hand.
 
+One name was added by issue #350, `SampleRef`, and it changes nothing for a client's wording: the wording of a design holds a `PhotoRef` where it wants a photograph, as before, and `validateContent` reads it as before. A `SampleRef` stands in the examples of a starting design alone, in any slot the content gives a photograph (`photo`, `logo`, `photos`, `team[].photo`), and names a photograph of the library's sample set (`src/site/starters/samples/`), which is free of rights and kept in the repository. When a visitor chooses the design, `applyStarter` gives each one an id of its own, the builder keeps the file in the visitor's photo store as a photo the visitor added, and from there the preview, a save, a send, the private link, the review page, the admin and the download treat it like any other photograph. A slot a design leaves empty stays empty, and keeps its mark in the builder. The files of the set are loaded only when a design that uses them is chosen, never on the first screen. In a download a sample photograph is a photograph of the design: `HANDOFF.md` lists them under one line, and `check-site.mjs` does not list them, because they are licensed photographs and not placeholders; the client still confirms that they may be used (`confirmPhotos`, as for every photograph).
+
 ```ts
 // The content format: what the client types. This file is public API.
 
@@ -20022,6 +20024,21 @@ export type Price =
 export interface PhotoRef {
   photoId: string;
   /** Says what the photo shows, for people who cannot see it. */
+  alt: string;
+  /** The point that stays in frame, as percentages from the left and from the top. 50 and 50 when left out. */
+  focus?: { x: number; y: number };
+}
+
+/**
+ * A sample photograph of the library's sample set (issue #350), as the examples of a starting design name it in a
+ * photo slot, wherever the content wants a photograph: `photo`, `logo`, `photos` and `team[].photo`. It stands in the
+ * examples alone: when a visitor chooses the design, the builder gives it an id of its own and keeps it as a photo the
+ * visitor added, so the wording of a design always holds a `PhotoRef`.
+ */
+export interface SampleRef {
+  /** The photograph's name in the sample set: "<industry>-<n>", for example "home-services-1". */
+  sample: string;
+  /** Says what the photograph shows, for people who cannot see it. */
   alt: string;
   /** The point that stays in frame, as percentages from the left and from the top. 50 and 50 when left out. */
   focus?: { x: number; y: number };

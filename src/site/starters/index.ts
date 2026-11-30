@@ -17,8 +17,8 @@ export const INDUSTRIES: { id: string; name: string }[] = [
   { id: 'teaching', name: 'Teaching and lessons' },
 ];
 
-/** Every starting design, one file each: `<industry>/<n>.json`. */
-const files = import.meta.glob<Starter>('./*/*.json', { eager: true, import: 'default' });
+/** Every starting design, one file each: `<industry>/<n>.json`. The folder of the sample photographs (`samples/`) holds a manifest of its own, which is no design. */
+const files = import.meta.glob<Starter>('./*/[0-9].json', { eager: true, import: 'default' });
 
 /** Where a file stands: its industry in `INDUSTRIES`, then its number. */
 const placeOf = (path: string): [number, number] => {
