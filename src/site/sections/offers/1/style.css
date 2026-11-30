@@ -1,41 +1,65 @@
 .s-offers-1-inner { display: grid; gap: var(--space-content); }
-.s-offers-1-grid { display: grid; gap: var(--space-gap); }
 
-/* A card is a photo over its words. The price sits at the foot of every card, so the prices line up. */
-.s-offers-1-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  background: var(--card-bg);
-  border: var(--border-w) var(--border-style) var(--card-border);
-  border-radius: var(--card-radius);
-  box-shadow: var(--shadow-card);
-}
+/*
+ * The board: one item large, and the rest as rows beside it. On a phone the large one stands first and the rows follow
+ * under it; from 760px the large one takes a little more than half, and the rows stand beside it, set in the middle of its height.
+ */
+.s-offers-1-board { display: grid; gap: var(--space-content); align-items: center; }
+/* The large one: its photo over its words, on the page, with no card around it: the photograph is the card. */
+.s-offers-1-lead { display: grid; gap: 0; min-width: 0; }
 /* The photo is drawn in the shape its slot asks for, the kit's card of 4:3, so what a visitor chose to keep in frame is what the page shows. */
-.s-offers-1-photo { aspect-ratio: 4 / 3; }
-.s-offers-1-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-gap); padding: var(--pad-item); }
+.s-offers-1-photo { aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--card-radius); box-shadow: var(--shadow-card); }
+.s-offers-1-body { display: grid; gap: var(--space-gap); padding-block-start: var(--pad-item); }
 .s-offers-1-name { font-size: var(--text-xl); }
-.s-offers-1-text { color: var(--body); }
+.s-offers-1-text { color: var(--body); max-width: 48ch; }
 .s-offers-1-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: var(--text-sm); color: var(--muted); }
 .s-offers-1-tags li { display: inline-flex; align-items: center; gap: 0.6rem; }
 .s-offers-1-tags li + li::before { content: "·"; }
 
+/* A price is a number a visitor compares with the next: the digits stand one under the other, in the display face. */
 .s-offers-1-price {
   display: flex;
   align-items: center;
-  margin-top: auto;
-  padding-block-start: var(--pad-item);
-  border-block-start: var(--border-w) dashed var(--line-strong);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* The one thing the highlight colour marks in this layout: the price of the item the client asked to highlight. */
+.s-offers-1-marked, .s-offers-1-amount { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 0.9rem; margin-inline-start: -0.9rem; border-radius: var(--radius-sm); }
+.s-offers-1-marked { background: var(--highlight); color: var(--on-highlight); }
+
+/* The rows: the name, a line and the price, a hairline over each. The last has one under it too, so the list closes. */
+.s-offers-1-rows { display: grid; min-width: 0; }
+.s-offers-1-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-content);
+  align-items: start;
+  min-width: 0;
+  padding-block: var(--pad-item);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+}
+.s-offers-1-row:last-child { border-block-end: var(--border-w) var(--border-style) var(--line-strong); }
+.s-offers-1-row-text { display: grid; gap: 0.35rem; min-width: 0; }
+.s-offers-1-row-name { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-offers-1-row-line { font-size: var(--text-sm); color: var(--body); overflow-wrap: anywhere; }
+.s-offers-1-row-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: var(--text-sm); color: var(--muted); }
+.s-offers-1-row-tags li { display: inline-flex; align-items: center; gap: 0.6rem; }
+.s-offers-1-row-tags li + li::before { content: "·"; }
+.s-offers-1-row-price {
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
 }
-/* The one thing the highlight colour marks in this layout: the price of the item the client asked to highlight. */
-.s-offers-1-amount { display: inline-flex; align-items: center; min-height: 2rem; padding-inline: 0.75rem; margin-inline-start: -0.75rem; border-radius: var(--radius-pill); }
-.s-offers-1-marked .s-offers-1-amount { background: var(--highlight); color: var(--on-highlight); }
+/* With nothing shown large the rows take the middle of the page, as wide as a line is easy to read. */
+.s-offers-1-rows-alone { max-width: 44rem; }
 
 /* The rest of the items, behind a box a visitor opens and closes. It works with no script. */
 .s-offers-1-more { display: grid; }
@@ -63,10 +87,8 @@
 .s-offers-1-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
 .s-offers-1-note { font-size: var(--text-sm); color: var(--muted); }
 
-@media (min-width: 560px) {
-  .s-offers-1-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (min-width: 880px) {
-  .s-offers-1-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-gap) var(--space-content); }
+@media (min-width: 760px) {
+  .s-offers-1-board { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: var(--space-section); }
+  /* With nothing shown large the rows take the whole row. */
+  .s-offers-1-no-lead { grid-template-columns: minmax(0, 1fr); }
 }

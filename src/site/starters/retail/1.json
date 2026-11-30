@@ -4,15 +4,20 @@
   "name": "Florist",
   "design": {
     "v": 1,
-    "theme": "playful",
-    "colours": { "preset": "copper" },
+    "theme": "nature",
+    "colours": { "preset": "berry" },
     "sections": [
-      { "id": "header", "type": "header", "layout": 9 },
+      { "id": "header", "type": "header", "layout": 10 },
       { "id": "hero", "type": "hero", "layout": 10 },
-      { "id": "process", "type": "process", "layout": 8, "navLabel": "Ordering" },
-      { "id": "cta", "type": "cta", "layout": 7 },
-      { "id": "about", "type": "about", "layout": 5 },
-      { "id": "contact", "type": "contact", "layout": 8 },
+      { "id": "bunches", "type": "offers", "layout": 1, "navLabel": "Bunches" },
+      { "id": "week", "type": "gallery", "layout": 1, "navLabel": "This week" },
+      { "id": "how", "type": "process", "layout": 8, "navLabel": "Same day" },
+      { "id": "weddings", "type": "offers", "layout": 8, "navLabel": "Weddings" },
+      { "id": "shop", "type": "about", "layout": 4, "navLabel": "The shop" },
+      { "id": "visit", "type": "location", "layout": 10, "navLabel": "Find us" },
+      { "id": "questions", "type": "faq", "layout": 10, "navLabel": "Questions" },
+      { "id": "quote", "type": "cta", "layout": 7 },
+      { "id": "order", "type": "contact", "layout": 8, "navLabel": "Order" },
       { "id": "footer", "type": "footer", "layout": 6 }
     ]
   },
@@ -20,58 +25,143 @@
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Wedding season bouquets now being booked",
-        "button": { "label": "Order flowers", "target": "#contact" },
+        "announcement": "Market mornings Tuesday, Thursday and Saturday",
+        "button": { "label": "Order a bunch", "target": "#order" },
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Flowers for every day",
-        "headline": "Bring a little of the outdoors in.",
-        "subheadline": "Hand-tied bunches, wedding flowers and the bunch you buy yourself on a Tuesday. All made up in our little shop.",
-        "primaryButton": { "label": "Order flowers", "target": "#contact" },
-        "secondaryButton": { "label": "How ordering works", "target": "#process" },
+        "eyebrow": "Order by two, with them by five",
+        "headline": "A bunch for a Tuesday.",
+        "subheadline": "Hand-tied bunches, wrapped in paper, from a small shop on Locke Street. Bought at the market before dawn, at your door in Hamilton the same day.",
+        "primaryButton": { "label": "Order a bunch", "target": "#order" },
+        "secondaryButton": { "label": "See the bunches", "target": "#bunches" },
         "photo": {
-          "sample": "retail-5",
-          "alt": "Buckets of flowers on the pavement outside a florist",
-          "focus": { "x": 50, "y": 68 }
-        }
-      },
-      "process": {
-        "heading": "From stem to vase",
-        "intro": "Ordering flowers should be as lovely as getting them.",
-        "steps": [
-          { "title": "Tell us the occasion", "text": "A birthday, a wedding or just because. We will suggest stems to suit.", "icon": "flower-2" },
-          { "title": "We make it up by hand", "text": "Each bunch is arranged in the shop and wrapped in paper, not plastic.", "icon": "sparkles" },
-          { "title": "Collect or we deliver", "text": "Pick it up from the shop or have it sent to their door.", "icon": "truck" }
-        ],
-        "cta": { "label": "Order flowers", "target": "#contact" }
-      },
-      "cta": {
-        "heading": "Need flowers by the weekend?",
-        "text": "Tell us what you have in mind and we will make it up.",
-        "button": { "label": "Order flowers", "target": "#contact" },
-        "secondaryButton": { "label": "Our story", "target": "#about" }
-      },
-      "about": {
-        "heading": "How our little shop grew",
-        "paragraphs": [
-          "We started with a barrow outside the station and a fridge we bought at auction. Now there is a shop, a small team and still the same rule: nothing leaves here unless we would take it home ourselves.",
-          "We buy at the flower market before dawn, choose with the seasons rather than against them, and are always happy to talk you through what will last longest in a warm room."
-        ],
-        "pullQuote": { "text": "Flowers should look picked, not planted." },
-        "values": [
-          { "title": "Market fresh", "text": "Bought at dawn, in the shop by the afternoon." },
-          { "title": "Made by hand", "text": "Every bunch arranged to order, never off the shelf." },
-          { "title": "Wrapped in paper", "text": "No cellophane, and nothing that sits in a bin for a century." }
+          "sample": "retail-11",
+          "alt": "Buckets of garden roses and purple astilbe on a wooden table outdoors",
+          "focus": { "x": 50, "y": 58 }
+        },
+        "facts": [
+          { "label": "A hand-tied bunch, from" },
+          { "label": "Order by, for today" },
+          { "label": "Market mornings" }
         ]
       },
-      "contact": {
-        "heading": "Order flowers",
-        "intro": "Tell us what you need and when, and we will take it from there.",
-        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
-        "successText": "Got it. We have your request and will be in touch to confirm."
+      "bunches": {
+        "heading": "Three bunches, three prices",
+        "intro": "Made to order that day and wrapped in paper and string. The one we sell most of is the smallest.",
+        "items": [
+          {
+            "description": "About twenty stems, tied to hold in one hand. Enough for a jug on the kitchen table, and the bunch most of the street comes back for.",
+            "highlighted": true,
+            "photo": {
+              "sample": "retail-10",
+              "alt": "A bunch of red gerberas wrapped in pink paper in a bucket on a counter",
+              "focus": { "x": 55, "y": 20 }
+            }
+          },
+          {
+            "description": "Thirty stems with something scented: stock, sweet peas or lilies, by the season. For a hallway, or a table with people coming.",
+            "highlighted": false
+          },
+          {
+            "description": "Forty stems or more, with garden roses when they are good. The one to send, or to keep for yourself.",
+            "highlighted": false
+          }
+        ],
+        "footnote": "Delivery across Hamilton is one flat price, and nothing is added at the till.",
+        "cta": { "label": "Order a bunch", "target": "#order" }
       },
-      "footer": { "tagline": "Flowers for every day." }
+      "week": {
+        "heading": "This week, in the buckets",
+        "photos": [
+          { "sample": "retail-12", "alt": "Galvanised buckets of tulips and chrysanthemums on a flower stall", "focus": { "x": 50, "y": 42 } },
+          { "sample": "retail-13", "alt": "A bunch of yellow dahlias in a copper vase on a shop counter beside a tips cup and a card reader", "focus": { "x": 40, "y": 45 } }
+        ]
+      },
+      "how": {
+        "heading": "Order by two, with them by five",
+        "intro": "Every bunch is made the day it leaves. Nothing sits in the fridge overnight.",
+        "steps": [
+          { "title": "Order before two", "text": "By phone, in the shop, or on this page. Tell us the bunch, the day and the address, and we read the price back to you.", "icon": "phone" },
+          { "title": "We make it up that afternoon", "text": "A florist cuts every stem, sets it in water for an hour and ties the bunch in paper and string. Never the day before.", "icon": "scissors" },
+          { "title": "With them by five", "text": "Delivered across Hamilton by five the same day, standing in water. Or waiting at the shop until we close.", "icon": "truck" }
+        ],
+        "cta": { "label": "Order for today", "target": "#order" }
+      },
+      "weddings": {
+        "heading": "Weddings, and the other days",
+        "intro": "Bouquets and table flowers made the morning of the day, in what the season is good at. We take one wedding a weekend.",
+        "items": [
+          {
+            "description": "Made the morning of the wedding and carried in water. Ribbon in the colours you choose, and a test bouquet a month before if you want one.",
+            "highlighted": true,
+            "photo": {
+              "sample": "retail-9",
+              "alt": "A bride in a tulle dress holding a bouquet of white roses with long ribbons",
+              "focus": { "x": 55, "y": 40 }
+            }
+          },
+          {
+            "description": "Jugs and candles down the tables, an arch or two for the ceremony, and a plan drawn to scale so the room looks full with fewer flowers.",
+            "highlighted": false,
+            "photo": {
+              "sample": "retail-14",
+              "alt": "A bride and groom holding a bouquet of peach roses",
+              "focus": { "x": 45, "y": 50 }
+            }
+          }
+        ],
+        "footnote": "Sympathy flowers are made with a day's notice and taken to the chapel or the home.",
+        "cta": { "label": "Ask about a wedding", "target": "#order" }
+      },
+      "shop": {
+        "heading": "The one who still goes to the market",
+        "paragraphs": [
+          "I opened the shop in 2014 with a fridge bought at auction and a barrow outside the market. Twelve years on, I still drive to the flower market before dawn on Tuesdays, Thursdays and Saturdays, because the best stems are gone by six.",
+          "Two florists work the bench with me. Every bunch is made to order that day and wrapped in paper and string, and if we would not take it home ourselves, it does not go out."
+        ],
+        "values": [
+          { "title": "Bought before dawn", "text": "Three mornings a week at the flower market, and back before the shop opens." },
+          { "title": "Wrapped in paper", "text": "Paper and string, never cellophane. It goes in the green bin with the stems." },
+          { "title": "A week in the vase", "text": "Flower food tied to every bunch, and a new one if a stem fails in three days." }
+        ]
+      },
+      "visit": {
+        "heading": "The shop on Locke Street",
+        "note": "The buckets go out on the pavement at nine, and there is a jug of water by the door for your stems on the way home.",
+        "showAddress": true,
+        "showHours": true,
+        "photo": {
+          "sample": "retail-6",
+          "alt": "A flower shop front with plants in its window on a quiet street",
+          "focus": { "x": 50, "y": 55 }
+        }
+      },
+      "questions": {
+        "heading": "Before you order",
+        "items": []
+      },
+      "quote": {
+        "heading": "“I buy one every Tuesday now. Nine days in the vase, every time.”",
+        "text": "A bunch for a kitchen table, a hallway, or someone who is not expecting it. Order before two, and it is there by five.",
+        "button": { "label": "Order a bunch", "target": "#order" },
+        "secondaryButton": { "label": "This week's flowers", "target": "#week" }
+      },
+      "order": {
+        "heading": "Order a bunch",
+        "intro": "Tell us which bunch and which day. We read the price back to you before anything is made.",
+        "fields": { "phone": true, "service": true, "date": true, "time": false, "partySize": false, "message": true },
+        "successText": "Got it. We have your order and will confirm the price and the time by phone."
+      },
+      "footer": {
+        "tagline": "A bunch for a Tuesday, and the day it lasts.",
+        "links": [
+          { "label": "Bunches", "target": "#bunches" },
+          { "label": "This week", "target": "#week" },
+          { "label": "Weddings", "target": "#weddings" },
+          { "label": "Questions", "target": "#questions" }
+        ]
+      }
     }
   }
 }

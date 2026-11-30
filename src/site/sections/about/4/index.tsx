@@ -1,4 +1,4 @@
-import { Container, Icon, Section, SectionHeading, isSample, shown } from '../../../parts';
+import { Container, Section, SectionHeading, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -27,9 +27,6 @@ export default function About4({ section, content, ctx }: LayoutProps) {
               const text = shown(value.text);
               return (
                 <li class="s-about-4-value" key={index} data-reveal={index < 4 ? '' : undefined}>
-                  <span class="s-about-4-tile">
-                    <Icon name="check" />
-                  </span>
                   <h3 class="s-about-4-title" {...isSample(ctx, section.id, 'values.' + index + '.title', value.title)}>
                     {value.title}
                   </h3>

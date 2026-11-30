@@ -3,29 +3,39 @@
 .s-about-4-paragraphs { display: grid; gap: var(--pad-item); }
 .s-about-4-para { max-width: 55ch; }
 
-/* Each value: a tick in a tinted tile, its title and its text. */
-.s-about-4-values { display: grid; gap: var(--space-content) var(--space-gap); }
-.s-about-4-value { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25rem var(--space-gap); align-items: start; }
-.s-about-4-tile {
-  grid-row: span 2;
-  display: inline-grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--radius-md);
-  background: var(--tint);
-  color: var(--action-text);
+/*
+ * Each value: a hairline over it, its title in small capitals, and its line under. One column on a phone, and from 480px as
+ * many columns as there are values, up to two, so none stands alone in a row beside an empty cell.
+ */
+.s-about-4-values { display: grid; gap: 0; }
+.s-about-4-value {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  min-width: 0;
+  padding-block: var(--pad-item);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
 }
-.s-about-4-tile .ui-icon { width: 1.35rem; height: 1.35rem; }
-.s-about-4-title { font-size: var(--text-lg); line-height: var(--leading-snug); }
-.s-about-4-text { grid-column: 2; color: var(--body); }
+.s-about-4-value:last-child { border-block-end: var(--border-w) var(--border-style) var(--line-strong); }
+.s-about-4-title {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--action-text);
+  overflow-wrap: anywhere;
+}
+.s-about-4-text { color: var(--body); overflow-wrap: anywhere; }
 
 @media (min-width: 480px) {
-  .s-about-4-values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-about-4-values { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-content); }
   /* The values close around what the layout is given (issue #269, decision A): with two side by side, an odd last value takes the whole row, so no cell stands empty beside it. */
   .s-about-4-value:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 @media (min-width: 880px) {
-  .s-about-4-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-section); }
+  .s-about-4-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-section); }
+  .s-about-4-value { padding-block: var(--space-gap) var(--space-content); }
 }
