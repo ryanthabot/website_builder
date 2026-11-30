@@ -1,11 +1,14 @@
 .s-gallery-8-inner { display: grid; gap: var(--space-content); }
 
 /*
- * The plates of a catalogue. On a phone they stand one under the other, four by three. From 880px a wide plate and a
- * narrow one make a row of six columns: the wide takes four and the narrow two, and each is cut to the height of the
- * other, so a row closes on one line. A last plate alone under a full row takes the whole row.
+ * The plates of a catalogue, two to a row. On a phone the two stand one under the other, four by three. From 880px a row
+ * is six columns and two lines: the photographs on the first line, the captions on the second. Each plate is laid out on
+ * the lines of its row, so the two photographs of a row are of one height and the two captions start on one line, whatever
+ * the theme's gap and the length of a caption. A wide plate takes four columns and a narrow one two; a plate alone in its
+ * row takes the whole row.
  */
-.s-gallery-8-plates { display: grid; gap: var(--space-content) var(--space-gap); align-items: start; }
+.s-gallery-8-rows { display: grid; gap: var(--space-content); }
+.s-gallery-8-pair { display: grid; gap: var(--space-content) var(--space-gap); }
 .s-gallery-8-plate { display: grid; gap: var(--space-gap); min-width: 0; }
 .s-gallery-8-plate .ui-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
 
@@ -49,11 +52,14 @@
 .s-gallery-8-more[open] > .s-gallery-8-toggle .s-gallery-8-more-icon { rotate: 45deg; }
 
 @media (min-width: 880px) {
-  .s-gallery-8-plates { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--space-gap); }
-  .s-gallery-8-plate { grid-column: span 4; }
+  .s-gallery-8-pair { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: auto auto; row-gap: var(--space-gap); }
+  .s-gallery-8-plate { grid-row: 1 / 3; grid-template-rows: subgrid; }
+  /* The photograph takes the whole of the first line of its row, and is cut to it. */
+  .s-gallery-8-plate .ui-photo { height: 100%; }
+  .s-gallery-8-plate:nth-child(odd) { grid-column: span 4; }
   .s-gallery-8-plate:nth-child(even) { grid-column: span 2; }
-  /* A narrow plate is as tall as the wide one beside it: nine by fourteen stands to four by three as two columns stand to four. */
+  /* A narrow plate stands taller than wide: it gives the first line of the row its height, with the wide one beside it. */
   .s-gallery-8-plate:nth-child(even) .ui-photo { aspect-ratio: 9 / 14; }
-  .s-gallery-8-plate:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .s-gallery-8-plate:last-child:nth-child(odd) .ui-photo { aspect-ratio: 2 / 1; }
+  .s-gallery-8-alone .s-gallery-8-plate { grid-column: 1 / -1; }
+  .s-gallery-8-alone .s-gallery-8-plate .ui-photo { aspect-ratio: 2 / 1; }
 }

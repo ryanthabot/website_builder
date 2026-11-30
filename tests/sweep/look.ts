@@ -1875,3 +1875,263 @@ export async function read(page: Page, probe: Probe, theme: string, built?: Buil
   const numbers = (await page.evaluate(probe.probe, probe.layout)) as Numbers;
   return { numbers, faults: probe.faults(numbers) };
 }
+
+/*
+ * Issue #365: the Event planner (creative-events/2) redesigned five layouts in place: hero-10, process-5, gallery-8, pricing-7 and about-5. None of them
+ * held a reading here before, so each reading below is given a known-bad that is planted: the numbers the reading gives for the fault it was
+ * written to report. They stand last, so that they run after every reading that came before.
+ */
+
+/**
+ * The photograph of hero-10 against its section and the first screen: whether one was found, whether the page is a phone,
+ * how far an empty band stands over it, how far it stands from the left edge of the page, what share of the first screen it
+ * takes, whether it runs under the words, whether the label stands on it, and whether the label is filled with the highlight
+ * colour as the page draws it. Runs in the page.
+ */
+export function photoAtTheEdge(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const phone = window.innerWidth < 880 ? 1 : 0;
+  const photo = root.querySelector('.s-hero-10-media img');
+  if (!photo) return { missing: 1, phone, above: 0, left: 0, share: 0, under: 0, label: 0, marked: 0 };
+  const section = root.getBoundingClientRect();
+  const box = photo.getBoundingClientRect();
+  const words = root.querySelector('.s-hero-10-words')!.getBoundingClientRect();
+  const label = root.querySelector('.s-hero-10-label');
+  const mark = label?.getBoundingClientRect();
+  // The highlight as the page draws it, read on an element of the page's own that is filled with the role.
+  const probe = document.createElement('span');
+  probe.style.background = 'var(--highlight)';
+  root.appendChild(probe);
+  const highlight = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return {
+    missing: 0,
+    phone,
+    above: round(box.top - section.top),
+    left: round(box.left - section.left),
+    share: Math.round((box.height / window.innerHeight) * 100),
+    under: box.right > words.left + 1 ? 1 : 0,
+    label: mark && mark.left >= box.left - 0.5 && mark.right <= box.right + 0.5 && mark.top >= box.top - 0.5 && mark.bottom <= box.bottom + 0.5 ? 1 : 0,
+    marked: label && getComputedStyle(label).backgroundColor === highlight ? 1 : 0,
+  };
+}
+
+/** What is wrong with the photograph of hero-10: none found, an empty band over it, room at the left edge, more than half of a phone's first screen, under the words, a label off it or not in the highlight colour. */
+const edgeFaults =
+  ({ missing, phone, above, left, share, under, label, marked }: Numbers): string[] => [
+    ...((missing as number) === 1 ? ['no photograph was found in the hero (0 read)'] : []),
+    ...((above as number) > 1 ? [`an empty band of the section stands ${above}px over the photograph`] : []),
+    ...((left as number) > 1 ? [`the photograph stands ${left}px from the left edge of the page`] : []),
+    ...((phone as number) === 1 && (share as number) > 50 ? [`the photograph takes ${share}% of the first screen on a phone, more than half`] : []),
+    ...((under as number) === 1 ? ['the photograph runs under the words'] : []),
+    ...((label as number) === 0 ? ['the label stands off the photograph'] : []),
+    ...((marked as number) === 0 ? ['the label is not filled with the highlight colour'] : []),
+  ];
+
+/**
+ * The rows of the ledger of process-5: how many steps, where each hour starts, how many lines each takes, whether each is
+ * set in tabular figures, where each title starts, and whether each hour stands on the line of the words of its title. An
+ * hour or a title that is not there is read as -1, never as a number that is not one. Runs in the page.
+ */
+export function hoursLedgerOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const rows = [...root.querySelectorAll('.s-process-5-step')];
+  const read = rows.map((row) => {
+    const when = row.querySelector('.s-process-5-when');
+    const says = row.querySelector('.s-process-5-says');
+    const title = row.querySelector('.s-process-5-title');
+    if (!when || !says || !title) return { left: -1, lines: 0, tabular: 0, title: -1, together: 0 };
+    const range = document.createRange();
+    range.selectNodeContents(when);
+    // One line for each place a character begins its height at.
+    const tops = new Set([...range.getClientRects()].filter((one) => one.width > 0).map((one) => Math.round(one.top)));
+    const hour = when.getBoundingClientRect();
+    const words = says.getBoundingClientRect();
+    const oneLine = Math.min(hour.bottom, words.bottom) - Math.max(hour.top, words.top) > Math.min(hour.height, words.height) / 2;
+    return { left: round(hour.left), lines: tops.size, tabular: getComputedStyle(when).fontVariantNumeric.includes('tabular-nums') ? 1 : 0, title: round(title.getBoundingClientRect().left), together: oneLine ? 1 : 0 };
+  });
+  return { steps: rows.length, lefts: read.map((one) => one.left), lines: read.map((one) => one.lines), tabular: read.map((one) => one.tabular), titles: read.map((one) => one.title), together: read.map((one) => one.together) };
+}
+
+/** What is wrong with the ledger: no step, hours or titles that do not start at one place, an hour on more than one line or not in tabular figures, an hour off the line of its title's words. */
+const hoursLedgerFaults =
+  ({ steps, lefts, lines, tabular, titles, together }: Numbers): string[] => {
+    if ((steps as number) === 0) return ['no step was found in the layout (0 read)'];
+    const wrong: string[] = [];
+    if (spread(lefts as number[]) > 1) wrong.push(`the hours do not start at one place: ${list(lefts as number[])}`);
+    if (spread(titles as number[]) > 1) wrong.push(`the titles do not start at one place: ${list(titles as number[])}`);
+    (lines as number[]).forEach((count, at) => { if (count !== 1) wrong.push(`the hour of step ${at + 1} takes ${count} lines`); });
+    (tabular as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the hour of step ${at + 1} is not set in tabular figures`); });
+    (together as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the hour of step ${at + 1} does not stand on the line of the words of its title`); });
+    return wrong;
+  };
+
+/**
+ * The plates of gallery-8 by row: how many plates and rows there are, how far the photographs of a row are apart in height,
+ * how far each row ends short of its right edge, how many captions there are, and how many stand under a rule and with
+ * the number of their plate. Runs in the page.
+ */
+export function platesOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const rows = [...root.querySelectorAll('.s-gallery-8-pair')];
+  const heights: number[] = [];
+  const ends: number[] = [];
+  for (const row of rows) {
+    const photos = [...row.querySelectorAll('.s-gallery-8-plate img')].map((one) => one.getBoundingClientRect());
+    heights.push(photos.length > 0 ? round(Math.max(...photos.map((one) => one.height)) - Math.min(...photos.map((one) => one.height))) : 0);
+    ends.push(photos.length > 0 ? round(row.getBoundingClientRect().right - Math.max(...photos.map((one) => one.right))) : 0);
+  }
+  const captions = [...root.querySelectorAll('.s-gallery-8-caption')];
+  return {
+    plates: root.querySelectorAll('.s-gallery-8-plate').length,
+    rows: rows.length,
+    heights,
+    ends,
+    captions: captions.length,
+    ruled: captions.filter((one) => parseFloat(getComputedStyle(one).borderTopWidth) > 0).length,
+    numbered: captions.filter((one) => one.querySelector('.s-gallery-8-number') !== null).length,
+  };
+}
+
+/** What is wrong with the plates: none found, photographs of one row apart in height, a row that ends short, a caption with no rule or with no number. */
+const plateFaults =
+  ({ plates, heights, ends, captions, ruled, numbered }: Numbers): string[] => [
+    ...((plates as number) === 0 ? ['no plate was found in the layout (0 read)'] : []),
+    ...(heights as number[]).flatMap((gap, at) => (gap > 1 ? [`the photographs of row ${at + 1} stand ${gap}px apart in height`] : [])),
+    ...(ends as number[]).flatMap((room, at) => (room > 1 ? [`row ${at + 1} ends ${room}px short of its right edge`] : [])),
+    ...((ruled as number) < (captions as number) ? [`${Number(captions) - Number(ruled)} of ${captions} captions stand with no rule above them`] : []),
+    ...((numbered as number) < (captions as number) ? [`${Number(captions) - Number(numbered)} of ${captions} captions stand with no number`] : []),
+  ];
+
+/**
+ * The rows of the fee ledger of pricing-7: how many there are, whether the page is wide (760px and over), where each name
+ * and each line starts, how many lines each price takes, whether each is set in tabular figures, and where each button
+ * ends, each from the left edge of the list. A thing that is not there is read as -1, never as a number that is not one.
+ * Runs in the page.
+ */
+export function feeRowsOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const list = root.querySelector('.s-pricing-7-list')!.getBoundingClientRect().left;
+  const rows = [...root.querySelectorAll('.s-pricing-7-row')].map((row) => {
+    const name = row.querySelector('.s-pricing-7-name');
+    const text = row.querySelector('.s-pricing-7-text');
+    const amount = row.querySelector('.s-pricing-7-amount');
+    const button = row.querySelector('.ui-btn');
+    let lines = 0;
+    if (amount) {
+      const range = document.createRange();
+      range.selectNodeContents(amount);
+      lines = new Set([...range.getClientRects()].filter((one) => one.width > 0).map((one) => Math.round(one.top))).size;
+    }
+    return {
+      name: name ? round(name.getBoundingClientRect().left - list) : -1,
+      text: text ? round(text.getBoundingClientRect().left - list) : -1,
+      lines,
+      tabular: amount ? (getComputedStyle(amount).fontVariantNumeric.includes('tabular-nums') ? 1 : 0) : 1,
+      end: button ? round(button.getBoundingClientRect().right - list) : -1,
+    };
+  });
+  return { rows: rows.length, wide: window.innerWidth >= 760 ? 1 : 0, names: rows.map((one) => one.name), texts: rows.map((one) => one.text), lines: rows.map((one) => one.lines), tabular: rows.map((one) => one.tabular), ends: rows.map((one) => one.end) };
+}
+
+/** What is wrong with the fee ledger: no row, names or lines that do not start at one place, a price on more than one line or not in tabular figures, and on a wide page buttons that do not end at one place. */
+const feeFaults =
+  ({ rows, wide, names, texts, lines, tabular, ends }: Numbers): string[] => {
+    if ((rows as number) === 0) return ['no row was found in the layout (0 read)'];
+    const wrong: string[] = [];
+    if (spread(names as number[]) > 1) wrong.push(`the names of the rows do not start at one place: ${list(names as number[])}`);
+    const textLefts = (texts as number[]).filter((one) => one >= 0);
+    if (textLefts.length > 1 && spread(textLefts) > 1) wrong.push(`the lines of the plans do not start at one place: ${list(textLefts)}`);
+    (lines as number[]).forEach((count, at) => { if (count !== 1) wrong.push(`the price of row ${at + 1} takes ${count} lines`); });
+    (tabular as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the price of row ${at + 1} is not set in tabular figures`); });
+    const buttonEnds = (ends as number[]).filter((one) => one >= 0);
+    if ((wide as number) === 1 && buttonEnds.length > 1 && spread(buttonEnds) > 1) wrong.push(`the buttons of the rows do not end at one place: ${list(buttonEnds)}`);
+    return wrong;
+  };
+
+/**
+ * The steps of the numbered line of about-5: how many there are, whether the line is drawn, where each number and each
+ * title starts, how many digits each number is written with, whether each is set in tabular figures, and whether each
+ * number stands on the line of its title. A thing that is not there is read as -1, never as a number that is not one.
+ * Runs in the page.
+ */
+export function stepsOnALineOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const line = root.querySelector('.s-about-5-line');
+  const rows = [...root.querySelectorAll('.s-about-5-line > .s-about-5-step')];
+  const read = rows.map((row) => {
+    const number = row.querySelector('.s-about-5-number');
+    const title = row.querySelector('.s-about-5-title');
+    if (!number || !title) return { left: -1, digits: 0, tabular: 0, title: -1, together: 0 };
+    const one = number.getBoundingClientRect();
+    const words = title.getBoundingClientRect();
+    const oneLine = Math.min(one.bottom, words.bottom) - Math.max(one.top, words.top) > Math.min(one.height, words.height) / 2;
+    return { left: round(one.left), digits: (number.textContent ?? '').trim().length, tabular: getComputedStyle(number).fontVariantNumeric.includes('tabular-nums') ? 1 : 0, title: round(words.left), together: oneLine ? 1 : 0 };
+  });
+  return {
+    steps: rows.length,
+    line: line ? (parseFloat(getComputedStyle(line).borderInlineStartWidth) > 0 ? 1 : 0) : 0,
+    numbers: read.map((one) => one.left),
+    digits: read.map((one) => one.digits),
+    tabular: read.map((one) => one.tabular),
+    titles: read.map((one) => one.title),
+    together: read.map((one) => one.together),
+  };
+}
+
+/** What is wrong with the numbered line: no step or no line, numbers or titles that do not start at one place, a number not written with two digits or not in tabular figures, a number off the line of its title. */
+const onALineFaults =
+  ({ steps, line, numbers, digits, tabular, titles, together }: Numbers): string[] => {
+    if ((steps as number) === 0) return ['no step was found on the line (0 read)'];
+    const wrong: string[] = [];
+    if ((line as number) !== 1) wrong.push('the steps do not stand down a line: no line is drawn');
+    if (spread(numbers as number[]) > 1) wrong.push(`the numbers do not start at one place: ${list(numbers as number[])}`);
+    if (spread(titles as number[]) > 1) wrong.push(`the titles do not start at one place: ${list(titles as number[])}`);
+    (digits as number[]).forEach((count, at) => { if (count !== 2) wrong.push(`the number of step ${at + 1} is written with ${count} digits, not two`); });
+    (tabular as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the number of step ${at + 1} is not set in tabular figures`); });
+    (together as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the number of step ${at + 1} does not stand on the line of the words of its title`); });
+    return wrong;
+  };
+
+/** What each reading of issue #365 gives for the fault it was written to report: planted, as none of the five layouts held a reading before. */
+const KNOWN_BAD_365 = {
+  edge: { numbers: { missing: 0, phone: 1, above: 48, left: 24, share: 62, under: 0, label: 0, marked: 0 }, faults: 5 },
+  edgeWide: { numbers: { missing: 0, phone: 0, above: 48, left: 24, share: 60, under: 0, label: 0, marked: 0 }, faults: 4 },
+  crop: { numbers: { photos: 1, off: [62] }, faults: 1 },
+  // What the first picture of round 1 showed at 1280px: each hour on two lines, its words beside it but off its line.
+  ledger: { numbers: { steps: 3, lefts: [60, 60, 60], lines: [2, 2, 2], tabular: [1, 1, 1], titles: [264, 264, 264], together: [0, 0, 0] }, faults: 6 },
+  // What main drew: three cards of different heights in one row, their captions with no rule and no number.
+  plates: { numbers: { plates: 3, rows: 1, heights: [40], ends: [0], captions: 3, ruled: 0, numbered: 0 }, faults: 3 },
+  fees: { numbers: { rows: 3, wide: 1, names: [60, 60, 260], texts: [60, 60, 60], lines: [1, 2, 1], tabular: [1, 1, 1], ends: [1100, 900, 1100] }, faults: 3 },
+  feesPhone: { numbers: { rows: 3, wide: 0, names: [16, 16, 180], texts: [16, 16, 16], lines: [1, 2, 1], tabular: [1, 1, 1], ends: [150, 230, 150] }, faults: 2 },
+  onALine: { numbers: { steps: 3, line: 1, numbers: [60, 76, 60], digits: [2, 1, 2], tabular: [1, 0, 1], titles: [100, 100, 140], together: [1, 1, 0] }, faults: 5 },
+};
+
+const LOOK_365: Probe[] = [
+  ...[390, 1280].map((width): Probe => ({
+    layout: 'hero-10', width, issue: 365, title: 'the photograph opens the hero at its left edge, takes no more than half of a phone\u2019s first screen, never runs under the words, and the label stands on it in the highlight colour', probe: photoAtTheEdge, faults: edgeFaults,
+    knownBad: width === 390 ? KNOWN_BAD_365.edge : KNOWN_BAD_365.edgeWide,
+  })),
+  ...[390, 1280].map((width): Probe => ({
+    layout: 'hero-10', width, issue: 365, title: 'the photograph fills the box of its slot, so the crop reaches the photo', probe: cropOf, faults: cropFaults, knownBad: KNOWN_BAD_365.crop,
+  })),
+  ...[390, 1280].map((width): Probe => ({
+    layout: 'process-5', width, issue: 365, title: 'each hour of the ledger starts at one place, on one line, in tabular figures, and on the line of the words of its title', probe: hoursLedgerOf, faults: hoursLedgerFaults, knownBad: KNOWN_BAD_365.ledger,
+  })),
+  {
+    layout: 'gallery-8', width: 1280, issue: 365, title: 'the plates of a row are of one height and close on the right edge, and every caption stands under a rule with the number of its plate', probe: platesOf, faults: plateFaults, knownBad: KNOWN_BAD_365.plates,
+  },
+  ...[390, 1280].map((width): Probe => ({
+    layout: 'pricing-7', width, issue: 365, title: 'the names and the lines of the fee ledger start at one place, each price is on one line in tabular figures, and on a wide page the buttons end at one place', probe: feeRowsOf, faults: feeFaults,
+    knownBad: width === 390 ? KNOWN_BAD_365.feesPhone : KNOWN_BAD_365.fees,
+  })),
+  ...[390, 1280].map((width): Probe => ({
+    layout: 'about-5', width, issue: 365, title: 'the steps stand down a line, their numbers of two digits in tabular figures at one place, on the line of the words of their titles', probe: stepsOnALineOf, faults: onALineFaults, knownBad: KNOWN_BAD_365.onALine,
+  })),
+];
+PROBES.push(...LOOK_365);

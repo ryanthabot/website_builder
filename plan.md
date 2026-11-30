@@ -25989,7 +25989,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 7 | Slideshow | dark | Two or three photos that cross-fade, with the text still |
 | 8 | Phone-first stack | page | The photo on top, then the headline, buttons the full width of the screen, and the figures |
 | 9 | Editorial | page | A narrow column of text, a small portrait, and a line in the owner's name. A lot of space |
-| 10 | Offer-led | page | A block in the highlight colour with the offer at the top, the headline under it, and two buttons |
+| 10 | Photo at the edge, with a label | page | The photograph runs in from the left edge of the page: four by three on a phone and never more than half of the first screen, and from 880px as tall as the words beside it. The small label stands on its corner in the highlight colour, the one thing the highlight marks here. The headline, the sentence, two buttons and up to three figures stand at the right (issue #365) |
 
 ### `trust`
 
@@ -26029,7 +26029,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 2 | Story columns | surface | The story in two columns, with a quotation pulled out |
 | 3 | Compact band | page | A small portrait, a short story and the badges in one row |
 | 4 | Split with values | page | The story on one side and the values with icons on the other |
-| 5 | Timeline | page | The story as three to five dated moments on a vertical line |
+| 5 | A numbered list on a line | surface | The values as numbered steps down a vertical line, each with its number of two digits in tabular figures, its title and its line; from 880px the heading and the story stand beside them and the quotation under the story. With no values, the story stands on the line as its dated moments (issue #365) |
 | 6 | Big photo band | surface | A photo the full width, with a text card over one corner |
 | 7 | Team grid | page | The heading, then a grid of people with a photo, a name and a role |
 | 8 | A note from the owner | page | A narrow column of text, a small portrait, and the owner's name |
@@ -26044,7 +26044,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 2 | Vertical timeline | surface | The steps down a line, with a marker at each |
 | 3 | Horizontal step bar | page | Numbered circles joined by a line, with the text under each |
 | 4 | Alternating rows | tint | Each step a row, alternating between left and right |
-| 5 | Steps on a dark band | dark | The heading and the numbered steps on the dark band |
+| 5 | The running order | dark | The heading and its sentence, then the steps as a ledger on the dark band: a rule between two rows, and in each row an hour in tabular figures, a title and a line. The hour is the one a title begins with, as "09:00 The flowers arrive": the layout sets it in the column of the hours and the words after it, and a title that begins with no hour stands whole with the number of its step in that column. A button under the ledger when the wording has one (issue #365) |
 | 6 | Chevron path | page | The steps as chevron shapes made of borders |
 | 7 | Simple list | page | A numbered list with bold titles |
 | 8 | Icon tiles | surface | Each step an icon tile with a title and a line |
@@ -26077,7 +26077,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 5 | Full-width strip | dark | few | A row of wide photos from edge to edge |
 | 6 | One large, two small | page | few | One large photo and two smaller ones |
 | 7 | Slideshow | dark | few | One wide photo at a time, cross-fading |
-| 8 | Tilted cards | tint | few | Photos in slightly tilted cards with captions |
+| 8 | Plates in a catalogue | tint | few | The photographs two to a row from 880px, a wide one and a narrow one of one height, each with its description under a rule and the number of its plate. The description is the photograph's own, as the client wrote it: a place and a number, when they write one. On a phone one under the other, four by three. A photograph alone in its row takes the whole row. The rest sit behind "Show more" (issue #365) |
 | 9 | By group | page | many | Photos grouped under small headings |
 | 10 | Thumbnails | surface | many | Small thumbnails in a dense grid |
 
@@ -26091,7 +26091,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 4 | Price list rows | surface | many | A row per item with its name, its description and its price |
 | 5 | Offer band | page | many | A block in the highlight colour with a large numeral, one line and a button |
 | 6 | Monthly and one-time | page | many | Two buttons switch the prices between two periods |
-| 7 | Simple rows | page | many | Each plan as a row with a price and a button |
+| 7 | Rows with a line and a price | page | many | A row per plan with a hairline between rows: the plan's name, its line, and its price in tabular figures with what the price is for and a button. The price of the plan the client marked is the one thing the highlight colour marks (issue #365) |
 | 8 | Cards on a dark band | dark | many | A card per plan on the dark band |
 | 9 | Range cards | page | many | Each card shows a range or a "from" price |
 | 10 | One plan in the spotlight | page | many | One plan as a large card, with a list of what it includes |
