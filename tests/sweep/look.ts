@@ -549,7 +549,7 @@ const KNOWN_BAD_LOGOS: Numbers = { logos: 7, perRow: [3, 3, 1], first: 115, last
  */
 export function rowsOf(layout: string): Numbers {
   // The last word of the class of the grid: ".s-about-4-values" is "values".
-  const grids: Record<string, string> = { 'about-4': 'values', 'about-7': 'grid', 'faq-4': 'groups', 'features-6': 'groups', 'pricing-9': 'grid' };
+  const grids: Record<string, string> = { 'about-4': 'values', 'about-6': 'team', 'about-7': 'grid', 'faq-4': 'groups', 'features-6': 'groups', 'pricing-9': 'grid' };
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const grid = root.querySelector(`.s-${layout}-${grids[layout]}`)!;
   const box = grid.getBoundingClientRect();
@@ -1875,3 +1875,194 @@ export async function read(page: Page, probe: Probe, theme: string, built?: Buil
   const numbers = (await page.evaluate(probe.probe, probe.layout)) as Numbers;
   return { numbers, faults: probe.faults(numbers) };
 }
+
+// ---------- Issue #359: the redesign of the physiotherapy clinic template (health/1): the window and the card of hero-6, the steps of process-1, and the band and the badges of about-6 ----------
+
+/** A phone's first screen, as the brief of issue #359 names it: 390 by 844. */
+const FIRST_SCREEN = 844;
+
+/**
+ * The window of hero-6 on a phone: how tall the photograph is, how far the card comes up over its foot (0 when the card stands under it, and
+ * less than 0 when a gap stands between the two), and where the first button ends. Runs in the page.
+ */
+export function heroWindowOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const photo = root.querySelector('img')!.getBoundingClientRect();
+  const card = root.querySelector('.ui-card')!.getBoundingClientRect();
+  const first = root.querySelector('.ui-btn-primary')!.getBoundingClientRect();
+  return { photo: round(photo.height), foot: round(photo.bottom - card.top), button: round(first.bottom - photo.top) };
+}
+
+/**
+ * What is wrong with the window of hero-6 on a phone: a photograph taller than half of the first screen; a card that does not come up over
+ * the photograph's foot, so the headline does not stand on its last inches; and a first button that ends outside the first screen, counted from
+ * the top of the section, as the header of a page stands above it.
+ */
+const heroWindowFaults =
+  ({ photo, foot, button }: Numbers): string[] =>
+    [
+      ...((photo as number) > FIRST_SCREEN / 2 ? [`the photograph is ${photo}px tall: more than half of a first screen of ${FIRST_SCREEN}px`] : []),
+      ...((foot as number) < 8 ? [`the card stands ${Math.abs(foot as number)}px ${Number(foot) < 0 ? 'under' : 'over'} the foot of the photograph: the headline does not stand on its last inches`] : []),
+      ...((button as number) > FIRST_SCREEN ? [`the first button ends ${button}px under the top of the section: outside a first screen of ${FIRST_SCREEN}px`] : []),
+    ];
+
+/**
+ * The card of hero-6 on a wide page against its photograph: the photograph that shows above the card and under it, the photograph that shows
+ * at the right of the card, and how far the card begins from the photograph's left edge. Runs in the page.
+ */
+export function cardOnPhotoOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const photo = root.querySelector('img')!.getBoundingClientRect();
+  const card = root.querySelector('.ui-card')!.getBoundingClientRect();
+  return { above: round(card.top - photo.top), under: round(photo.bottom - card.bottom), side: round(photo.right - card.right), inside: round(card.left - photo.left), width: round(photo.width) };
+}
+
+/**
+ * What is wrong with the card of hero-6 on a wide page: a card that touches the top or the end of the photograph, a card that begins outside
+ * the photograph, and less than two fifths of the photograph showing at its right, where the subject of a photograph stands.
+ */
+const cardOnPhotoFaults =
+  ({ above, under, side, inside, width }: Numbers): string[] =>
+    [
+      ...((above as number) < 16 ? [`the card stands ${above}px under the top of the photograph: none shows above it`] : []),
+      ...((under as number) < 16 ? [`the card ends ${Math.abs(under as number)}px ${Number(under) < 0 ? 'under' : 'over'} the end of the photograph: none shows under it`] : []),
+      ...((inside as number) < 0 ? [`the card begins ${-(inside as number)}px outside the photograph`] : []),
+      ...((side as number) < (width as number) * 0.4 ? [`${side}px of the photograph shows at the right of the card, under two fifths of its ${width}px: its subject stands under the card`] : []),
+    ];
+
+/** The figures of a layout on their ruled row (`hero-6-facts`, `about-6-figures`): how many, the top of each and the width of each. Runs in the page. */
+export function figureRowOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const figures = [...root.querySelectorAll(`.s-${layout}-facts > li, .s-${layout}-figures > li`)].map((figure) => figure.getBoundingClientRect());
+  return { figures: figures.length, tops: figures.map((box) => round(box.top)), widths: figures.map((box) => round(box.width)) };
+}
+
+/** What is wrong with figures on their row: none, one that stands under the others, or ones not of one width. */
+const figureRowFaults = ({ figures, tops, widths }: Numbers): string[] => [
+  ...((figures as number) === 0 ? ['no figure was found on the row (0 read)'] : []),
+  ...(spread(tops as number[]) > 1 ? [`the figures do not stand on one row: their tops lie at ${list(tops as number[])}px`] : []),
+  ...(spread(widths as number[]) > 1 ? [`the figures are not of one width: ${list(widths as number[])}px`] : []),
+];
+
+/**
+ * The steps of process-1: where each card begins and ends, how far each stands above the one before it (a rise; below 0 when it stands under
+ * it), how far each stands under the end of the one before it, and how far the highest card stands above the list, whose room keeps the climb
+ * under the heading. Runs in the page.
+ */
+export function climbOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const list = root.querySelector(`.s-${layout}-cards`)!;
+  const cards = [...list.children].map((card) => card.getBoundingClientRect());
+  return {
+    cards: cards.length,
+    high: round(Math.min(...cards.map((card) => card.top)) - list.getBoundingClientRect().top),
+    rises: cards.slice(1).map((card, at) => round(cards[at]!.top - card.top)),
+    falls: cards.slice(1).map((card, at) => round(card.top - cards[at]!.bottom)),
+    feet: cards.map((card) => round(card.bottom)),
+    lefts: cards.map((card) => round(card.left)),
+  };
+}
+
+/** What is wrong with steps that climb on a wide page: a card that stands no higher than the one before it, feet not on one line, and a climb that stands over the heading. */
+const climbFaults =
+  ({ cards, high, rises, feet }: Numbers): string[] => [
+    ...((cards as number) < 2 ? [`the page holds ${cards} step: a climb needs two`] : []),
+    ...((rises as number[]).flatMap((rise, at) => (rise <= 0 ? [`card ${at + 2} stands ${Math.abs(rise)}px ${rise < 0 ? 'above' : 'level with'} card ${at + 1}, not under it`] : []))),
+    ...(spread(feet as number[]) > 1 ? [`the cards do not stand on one line: their feet lie at ${list(feet as number[])}px`] : []),
+    ...((high as number) < 0 ? [`the highest card stands ${-(high as number)}px over the top of its list: the climb reaches the heading`] : []),
+  ];
+
+/** What is wrong with steps stacked on a phone: a card that begins before the one before it has ended, and cards that do not begin at one place. */
+const stackFaults =
+  ({ cards, falls, lefts }: Numbers): string[] => [
+    ...((cards as number) < 2 ? [`the page holds ${cards} step: a stack needs two`] : []),
+    ...((falls as number[]).flatMap((fall, at) => (fall < 0 ? [`card ${at + 2} begins ${-fall}px before card ${at + 1} has ended`] : []))),
+    ...(spread(lefts as number[]) > 1 ? [`the cards do not begin at one place: their left edges lie at ${list(lefts as number[])}px`] : []),
+  ];
+
+/**
+ * The card of about-6 against the band of its photograph: the photograph that shows above the card and under it, the photograph that shows at
+ * the left of the card, and the width of the band. Runs in the page.
+ */
+export function bandCardOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const band = root.querySelector(`.s-${layout}-band`)!.getBoundingClientRect();
+  const photo = root.querySelector('img')!.getBoundingClientRect();
+  const card = root.querySelector('.ui-card')!.getBoundingClientRect();
+  return { above: round(card.top - photo.top), under: round(photo.bottom - card.bottom), left: round(card.left - band.left), width: round(band.width), foot: round(photo.bottom - card.top) };
+}
+
+/** What is wrong with the card of about-6 on a wide page: one that touches the top or the end of its photograph, and less than two fifths of the photograph showing at its left. */
+const bandCardFaults =
+  ({ above, under, left, width }: Numbers): string[] =>
+    [
+      ...((above as number) < 16 ? [`the card stands ${above}px under the top of the photograph: none shows above it`] : []),
+      ...((under as number) < 16 ? [`the card ends ${Math.abs(under as number)}px ${Number(under) < 0 ? 'under' : 'over'} the end of the photograph: none shows under it`] : []),
+      ...((left as number) < (width as number) * 0.4 ? [`${left}px of the photograph shows at the left of the card, under two fifths of the ${width}px band`] : []),
+    ];
+
+/** What is wrong with the card of about-6 on a phone, where the photograph stands above it: a card that does not come up over the photograph's foot. */
+const bandFootFaults =
+  ({ foot }: Numbers): string[] =>
+    ((foot as number) < 8 ? [`the card stands ${Math.abs(foot as number)}px ${Number(foot) < 0 ? 'under' : 'over'} the foot of the photograph`] : []);
+
+/**
+ * The readings of issue #359, under the ten themes. Their known-bads are planted, each from what a round of looking at the template's own page read
+ * (artifacts/redesign/health-1/pictures.mjs): the photograph of the hero as a window of 273px on a phone, with the card 32px over its foot and the
+ * first button ending 592px under the top of the section; the cards of process-1 climbing by 40px each, their feet on one line; and the fourth
+ * badge of about-6 alone under a row of three in the first round, where four abreast hold it in one row.
+ */
+const LOOK_359: Probe[] = [
+  {
+    layout: 'hero-6', width: 390, issue: 359, title: 'the photograph is a window of at most half of the first screen, the card comes up over its foot, and the first button ends inside that screen', probe: heroWindowOf, faults: heroWindowFaults,
+    knownBad: [
+      // A photograph as tall as the section's room once made it, the card under it and the button past the screen.
+      { numbers: { photo: 520, foot: -24, button: 905 }, faults: 3 },
+      // The card standing under the photograph with a gap, as a stack of old did.
+      { numbers: { photo: 273, foot: -12, button: 760 }, faults: 1 },
+    ],
+  },
+  {
+    layout: 'hero-6', width: 1280, issue: 359, title: 'the card stands over the photograph at the left, with the photograph showing above it, under it and at its right', probe: cardOnPhotoOf, faults: cardOnPhotoFaults,
+    knownBad: [
+      { numbers: { above: 0, under: 0, side: 200, inside: 0, width: 1280 }, faults: 3 },
+      { numbers: { above: 102, under: 103, side: 300, inside: 40, width: 1280 }, faults: 1 },
+    ],
+  },
+  ...[1280, 390].map((width): Probe => ({
+    layout: 'hero-6', width, issue: 359, title: 'the figures of the card stand on one row, each as wide as the others', probe: figureRowOf, faults: figureRowFaults,
+    knownBad: { numbers: width === 390 ? { figures: 3, tops: [797, 797, 850], widths: [95, 82, 82] } : { figures: 3, tops: [637, 637, 637], widths: [147, 126, 126] }, faults: width === 390 ? 2 : 1 },
+  })),
+  ...['default', 'min'].map((size): Probe => ({
+    layout: 'process-1', width: 1280, size: size as FixtureWording, issue: 359, title: 'each card stands above the one before it, all stand on one line, and the climb stays under the heading', probe: climbOf, faults: climbFaults,
+    // Three cards of one height under a heading, as the layout once drew them.
+    knownBad: { numbers: { cards: 3, high: 0, rises: [0, 0], falls: [-328, -328], feet: [2621, 2600, 2640], lefts: [80, 460, 840] }, faults: 3 },
+  })),
+  {
+    layout: 'process-1', width: 390, issue: 359, title: 'the cards stand one under another, each beginning where the others do', probe: climbOf, faults: stackFaults,
+    knownBad: { numbers: { cards: 3, high: 0, rises: [-229, -204], falls: [-20, 12], feet: [2863, 3078, 3294], lefts: [20, 40, 20] }, faults: 2 },
+  },
+  {
+    layout: 'about-6', width: 1280, issue: 359, title: 'the card stands whole over the band of the photograph, with the photograph showing above it, under it and at its left', probe: bandCardOf, faults: bandCardFaults,
+    // A card hanging under the band, as the layout once drew it.
+    knownBad: { numbers: { above: 300, under: -120, left: 640, width: 1280, foot: 300 }, faults: 1 },
+  },
+  {
+    layout: 'about-6', width: 390, issue: 359, title: 'the card comes up over the foot of the photograph', probe: bandCardOf, faults: bandFootFaults,
+    knownBad: { numbers: { above: 244, under: -600, left: 20, width: 390, foot: -8 }, faults: 1 },
+  },
+  ...[1280, 390].map((width): Probe => ({
+    layout: 'about-6', width, issue: 359, title: 'the figures of the card stand on one row, each as wide as the others', probe: figureRowOf, faults: figureRowFaults,
+    knownBad: { numbers: { figures: 3, tops: [4457, 4457, 4500], widths: [179, 158, 158] }, faults: 2 },
+  })),
+  {
+    layout: 'about-6', width: 1280, size: 'many', issue: 359, title: 'the badges close around the people: every row is filled, and a last badge alone under a full row takes the whole row', probe: rowsOf, faults: rowFaults,
+    knownBad: { numbers: { items: 4, perRow: [3, 1], widths: [266, 266, 266, 266], before: [0, 0, 0, 0], after: [0, 0, 0, 790] }, faults: 1 },
+  },
+];
+PROBES.push(...LOOK_359);

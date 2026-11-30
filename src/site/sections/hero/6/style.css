@@ -15,7 +15,7 @@
 .s-hero-6-card { display: grid; justify-items: start; gap: var(--space-gap); width: 100%; padding: var(--pad-card); }
 /* The headline is the one large thing in the card. It is capped so that a line of it holds a short sentence under every theme. */
 .s-hero-6-title { max-width: 16ch; font-size: min(var(--text-3xl), 3.5rem); }
-.s-hero-6-lede { max-width: 44ch; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; }
+.s-hero-6-lede { max-width: 44ch; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; text-wrap: pretty; }
 /* On a phone the buttons stand one under the other, each the width of the card: a thumb finds either. */
 .s-hero-6-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); width: 100%; padding-block-start: var(--space-gap); }
 

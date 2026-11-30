@@ -1,6 +1,7 @@
 import { Button, Card, Container, Figure, Photo, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { Button as ButtonContent, ContentOf } from '../../../spec/content';
+import { isBlank } from '../../../spec/design';
 import { meta } from './meta';
 
 /** Where a button goes. A section goes through the context, so the link is also right from a legal page (E.1). */
@@ -19,7 +20,10 @@ export default function Hero6({ section, content, ctx }: LayoutProps) {
   const subheadline = shown(hero.subheadline);
   const primary = ready(hero.primaryButton) ? hero.primaryButton : undefined;
   const secondary = ready(hero.secondaryButton) ? hero.secondaryButton : undefined;
+  // The figures are drawn when at least one holds a value: a strip of labels alone, as a starting design holds them, says nothing (issue #359).
+  // In the builder the marks of what is empty give every figure its wording, so each one is drawn there and can be filled in.
   const facts = hero.facts ?? [];
+  const figures = facts.some((figure) => !isBlank(figure.value ?? '')) ? facts : [];
   return (
     <Section section={section} meta={meta}>
       {/* The photograph runs from edge to edge. No word stands on it: every word is on the card, which is opaque. */}
@@ -43,9 +47,9 @@ export default function Hero6({ section, content, ctx }: LayoutProps) {
             ) : null}
             {/* The figures, on one row under a hairline: the numbers a visitor compares before booking (issue #359). The label of a figure is a
                 marketing line, so the mark of an example goes on it and nowhere else: the figure itself is a fact. */}
-            {facts.length > 0 ? (
+            {figures.length > 0 ? (
               <ul class="s-hero-6-facts">
-                {facts.map((figure, index) => (
+                {figures.map((figure, index) => (
                   <li key={index}>
                     <Figure value={figure.value} label={figure.label} class="s-hero-6-figure" {...isSample(ctx, section.id, `facts.${index}.label`, figure.label)} />
                   </li>

@@ -13,7 +13,7 @@
       { "id": "process", "type": "process", "layout": 1, "navLabel": "First visit" },
       { "id": "gallery", "type": "gallery", "layout": 6, "navLabel": "Clinic" },
       { "id": "about", "type": "about", "layout": 6, "navLabel": "Our team" },
-      { "id": "features", "type": "features", "layout": 2, "navLabel": "Billing" },
+      { "id": "features", "type": "features", "layout": 5, "navLabel": "Billing" },
       { "id": "faq", "type": "faq", "layout": 10, "navLabel": "Questions" },
       { "id": "cta", "type": "cta", "layout": 2 },
       { "id": "contact", "type": "contact", "layout": 10, "navLabel": "Book" },
@@ -29,7 +29,7 @@
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Four physiotherapists. One plan each.",
+        "eyebrow": "One therapist, one plan",
         "headline": "Moving again, week by week.",
         "subheadline": "What is wrong, how many visits it will take and what it costs: in writing, before we start. Then we get on with it.",
         "primaryButton": { "label": "Book an assessment", "target": "#contact" },
@@ -37,7 +37,7 @@
         "photo": {
           "sample": "health-2",
           "alt": "A therapist pressing a patient's shoulder",
-          "focus": { "x": 60, "y": 45 }
+          "focus": { "x": 60, "y": 15 }
         },
         "facts": [
           { "label": "Minutes, first visit" },
@@ -47,7 +47,7 @@
       },
       "offers": {
         "heading": "What a visit costs",
-        "intro": "Every visit is one to one, in a private room, with the same physiotherapist from start to finish.",
+        "intro": "Every visit is one to one with the same physiotherapist, in a private room.",
         "items": [
           { "description": "Sixty minutes: your story, a hands-on assessment of how you move, treatment, and a plan in writing." },
           { "description": "Hands-on treatment and your exercises, reviewed and moved on at every visit." },
@@ -90,7 +90,7 @@
         ]
       },
       "about": {
-        "heading": "Four physiotherapists. The same one each time.",
+        "heading": "Four therapists. The same one each time.",
         "paragraphs": [
           "We opened with one treatment table and a rule we have kept since: you see the same physiotherapist from the first assessment to the last visit. Nobody is handed on.",
           "Every plan is written down: what is wrong, what we will do, how many visits we expect and what it costs. If the number changes, we say so and change the plan, never the price."
@@ -98,8 +98,8 @@
         "pullQuote": { "text": "I walked my daughter to school for the first time in a year." },
         "figures": [
           { "label": "Years in practice" },
-          { "label": "Registered physiotherapists" },
-          { "label": "Therapist per plan, start to finish" }
+          { "label": "Therapists on the team" },
+          { "label": "Therapist per plan" }
         ],
         "team": [
           { "bio": "Hips and knees after surgery, and the backs of people who sit for a living. Still in the room four days a week." },
@@ -127,7 +127,7 @@
       },
       "contact": {
         "heading": "Book an assessment",
-        "intro": "Tell us where it hurts and when suits you. A person answers the phone from seven in the morning, and every message is answered by the next morning.",
+        "intro": "Tell us where it hurts and when suits you. A person answers the phone from seven in the morning, and every message by the next morning.",
         "fields": { "phone": true, "service": true, "date": true, "time": true, "partySize": false, "message": true },
         "steps": [
           { "title": "Call, or send a note", "text": "Leave a message if we are with a patient. We call back the same day." },
@@ -136,7 +136,7 @@
         ],
         "successText": "Your request is with the front desk. We will call you by the next morning to confirm a time."
       },
-      "footer": { "tagline": "Moving again, week by week." }
+      "footer": { "tagline": "The same physiotherapist, start to finish." }
     }
   }
 }
