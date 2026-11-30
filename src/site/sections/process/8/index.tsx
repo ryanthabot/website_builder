@@ -35,11 +35,12 @@ export default function Process8({ section, content, ctx }: LayoutProps) {
                 <span class="s-process-8-number" aria-hidden="true">{number(index)}</span>
                 <div class="s-process-8-body">
                   {title ? (
-                    <h3 class="s-process-8-title" {...isSample(ctx, section.id, 'steps.' + index + '.title', title)}>
+                    <h3 class="s-process-8-title">
                       <span class="s-process-8-icon" aria-hidden="true">
                         <Icon name={icon} />
                       </span>
-                      {title}
+                      {/* The mark on the words alone, so the example opens its own element (B.4). */}
+                      <span {...isSample(ctx, section.id, 'steps.' + index + '.title', title)}>{title}</span>
                     </h3>
                   ) : null}
                   {text ? (

@@ -124,7 +124,8 @@
           { "title": "Bought before dawn", "text": "Three mornings a week at the flower market, and back before the shop opens." },
           { "title": "Wrapped in paper", "text": "Paper and string, never cellophane. It goes in the green bin with the stems." },
           { "title": "A week in the vase", "text": "Flower food tied to every bunch, and a new one if a stem fails in three days." }
-        ]
+        ],
+        "pullQuote": { "text": "The best stems are gone by six, so I am gone by half past four." }
       },
       "visit": {
         "heading": "The shop on Locke Street",
@@ -159,7 +160,7 @@
           { "label": "Bunches", "target": "#bunches" },
           { "label": "This week", "target": "#week" },
           { "label": "Weddings", "target": "#weddings" },
-          { "label": "Questions", "target": "#questions" }
+          { "label": "Before you order", "target": "#questions" }
         ]
       }
     }
