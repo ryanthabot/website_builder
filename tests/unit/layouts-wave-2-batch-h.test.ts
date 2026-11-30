@@ -186,7 +186,8 @@ const DRAWS: Record<Key, Entry> = {
   'location-9': { draws: ['heading', 'showAddress', 'showHours', 'note', ...PLACES], leaves: ['areas.*', 'directionsUrl', 'photo'] },
   // The photograph of the place behind the card (issue #217). No places.
   'location-10': { draws: ['heading', 'showAddress', 'showHours', 'note', 'directionsUrl', 'photo'], leaves: ['areas.*', ...PLACES] },
-  'cta-5': CTA,
+  // Issue #353: where the client chose a photograph, the card is split and the photograph stands at its start.
+  'cta-5': { draws: ['heading', 'text', 'button', 'secondaryButton', 'photo'], leaves: [] },
   'cta-6': CTA,
   'cta-7': CTA,
   'cta-8': CTA,

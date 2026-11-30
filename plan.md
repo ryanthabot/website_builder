@@ -25957,7 +25957,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 5 | Centre logo | page | The logo in the middle, with the links split to the left and the right |
 | 6 | Side drawer | page | The name and a "Menu" button. The links slide in from the side |
 | 7 | Bottom tabs | page | A row with the name, and a fixed tab bar at the bottom of a phone with four icons and labels |
-| 8 | Two-tier bar | surface | A first row with the name, the phone and the social links. A second row with the links and the button. The name, or the logo, is a link to the first section of the page under the header: a page that shows links must offer a way inside the page, which the audit of the sweep reads on a page of the header alone (issue #204) |
+| 8 | Two-tier bar | surface | A first row with the name, the phone and the social links. A second row with the links and the button. The announcement, when there is one, is a quiet line set as an eyebrow on the tint (issue #353). The name, or the logo, is a link to the first section of the page under the header: a page that shows links must offer a way inside the page, which the audit of the sweep reads on a page of the header alone (issue #204) |
 | 9 | Big wordmark | page | A large wordmark on the left and the links with wide spacing. No button |
 | 10 | Announcement bar and minimal bar | page | An announcement line in the highlight colour above a minimal bar with the name and a menu button |
 
@@ -25969,7 +25969,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 2 | Full-bleed image | dark | A photo across the whole width with a scrim, and the headline in the middle |
 | 3 | Giant headline | page | A very large headline over a row of figures. No photo |
 | 4 | Split colour block | page | One half in the tint colour holding the text. The other half a photo from edge to edge |
-| 5 | Centred stack | page | The small label, the headline, the sentence and two buttons in the middle, then a wide photo |
+| 5 | Headline over a wide photo | page | The label and the headline at the start, the sentence and two buttons beside them on the last line of the headline, then a photograph that begins at the column of the words and runs off the right edge of the window: four by three on a phone and twenty-one by nine from 880px. Redesigned for the hair salon (issue #353): before, the same words in the middle over a wide photo |
 | 6 | Card on photo | dark | A photo background with a solid card holding the headline and the buttons to one side |
 | 7 | Slideshow | dark | Two or three photos that cross-fade, with the text still |
 | 8 | Phone-first stack | page | The photo on top, then the headline, buttons the full width of the screen, and the figures |
@@ -26019,7 +26019,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 7 | Team grid | page | The heading, then a grid of people with a photo, a name and a role |
 | 8 | A note from the owner | page | A narrow column of text, a small portrait, and the owner's name |
 | 9 | Dark band | dark | The story on the dark band, with a portrait in a frame |
-| 10 | Figures and story | page | Figures in a row above a story in two columns. No photo |
+| 10 | Figures, story and people | page | The figures on a ruled bar, the story beside a large quotation with who said it under it, then the people: a ruled row each, with a small round portrait and one line. Redesigned for the hair salon (issue #353): before, the figures above a story in two columns and no photograph |
 
 ### `process`
 
@@ -26034,7 +26034,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 7 | Simple list | page | A numbered list with bold titles |
 | 8 | Icon tiles | surface | Each step an icon tile with a title and a line |
 | 9 | Sticky heading | page | The heading stays in view on the left while the steps scroll on the right |
-| 10 | Photo steps | surface | Each step with a small photo above it, in a grid |
+| 10 | One large step, two small | surface | Each step a framed photograph over its number, its title and its line, one under another on a phone; from 880px the first stands large at the start and the next two stand small at the end, one over the other. Redesigned for the hair salon (issue #353): before, a card per step in a grid |
 
 ### `features`
 
@@ -26138,7 +26138,7 @@ No layout embeds a map. An embedded map is a third-party script, which the owner
 | 2 | Dark band | dark | The headline, one line and a button on the dark band |
 | 3 | Text and button | surface | The text on the left and the button on the right |
 | 4 | Photo with scrim | dark | A photo background with a scrim, and the headline and button over it |
-| 5 | Card | page | A raised card in the middle of the page |
+| 5 | Card with a photograph | page | A raised card in the middle of the page. Where the client chose a photograph, the card is split: the photograph at the start, and the heading, the line and the buttons beside it. Redesigned for the hair salon (issue #353): before, the same card with the words alone |
 | 6 | Big button | page | A very large headline and one large button |
 | 7 | Two buttons | page | The headline with two buttons under it |
 | 8 | Bordered box | surface | A box with a border and generous padding |

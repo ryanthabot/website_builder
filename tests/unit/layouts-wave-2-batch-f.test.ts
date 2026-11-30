@@ -165,7 +165,8 @@ const DRAWS: Record<Key, Entry> = {
   'about-8': { draws: [...ABOUT_STORY.draws, 'ownerName'], leaves: ABOUT_STORY.leaves.filter((path) => path !== 'ownerName') },
   'about-9': ABOUT_STORY,
   // The figures and the story: no photo, no dates and no owner's name.
-  'about-10': { draws: ['heading', 'paragraphs.*', 'figures.*.value', 'figures.*.label'], leaves: ['dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.photo', 'team.*.bio', 'badges.*'] },
+  // Issue #353: the salon's story now carries its quotation and its people: a ruled row each, with the portrait and the line about the person.
+  'about-10': { draws: ['heading', 'paragraphs.*', 'figures.*.value', 'figures.*.label', 'pullQuote.text', 'pullQuote.attribution', 'team.*.name', 'team.*.role', 'team.*.photo', 'team.*.bio'], leaves: ['dates.*', 'ownerName', 'photo', 'values.*.title', 'values.*.text', 'badges.*'] },
   // The steps by their number: the icon and the photograph a client may choose for a step are not drawn.
   'process-5': PROCESS_NUMBERED,
   'process-6': PROCESS_NUMBERED,

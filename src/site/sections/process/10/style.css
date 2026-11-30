@@ -1,33 +1,48 @@
 .s-process-10 { display: grid; gap: var(--space-content); }
 
-/* A card per step, its framed picture across the top. One column on a phone, two from 560px and three from 1024px. */
-.s-process-10-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
-.s-process-10-card { display: grid; gap: var(--pad-item); align-content: start; }
+/*
+ * One column on a phone: the frame, then the number, the title and the line. A frame with a photograph is four by three; the photograph
+ * fills the frame, cropped to its shape, so what the client chose to keep in frame stays. A frame with no photograph is a short tile
+ * and holds the icon of the step, where a picture would stand.
+ */
+.s-process-10-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-content); }
+.s-process-10-step { display: grid; grid-template-rows: auto auto; gap: var(--space-gap); align-content: start; min-width: 0; }
 .s-process-10-frame {
+  position: relative;
   display: grid;
   place-items: center;
-  /* A short frame on a phone, so three steps do not make the page long; the kit's card shape from 560px. */
-  aspect-ratio: 21 / 9;
-  border-radius: var(--radius-sm);
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-lg);
   background: var(--tint);
 }
+.s-process-10-tile { aspect-ratio: 21 / 9; }
+.s-process-10-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .s-process-10-icon { width: 2.25rem; height: 2.25rem; color: var(--action-text); }
-/* The photograph of a step fills the frame, cropped to its shape: what the client chose to keep in frame stays. */
-.s-process-10-photo { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
-.s-process-10-body { display: grid; gap: var(--space-gap); }
+.s-process-10-body { display: grid; gap: var(--space-gap); align-content: start; }
 .s-process-10-number {
   font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-wide);
   color: var(--action-text);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
-.s-process-10-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-process-10-title { font-size: var(--text-xl); line-height: var(--leading-snug); overflow-wrap: anywhere; }
 .s-process-10-text { color: var(--body); overflow-wrap: anywhere; }
 .s-process-10-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 
-@media (min-width: 560px) {
-  .s-process-10-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
-  .s-process-10-frame { aspect-ratio: 16 / 9; }
+@media (min-width: 880px) {
+  /*
+   * Two columns from 880px: the first step stands large at the start, as tall as the two that follow, which stand one over the other at
+   * the end. Its frame takes whatever height its words leave, and its photograph fills it. Any step after the third follows under them.
+   */
+  .s-process-10-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto auto; align-items: stretch; }
+  .s-process-10-frame { aspect-ratio: 3 / 2; }
+  .s-process-10-tile { aspect-ratio: 16 / 7; }
+  .s-process-10-step:first-child { grid-column: 1; grid-row: 1 / span 2; grid-template-rows: minmax(12rem, 1fr) auto; }
+  .s-process-10-step:first-child .s-process-10-frame { aspect-ratio: auto; align-self: stretch; }
+  .s-process-10-step:nth-child(2) { grid-column: 2; grid-row: 1; }
+  .s-process-10-step:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .s-process-10-step:first-child .s-process-10-title { font-size: var(--text-2xl); }
 }

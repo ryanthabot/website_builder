@@ -21,26 +21,32 @@ export default function Hero5({ section, content, ctx }: LayoutProps) {
   const secondary = ready(hero.secondaryButton) ? hero.secondaryButton : undefined;
   return (
     <Section section={section} meta={meta}>
+      {/* The head: the label and the headline at the start; the sentence and the buttons at the end, on the last line of the headline. */}
       <Container class="s-hero-5-inner">
-        {/* The words stand in the middle, each on its own line. */}
         <div class="s-hero-5-text">
           {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
           <h1 id={section.id + '-heading'} class="s-hero-5-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
             {hero.headline}
           </h1>
-          {subheadline ? (
-            <p class="s-hero-5-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
-          ) : null}
-          {primary || secondary ? (
-            <div class="s-hero-5-actions" data-action-watch="button">
-              {primary ? <Button href={address(ctx, primary.target)}>{primary.label}</Button> : null}
-              {secondary ? <Button variant="secondary" href={address(ctx, secondary.target)}>{secondary.label}</Button> : null}
-            </div>
-          ) : null}
         </div>
-        {/* Then the photo, across the width of the page. */}
-        <Photo ctx={ctx} photo={hero.photo} slot={meta.slots[0]} class="s-hero-5-photo" />
+        {subheadline || primary || secondary ? (
+          <div class="s-hero-5-side">
+            {subheadline ? (
+              <p class="s-hero-5-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
+            ) : null}
+            {primary || secondary ? (
+              <div class="s-hero-5-actions" data-action-watch="button">
+                {primary ? <Button href={address(ctx, primary.target)}>{primary.label}</Button> : null}
+                {secondary ? <Button variant="secondary" href={address(ctx, secondary.target)}>{secondary.label}</Button> : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </Container>
+      {/* Then the photograph: it begins at the column of the words and runs off the right edge of the window. */}
+      <div class="s-hero-5-window">
+        <Photo ctx={ctx} photo={hero.photo} slot={meta.slots[0]} class="s-hero-5-photo" />
+      </div>
     </Section>
   );
 }

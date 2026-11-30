@@ -81,7 +81,7 @@ One line per layout: its name, its section type, and the file of its sheet under
 - `hero-2` Full-bleed image: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
 - `hero-3` Giant headline: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
 - `hero-4` Split colour block: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
-- `hero-5` Centred stack: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
+- `hero-5` Headline over a wide photo: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
 - `hero-6` Card on photo: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
 - `hero-7` Slideshow: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
 - `hero-8` Phone-first stack: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
@@ -116,7 +116,7 @@ One line per layout: its name, its section type, and the file of its sheet under
 - `about-7` Team grid: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
 - `about-8` A note from the owner: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
 - `about-9` Dark band: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
-- `about-10` Figures and story: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
+- `about-10` Figures, story and people: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
 - `process-1` Three numbered cards: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
 - `process-2` Vertical timeline: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
 - `process-3` Horizontal step bar: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
@@ -126,7 +126,7 @@ One line per layout: its name, its section type, and the file of its sheet under
 - `process-7` Simple list: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
 - `process-8` Icon tiles: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
 - `process-9` Sticky heading: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
-- `process-10` Photo steps: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
+- `process-10` One large step, two small: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
 - `features-1` Icon grid: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
 - `features-2` Checklist card: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
 - `features-3` Text and list: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
@@ -191,7 +191,7 @@ One line per layout: its name, its section type, and the file of its sheet under
 - `cta-2` Dark band: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
 - `cta-3` Text and button: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
 - `cta-4` Photo with scrim: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
-- `cta-5` Card: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
+- `cta-5` Card with a photograph: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
 - `cta-6` Big button: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
 - `cta-7` Two buttons: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
 - `cta-8` Bordered box: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.

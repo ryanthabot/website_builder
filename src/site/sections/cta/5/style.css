@@ -1,11 +1,38 @@
 .s-cta-5-inner { display: grid; justify-items: center; }
-/* The card in the middle: no wider than its words need to be read well, and centred in the page. */
-.s-cta-5-card { display: grid; gap: var(--space-content); width: 100%; max-width: 44rem; padding: var(--space-section) var(--space-content); text-align: center; }
+/*
+ * The card in the middle of the page: the fill, the edge and the radius of the theme's card, and no wider than its words need to be read
+ * well. Where the client chose a photograph, the card is wider and split in two: the photograph at the start, the words beside it.
+ */
+.s-cta-5-card {
+  display: grid;
+  gap: var(--space-content);
+  width: 100%;
+  max-width: 44rem;
+  overflow: hidden;
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+}
+.s-cta-5-body { display: grid; gap: var(--space-content); padding: var(--space-section) var(--space-content); text-align: center; }
 .s-cta-5-heading { max-width: 26ch; margin-inline: auto; overflow-wrap: anywhere; }
 .s-cta-5-text { max-width: 46ch; margin-inline: auto; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; text-wrap: balance; }
 /* On a phone each button is as wide as the card. From 560px they stand side by side, in the middle. */
 .s-cta-5-actions { display: grid; gap: var(--space-gap); }
 
+/* The photograph fills its frame, cropped to its shape: a wide window on a phone, and from 760px as tall as the words beside it. */
+.s-cta-5-split { max-width: 64rem; grid-template-columns: minmax(0, 1fr); }
+.s-cta-5-frame { position: relative; aspect-ratio: 16 / 9; background: var(--tint); }
+.s-cta-5-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
 @media (min-width: 560px) {
   .s-cta-5-actions { display: flex; flex-wrap: wrap; justify-content: center; }
+}
+
+@media (min-width: 760px) {
+  .s-cta-5-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: stretch; }
+  .s-cta-5-frame { aspect-ratio: auto; min-height: 18rem; }
+  .s-cta-5-split .s-cta-5-body { align-content: center; text-align: start; }
+  .s-cta-5-split .s-cta-5-heading, .s-cta-5-split .s-cta-5-text { margin-inline: 0; }
+  .s-cta-5-split .s-cta-5-actions { justify-content: flex-start; }
 }

@@ -1,6 +1,17 @@
 /* Two rows on the band of the section: the name with the ways to make contact, then the links with the button. A hairline closes each row. */
 .s-header-8 { position: sticky; top: 0; z-index: 50; color: var(--header-ink); }
-.s-header-8-announcement { padding-block: 0.5rem; background: var(--action); color: var(--on-action); font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; }
+/* The announcement: a quiet line in the tint of the theme, set as an eyebrow, so the page opens light and the one thing said first is read, not shouted (issue #353). */
+.s-header-8-announcement {
+  padding-block: 0.6rem;
+  background: var(--tint);
+  color: var(--action-text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: var(--eyebrow-transform);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 
 /* The first row: the name at the start, the phone and the social links at the end. Each wraps when the row is full, and the line under the name stands a gap below it: with none, the logo touched the phone icon on a phone (issue #263). */
 .s-header-8-top {

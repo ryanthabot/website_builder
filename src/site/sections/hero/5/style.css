@@ -1,16 +1,32 @@
 .s-hero-5-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-content); }
-.s-hero-5-text { display: grid; justify-items: center; gap: var(--space-gap); text-align: center; }
-.s-hero-5-title { max-width: 20ch; }
-.s-hero-5-lede { max-width: 48ch; font-size: var(--text-lg); color: var(--body); text-wrap: balance; }
-.s-hero-5-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-gap); padding-block-start: var(--space-gap); }
+/* The words at the start: the label over the headline. The headline is the one large thing; it is given to about sixteen characters a line. */
+.s-hero-5-text { display: grid; gap: var(--space-gap); align-content: end; }
+.s-hero-5-title { max-width: 16ch; }
+/* The sentence and the buttons at the end, standing on the last line of the headline. */
+.s-hero-5-side { display: grid; gap: var(--space-content); align-content: end; }
+.s-hero-5-lede { max-width: 44ch; font-size: var(--text-lg); color: var(--body); text-wrap: pretty; }
+/* On a phone each button takes the whole width, one under the other. */
+.s-hero-5-actions { display: grid; gap: var(--space-gap); }
+.s-hero-5-actions .ui-btn { width: 100%; }
+
 /*
- * The wide photo: four by three on a phone, and wide from 880px. The photo comes at two shapes, so it is a picture that
- * holds the image. The crop is written on the image, which is what a browser crops: on the picture it would size the
- * box around the image and let a tall photograph carry the page past the edge.
+ * The window of the photograph: it begins where the column of the words begins and runs to the right edge of the window. Where the
+ * window is wider than the column, that is the room the page keeps at its start; where it is not, it is the gutter. The photograph
+ * comes at two shapes, so it is a picture that holds the image. The crop is written on the image, which is what a browser crops: on
+ * the picture it would only size the box around the image, and a tall photograph would carry the page past the edge. The theme's
+ * large radius rounds the one corner that meets the page: the others run off the edge.
  */
+.s-hero-5-window { margin-inline-start: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter))); }
 .s-hero-5-photo { display: block; }
-.s-hero-5-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-lg); }
+.s-hero-5-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+
+@media (min-width: 560px) {
+  .s-hero-5-actions { display: flex; flex-wrap: wrap; }
+  .s-hero-5-actions .ui-btn { width: auto; }
+}
 
 @media (min-width: 880px) {
-  .s-hero-5-photo img { aspect-ratio: 16 / 7; }
+  /* The head in two: the headline takes the larger share, and the sentence and the buttons stand beside it. */
+  .s-hero-5-inner { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: var(--space-section); }
+  .s-hero-5-photo img { aspect-ratio: 21 / 9; }
 }

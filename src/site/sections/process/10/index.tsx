@@ -8,7 +8,7 @@ function address(ctx: LayoutProps['ctx'], target: string): string {
   return target.startsWith('#') ? ctx.href(target) : target;
 }
 
-/** How many cards rise into place as the page reaches them. The rest are simply there. */
+/** How many steps rise into place as the page reaches them. The rest are simply there. */
 const REVEALED = 6;
 
 export default function Process10({ section, content, ctx }: LayoutProps) {
@@ -26,11 +26,18 @@ export default function Process10({ section, content, ctx }: LayoutProps) {
             // The icon the client chose, or a tick where there is none.
             const icon = step.icon !== undefined && step.icon.trim() !== '' ? step.icon : 'check';
             return (
-              <li class="ui-card s-process-10-card" key={index} data-reveal={index < REVEALED ? '' : undefined}>
-                {/* The photograph of the step fills the frame above the words where the client chose one (issue #217); where
-                    there is none, the frame holds the icon of the step, where a picture would stand. */}
-                <div class="s-process-10-frame">
-                  {step.photo ? <Photo ctx={ctx} photo={step.photo} slot={meta.slots[0]} class="s-process-10-photo" /> : <Icon name={icon} class="s-process-10-icon" />}
+              <li class="s-process-10-step" key={index} data-reveal={index < REVEALED ? '' : undefined}>
+                {/*
+                  The frame of the step holds the photograph the client chose, filling it (issue #217); where there is none the frame is
+                  a short tile and holds the icon of the step, where a picture would stand. The first step's photograph comes at the
+                  portrait shape, as the largest one on a wide page; the others at the card shape.
+                */}
+                <div class={`s-process-10-frame${step.photo ? '' : ' s-process-10-tile'}`}>
+                  {step.photo ? (
+                    <Photo ctx={ctx} photo={step.photo} slot={meta.slots[index === 0 ? 0 : 1]} class="s-process-10-photo" />
+                  ) : (
+                    <Icon name={icon} class="s-process-10-icon" />
+                  )}
                 </div>
                 <div class="s-process-10-body">
                   {/* The number of the step. It is drawn, and says nothing: the list gives the order. */}

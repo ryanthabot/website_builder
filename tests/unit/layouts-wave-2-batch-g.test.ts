@@ -679,7 +679,7 @@ describe('the eighteen layouts of wave 2, batch G', () => {
   it('the reading of a row reports a meta that is not its row, and says each way it is not', () => {
     const row = briefs(PLAN, 'hero').find((one) => one.number === 5);
     expect(metaFaults({ ...metaOf('hero-5'), name: 'Another name', band: 'dark' }, row)).toEqual([
-      'hero-5: its name is "Another name", and its row says "Centred stack"',
+      'hero-5: its name is "Another name", and its row says "Headline over a wide photo"',
       'hero-5: its band is dark, and its row says page',
     ]);
     // A type with no density column holds no layout to one.
