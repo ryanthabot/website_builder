@@ -25985,7 +25985,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 1 | Text beside a photo | page | Two columns. The small label, the headline, the sentence, two buttons and three figures on the left. The photo on the right. Built in Stage 1 |
 | 2 | Full-bleed image | dark | A photo across the whole width with a scrim, and the headline in the middle |
 | 3 | Giant headline | page | A very large headline over a row of figures. No photo |
-| 4 | Split colour block | page | One half in the tint colour holding the text. The other half a photo from edge to edge |
+| 4 | Split colour block | page | The words on a dark block of the colour set, opened by a short ruled line in the light colour of the action. The photo is set into the block, from edge to edge, with the theme's large corners where it meets the block. On a phone the block comes first and the photo is a wide window under it. Redesigned for the Gardener template (issue #355): before, one half in the tint colour holding the text and the other half a photo from edge to edge |
 | 5 | Centred stack | page | The small label, the headline, the sentence and two buttons in the middle, then a wide photo |
 | 6 | Card on photo | dark | A photo background with a solid card holding the headline and the buttons to one side |
 | 7 | Slideshow | dark | Two or three photos that cross-fade, with the text still |
@@ -26020,7 +26020,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 6 | Featured and list | page | few | One item in a large card, and the rest as a compact list beside it |
 | 7 | Image-led grid | surface | few | A grid of square photos with the name and the price |
 | 8 | Alternating rows | page | few | Photo and text, alternating left and right, for up to five items |
-| 9 | Price table | surface | many | A table of name, description and price. It scrolls inside itself on a phone |
+| 9 | Price table | surface | many | A table of name, description and price, in a box that scrolls inside itself where it is wider than the page. On a phone each row is a block: the price beside the name, the line under, and nothing scrolls sideways. Redesigned for the Gardener template (issue #355): before, the table kept its three columns on a phone and scrolled inside itself |
 | 10 | Carousel | page | few | Cards in a row that moves with arrows |
 
 ### `about`
@@ -26044,7 +26044,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 |---|---|---|---|
 | 1 | Three numbered cards | page | A card per step, each with a large number |
 | 2 | Vertical timeline | surface | The steps down a line, with a marker at each |
-| 3 | Horizontal step bar | page | Numbered circles joined by a line, with the text under each |
+| 3 | Steps along a line | page | The steps stand along a line: down the left on a phone, with the node of each step on the line; across the page from 1024px, a column a step. A node holds the icon the client chose for its step, or its number when they chose none. Redesigned for the Gardener template (issue #355): before, numbered circles joined by a line, with the text under each |
 | 4 | Alternating rows | tint | Each step a row, alternating between left and right |
 | 5 | Steps on a dark band | dark | The heading and the numbered steps on the dark band |
 | 6 | Chevron path | page | The steps as chevron shapes made of borders |
@@ -26075,7 +26075,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 1 | Grid | page | many | Three or four columns of square or landscape photos |
 | 2 | Mixed heights | surface | many | Photos of two heights in columns |
 | 3 | Carousel | page | few | Photos in a row that moves with arrows |
-| 4 | Before and after | surface | few | Pairs of photos side by side, each pair labelled |
+| 4 | Before and after | surface | few | Pairs of photos side by side, labelled before and after under the photos, with an arrow on the seam of each pair. From 1024px the first pair takes the whole row, large, and the pairs after it stand two to a row. The rest sit behind Show more. Redesigned for the Gardener template (issue #355): before, pairs of one size, two pairs to a row |
 | 5 | Full-width strip | dark | few | A row of wide photos from edge to edge |
 | 6 | One large, two small | page | few | One large photo and two smaller ones |
 | 7 | Slideshow | dark | few | One wide photo at a time, cross-fading |

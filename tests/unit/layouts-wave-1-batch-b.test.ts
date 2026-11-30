@@ -126,10 +126,10 @@ const DRAWS: Record<Key, { draws: string[]; leaves: string[] }> = {
     draws: ['heading', 'paragraphs.*', 'values.*.title', 'values.*.text'],
     leaves: ['dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
   },
-  // The steps by their number: the icon and the photograph a client may choose for a step are not drawn (issue #217).
+  // The steps by their number, or by the icon the client chose for each (issue #355, the redesign of process-3): the photograph of a step is not drawn (issue #217).
   'process-1': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon', 'steps.*.photo'] },
   'process-2': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon', 'steps.*.photo'] },
-  'process-3': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon', 'steps.*.photo'] },
+  'process-3': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'steps.*.icon', 'cta'], leaves: ['steps.*.photo'] },
   'process-4': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon', 'steps.*.photo'] },
   'features-1': { draws: ['heading', 'intro', 'items.*.icon', 'items.*.title', 'items.*.text', 'cta'], leaves: ['items.*.group'] },
   // The ticks are the layout's own: the icon a client may choose for an item is not drawn, nor its group (issue #217).

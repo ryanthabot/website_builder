@@ -85,7 +85,7 @@ function samplesIn(examples: unknown): { sectionId: string; path: string; sample
 /** The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo". */
 function ruleOf(starter: Starter, sectionId: string, path: string): FieldRule | undefined {
   const rules = sectionId === 'site' ? SITE_RULES : SECTION_RULES[starter.design.sections.find((section) => section.id === sectionId)!.type].fields;
-  return rules.find((rule) => rule.path === path.replace(/\.\d+\./g, '.*.'));
+  return rules.find((rule) => rule.path === path.replace(/\.\d+(?=\.|$)/g, '.*'));
 }
 
 /** What a layout's `Photo` part is given, as the path of its section's wording that it reads. */
@@ -309,7 +309,8 @@ describe('the preview', () => {
   it('keeps the mark of a slot a design leaves empty: the quiet slot with the words of the builder, and the grey placeholder without them', () => {
     const bare = withExamples(one('home-services/2'), (sections) => void delete sections.hero!.photo);
     const applied = applyStarter(bare);
-    expect(applied.samples).toEqual([]);
+    // Since the redesign of the gardener (issue #355) its gallery carries four samples beside the hero's: they are kept, and the hero's slot alone is empty.
+    expect(applied.samples.map((use) => use.sample)).toEqual(['home-services-14', 'home-services-6', 'home-services-15', 'home-services-3', 'home-services-16', 'home-services-1']);
     const inTheBuilder = previewDocument({ design: applied.design, content: applied.content, examples: applied.examples, marks: builderMarks(applied.design), photoUrl: () => 'blob:none' });
     expect(inTheBuilder).toContain(`data-ph-word="${WORDS.photo}"`);
     expect(inTheBuilder).toContain('ui-photo-placeholder"');
@@ -400,23 +401,25 @@ describe('choosing a starting design', () => {
     order.push('started');
     expect(order).toEqual(['kept', 'started']);
     remember(given.map((use) => use.photoId));
-    expect(given.map((use) => use.sample)).toEqual(['home-services-1']);
+    // The gardener (issue #355): the hero's photograph, then the six of its gallery, three befores and the three afters that answer them.
+    expect(given.map((use) => use.sample)).toEqual(['home-services-8', 'home-services-14', 'home-services-6', 'home-services-15', 'home-services-3', 'home-services-16', 'home-services-1']);
     expect(starterId.value).toBe('home-services/2');
     expect(industry.value).toBe('home-services');
     expect(step.value).toBe('design');
     expect(design.value.starter).toBe('home-services/2');
     // The wording names the photograph under the id the keep was given, in the slot the design gives it.
-    expect(photosIn(content.value).map((ref) => ref.photoId)).toEqual([given[0]!.photoId]);
+    expect(photosIn(content.value).map((ref) => ref.photoId)).toEqual(given.map((use) => use.photoId));
     const hero = content.value.sections['hero'] as unknown as Record<string, unknown>;
     expect(Object.keys(hero)).toEqual(Object.keys(applyStarter(gardener).content.sections['hero'] as object));
-    expect(hero.photo).toEqual(given[0]!.photoId === undefined ? undefined : { photoId: given[0]!.photoId, alt: given[0]!.alt, focus: { x: 45, y: 50 } });
+    expect(hero.photo).toEqual(given[0]!.photoId === undefined ? undefined : { photoId: given[0]!.photoId, alt: given[0]!.alt, focus: { x: 62, y: 40 } });
   });
 
   it('leaves out of the wording a sample that could not be kept, so its slot is empty with its mark', async () => {
     const gardener = one('home-services/2');
     // Every photograph is answered as not kept.
     await startFromStarter(gardener, async (uses) => uses.map((use) => use.photoId));
-    expect(photosIn(content.value)).toEqual([]);
+    // Since the redesign of the gardener (issue #355) its gallery carries six photographs: the hero's slot is the one left empty.
+    expect(photosIn(content.value).map((ref) => ref.alt)).toEqual(['A bed gone to weeds and dead plants in front of a greenhouse', 'A garden path between flower beds and clipped shrubs', 'A narrow paved path with hedges and brambles grown over it', 'A gardener trimming the edge of a lawn beside a brick path', 'Long grass gone to seed in sun and shade under trees', 'A gardener in green overalls wheeling a barrow across a lawn']);
     expect(content.value.sections['hero']).toEqual({ ...applyStarter(gardener).content.sections['hero'], photo: undefined });
   });
 

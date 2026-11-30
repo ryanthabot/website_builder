@@ -133,7 +133,7 @@ const SHAPE_OF: Record<number, string> = {
   1: 'words at the left and a panel at the right',
   2: 'a card on a dark field',
   3: 'giant words and no panel',
-  4: 'a tinted half with the words and a panel half',
+  4: 'a dark half with the words and a panel half',
   5: 'words in the middle and a wide panel under',
   6: 'a card on a dark field',
   7: 'a panel over the words',
@@ -315,8 +315,9 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
     console.log(`The twenty starting designs use ${used.size} different layouts.`);
     expect(used.size).toBeGreaterThanOrEqual(60);
     // Known-bad: every section on its first layout leaves one layout for each type the twenty use.
+    // Known-bad: every section on its first layout leaves one layout for each type the twenty use. Since the redesign of home-services/2 (issue #355) the gardener also carries a gallery, an offers, a location and a FAQ section, so their first layouts stand here too.
     const flat = STARTERS.map((starter) => withDesign(starter, (design) => design.sections.forEach((section) => (section.layout = 1))));
-    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'footer-1', 'header-1', 'hero-1', 'about-1', 'process-1'].sort());
+    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'faq-1', 'footer-1', 'gallery-1', 'header-1', 'hero-1', 'location-1', 'offers-1', 'about-1', 'process-1'].sort());
   });
 
   it('the two of one industry differ in theme and in at least four layouts', () => {

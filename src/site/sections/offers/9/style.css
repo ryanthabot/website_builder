@@ -23,6 +23,20 @@
 .s-offers-9-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
 .s-offers-9-note { font-size: var(--text-sm); color: var(--muted); }
 
+@media (max-width: 759px) {
+  /*
+   * On a phone each row is a block: the name and its price on one line, and the line under them. Nothing scrolls sideways, so the price,
+   * which a visitor came for, is on the screen with the name it belongs to. The table stays a table; only its boxes change.
+   */
+  .s-offers-9-scroll { overflow-x: visible; }
+  .s-offers-9-table { min-width: 0; }
+  .s-offers-9-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); column-gap: var(--space-gap); }
+  .s-offers-9-name { grid-area: 1 / 1; width: auto; border-block-end: 0; }
+  .s-offers-9-price { grid-area: 1 / 2; width: auto; padding-block-end: 0; text-align: end; white-space: nowrap; }
+  .s-offers-9-line { grid-area: 2 / 1 / 3 / -1; width: auto; padding-block-start: 0; }
+  .s-offers-9-marked .s-offers-9-price { border-radius: var(--radius-sm); }
+}
+
 @media (min-width: 760px) {
   .s-offers-9-name { padding-inline: var(--pad-card); }
   .s-offers-9-price { padding-inline: var(--pad-card); }

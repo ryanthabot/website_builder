@@ -1789,6 +1789,208 @@ const LOOK_314: Probe[] = [
 ];
 PROBES.push(...LOOK_314);
 
+// ---------- Issue #355: the redesign of the Gardener template (home-services/2): hero-4, gallery-4, process-3 and offers-9 ----------
+
+/**
+ * The first screen of a hero on a phone: the share of the first screen, in percent, that the photograph takes; and where the headline and the
+ * first button end. The screen is the window as the reading sets it. Runs in the page.
+ */
+export function firstScreenOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const photo = root.querySelector('img')!.getBoundingClientRect();
+  const headline = root.querySelector('h1')!.getBoundingClientRect();
+  const button = root.querySelector('.ui-btn-primary')!.getBoundingClientRect();
+  const round = (value: number): number => Math.round(value * 10) / 10;
+  return {
+    viewport: innerHeight,
+    // The photograph may take at most half of the first screen (issue #355).
+    share: round((Math.min(photo.bottom, innerHeight) - Math.max(photo.top, 0)) / innerHeight * 100),
+    headlineBottom: round(headline.bottom),
+    buttonBottom: round(button.bottom),
+  };
+}
+
+/** What is wrong with the first screen of a hero on a phone: a photograph over more than half of it, a headline or a first button under it. */
+const firstScreenFaults =
+  ({ viewport, share, headlineBottom, buttonBottom }: Numbers): string[] => [
+    ...((share as number) > 50 ? [`the photograph takes ${share}% of the first screen, over half of it`] : []),
+    ...((headlineBottom as number) > (viewport as number) ? [`the headline ends ${headlineBottom}px down the page, under the first screen of ${viewport}px`] : []),
+    ...((buttonBottom as number) > (viewport as number) ? [`the first button ends ${buttonBottom}px down the page, under the first screen of ${viewport}px`] : []),
+  ];
+
+/**
+ * The block of words of hero-4 on a desk against the photograph set into its other half: where the first button ends, and the room of the
+ * section standing over the photograph and under it. Runs in the page.
+ */
+export function blockOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const section = root.getBoundingClientRect();
+  const style = getComputedStyle(root);
+  const photo = root.querySelector('img')!.getBoundingClientRect();
+  const button = root.querySelector('.ui-btn-primary')!.getBoundingClientRect();
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  return { viewport: innerHeight, buttonBottom: round(button.bottom), above: round(photo.top - section.top), below: round(section.bottom - photo.bottom), borderTop: parseFloat(style.borderTopWidth), borderBottom: parseFloat(style.borderBottomWidth), photoHeight: round(photo.height), wordsHeight: round(root.querySelector(`.s-${layout}-text`)!.getBoundingClientRect().height) };
+}
+
+/**
+ * What is wrong with the block of hero-4 on a desk: a first button under the first screen, and room of the section over the photograph or under it.
+ * What a theme itself draws at the edge of a band is let through, as `bandFaults` lets it.
+ */
+const blockFaults =
+  ({ viewport, buttonBottom, above, below, borderTop, borderBottom }: Numbers): string[] => [
+    ...((buttonBottom as number) > (viewport as number) ? [`the first button ends ${buttonBottom}px down the page, under the first screen of ${viewport}px: a tall photograph made the row taller than the words`] : []),
+    ...((above as number) - Number(borderTop ?? 0) > 1 ? [`${Number(above) - Number(borderTop ?? 0)}px of the section stands over the photograph`] : []),
+    ...((below as number) - Number(borderBottom ?? 0) > 1 ? [`${Number(below) - Number(borderBottom ?? 0)}px of the section stands under the photograph`] : []),
+  ];
+
+/**
+ * The arrows of the pairs of gallery-4, each against the seam of its pair: how far its middle stands from the seam across, and from the middle
+ * of the two photographs down; and the width of the first pair against the width of the pairs after it. Runs in the page.
+ */
+export function arrowsOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const across: number[] = [];
+  const down: number[] = [];
+  const widths: number[] = [];
+  // The pairs that stand open: those behind "Show more" are in a box a visitor opens, and are not read.
+  for (const pair of [...root.querySelectorAll('.s-gallery-4-pair')].filter((one) => !one.closest('details'))) {
+    const box = pair.getBoundingClientRect();
+    widths.push(round(box.width));
+    const arrow = pair.querySelector('.s-gallery-4-arrow');
+    const photos = [...pair.querySelectorAll('.ui-photo')].map((one) => one.getBoundingClientRect());
+    if (!arrow || photos.length !== 2) continue;
+    const disc = arrow.getBoundingClientRect();
+    const seam = (photos[0]!.right + photos[1]!.left) / 2;
+    across.push(round(disc.left + disc.width / 2 - seam));
+    down.push(round(disc.top + disc.height / 2 - (photos[0]!.top + photos[0]!.bottom) / 2));
+  }
+  return { pairs: widths.length, arrows: across.length, across, down, first: widths[0] ?? 0, after: Math.max(...widths.slice(1), 0) };
+}
+
+/** What is wrong with the arrows of gallery-4: none read, one off the seam of its pair, and a first pair no wider than the pairs after it. */
+const arrowFaults =
+  ({ pairs, arrows, across, down, first, after }: Numbers): string[] => [
+    ...((pairs as number) === 0 ? ['no pair was found under the layout (0 read)'] : []),
+    ...((arrows as number) === 0 ? ['no arrow was found under the layout (0 read)'] : []),
+    ...(across as number[]).flatMap((off, at) => (Math.abs(off) > 2 ? [`the arrow of pair ${at + 1} stands ${off}px off the seam of its pair`] : [])),
+    ...(down as number[]).flatMap((off, at) => (Math.abs(off) > 2 ? [`the arrow of pair ${at + 1} stands ${off}px off the middle of its photographs`] : [])),
+    ...((pairs as number) > 1 && (first as number) <= (after as number) ? [`the first pair is ${first}px wide, where a pair after it is ${after}px: it is not the large one`] : []),
+  ];
+
+/**
+ * The line of process-3: the node of each step and the line that joins it to the next. Down the left on a phone: the nodes begin at one
+ * place, and each line stands under the middle of its node. Across the page from 1024px: the nodes stand on one row, and each line runs
+ * from the edge of its node to the edge of the next. Runs in the page.
+ */
+export function lineOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const steps = [...root.querySelectorAll('.s-process-3-step')];
+  const track = root.querySelector('.s-process-3-list')!.getBoundingClientRect();
+  const nodes = steps.map((step) => step.querySelector('.s-process-3-dot')!.getBoundingClientRect());
+  const starts: number[] = [];
+  const ends: number[] = [];
+  const joins: number[] = [];
+  const across = innerWidth >= 1024;
+  steps.forEach((step, at) => {
+    const join = step.querySelector('.s-process-3-join');
+    if (!join) return;
+    const line = join.getBoundingClientRect();
+    const node = nodes[at]!;
+    // Down the page: the middle of the line against the middle of its node. Across: the line's two ends against the edges of its node and of the next.
+    if (across) {
+      starts.push(round(line.left - node.right));
+      ends.push(round(nodes[at + 1]!.left - line.right));
+    } else joins.push(round(line.left + line.width / 2 - (node.left + node.width / 2)));
+  });
+  return {
+    steps: steps.length,
+    // Where each node begins from the edge of the list: at its left on a phone, at its top across the page.
+    nodes: nodes.map((node) => round((across ? node.top - track.top : node.left - track.left))),
+    lines: across ? starts : joins,
+    ends,
+  };
+}
+
+/** What is wrong with the line of process-3: no step read, nodes that do not begin at one place, and a line that does not run from its node to the next. */
+const lineFaults =
+  (across: boolean) =>
+  ({ steps, nodes, lines, ends }: Numbers): string[] => {
+    const wrong: string[] = [];
+    if ((steps as number) === 0) return ['no step was found under the layout (0 read)'];
+    if (spread(nodes as number[]) > 1) wrong.push(`the nodes of the steps do not begin at one place: ${list(nodes as number[])}px from the edge of the list`);
+    (lines as number[]).forEach((off, at) => {
+      if (Math.abs(off) > 1) wrong.push(across ? `the line of step ${at + 1} begins ${off}px from the edge of its node` : `the line of step ${at + 1} stands ${off}px off the middle of its node`);
+    });
+    if (across) (ends as number[]).forEach((off, at) => {
+      if (Math.abs(off) > 1) wrong.push(`the line of step ${at + 1} ends ${off}px from the edge of the next node`);
+    });
+    return wrong;
+  };
+
+/**
+ * The prices of offers-9 beside their names: how far the box of the table scrolls inside itself, how many rows there are, in how many the
+ * price stands beside its name (its left edge right of the name's right edge), and how many lines each price takes. Runs in the page.
+ */
+export function pricesOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const box = root.querySelector('.s-offers-9-scroll')!;
+  const rows = [...root.querySelectorAll('.s-offers-9-row')];
+  let beside = 0;
+  const lines: number[] = [];
+  for (const row of rows) {
+    const name = row.querySelector('.s-offers-9-name')!.getBoundingClientRect();
+    const price = row.querySelector('.s-offers-9-price')!;
+    const rect = price.getBoundingClientRect();
+    if (rect.width > 0 && rect.left >= name.right - 1 && rect.top < name.bottom) beside += 1;
+    // The lines the price itself takes, by where its words begin their height: the box of the cell is as tall as the row it stands in.
+    const words = document.createRange();
+    words.selectNodeContents(price);
+    lines.push(new Set([...words.getClientRects()].filter((one) => one.width > 0).map((one) => Math.round(one.top))).size);
+  }
+  return { scroll: box.scrollWidth - box.clientWidth, rows: rows.length, beside, lines };
+}
+
+/** What is wrong with the prices of offers-9: none read, a box that scrolls inside itself, a price under its name, and a price over more than one line. */
+const pricesBesideFaults =
+  ({ scroll, rows, beside, lines }: Numbers): string[] => [
+    ...((rows as number) === 0 ? ['no row was found under the layout (0 read)'] : []),
+    ...((scroll as number) > 0 ? [`the box of the table scrolls ${scroll}px inside itself`] : []),
+    ...((rows as number) > 0 && (beside as number) < (rows as number) ? [`${Number(rows) - Number(beside)} of ${rows} prices stand under their name, not beside it`] : []),
+    ...(lines as number[]).flatMap((count, at) => (count > 1 ? [`the price of row ${at + 1} takes ${count} lines`] : [])),
+  ];
+
+/**
+ * The readings of issue #355, under the ten themes. Their known-bads are planted: what each reading gives with the fault put back, which is what the
+ * page of the template gave before its fix (the block of hero-4 on a desk, read at 1280px in the first round of looking by
+ * artifacts/redesign-home-services-2/pictures.mjs), or what the rule it holds forbids (a photograph over the whole first screen of a phone).
+ */
+const LOOK_355: Probe[] = [
+  {
+    layout: 'hero-4', width: 390, issue: 355, title: 'the photograph takes at most half of the first screen of a phone, and the headline and the first button end inside it', probe: firstScreenOf, faults: firstScreenFaults,
+    knownBad: { numbers: { viewport: 800, share: 100, headlineBottom: 520, buttonBottom: 600 }, faults: 1 },
+  },
+  {
+    layout: 'hero-4', width: 1280, issue: 355, title: 'the first button ends inside the first screen of a desk, and the photograph fills its half from the top of the section to its end', probe: blockOf, faults: blockFaults,
+    knownBad: { numbers: { viewport: 800, buttonBottom: 1024, above: 0, below: 0, borderTop: 0, borderBottom: 0, photoHeight: 962, wordsHeight: 962 }, faults: 1 },
+  },
+  {
+    layout: 'gallery-4', width: 1280, size: 'many', issue: 355, title: 'each arrow stands on the seam of its pair, at the middle of its photographs, and the first pair is the large one', probe: arrowsOf, faults: arrowFaults,
+    knownBad: { numbers: { pairs: 3, arrows: 3, across: [0, 0, 0], down: [-196, -196, -150], first: 534.5, after: 534.5 }, faults: 4 },
+  },
+  ...([390, 1280] as const).map((width): Probe => ({
+    layout: 'process-3', width, issue: 355, title: width === 390 ? 'the nodes begin at one place down the left, and each line stands under the middle of its node' : 'the nodes stand on one row, and each line runs from the edge of its node to the edge of the next', probe: lineOf, faults: lineFaults(width === 1280),
+    // Planted: a line that stands 16px off the middle of its node on a phone, and one that ends 20px short of the next node on a desk.
+    knownBad: { numbers: width === 390 ? { steps: 3, nodes: [0, 0, 0], lines: [16, 16], ends: [] } : { steps: 3, nodes: [0, 0, 0], lines: [0, 0], ends: [20, 20] }, faults: 2 },
+  })),
+  {
+    layout: 'offers-9', width: 390, issue: 355, title: 'the price of every row stands beside its name, on one line, and the box of the table does not scroll inside itself', probe: pricesOf, faults: pricesBesideFaults,
+    knownBad: { numbers: { scroll: 194, rows: 3, beside: 0, lines: [1, 1, 1] }, faults: 2 },
+  },
+];
+PROBES.push(...LOOK_355);
+
 /*
  * Issue #314, item 27 of #245: the quiet button (`.ui-btn-ghost`, whose side room is half a button's) stood 39px wide with a label of two
  * letters, and PR #289 gave cta-1 and cta-6 a least width of their own. On main (349d9a3) only three layouts draw that button: cta-1
