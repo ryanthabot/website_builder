@@ -4,7 +4,7 @@ export const meta: LayoutMeta = {
   type: 'about',
   layout: 2,
   name: 'Story and people',
-  description: 'The story in two columns, the people each with a portrait, and a sentence set large between two rules.',
+  description: 'The story in two columns, the people each with a portrait, and one sentence set large.',
   band: 'surface',
   behaviours: ['reveal'],
   slots: [{ name: 'photo', shapes: [{ shape: 'portrait', sizes: '(min-width: 640px) 30vw, 8rem' }] }],
