@@ -12,8 +12,8 @@
 .s-hero-8-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
 .s-hero-8-inner { display: grid; gap: var(--space-gap); padding-block-start: var(--space-gap); }
 .s-hero-8-text { display: grid; gap: var(--space-gap); }
-/* The headline is the one large thing of the page. A line takes the width it is given before it breaks, so a headline made of short sentences keeps each one whole on a line of its own. */
-.s-hero-8-title { max-width: none; text-wrap: wrap; }
+/* The headline is the one large thing of the page: its lines are balanced on a phone, where three short sentences then take three lines of equal weight. */
+.s-hero-8-title { max-width: none; text-wrap: balance; }
 .s-hero-8-lede { max-width: 55ch; font-size: var(--text-lg); color: var(--body); }
 /* On a phone each button takes the whole width, one under the other: the first is inside the first screen. */
 .s-hero-8-actions { display: grid; gap: var(--space-gap); }
@@ -47,6 +47,8 @@
     padding-block-start: var(--space-content);
   }
   .s-hero-8-text { grid-area: text; }
+  /* From here a line takes the whole width before it breaks, so that each sentence of a short headline keeps a line of its own. */
+  .s-hero-8-title { text-wrap: wrap; }
   .s-hero-8-actions { grid-area: actions; display: flex; flex-wrap: wrap; justify-content: flex-end; justify-self: end; align-self: start; }
   .s-hero-8-actions .ui-btn { width: auto; }
   .s-hero-8-lede { grid-area: lede; max-width: 52ch; }

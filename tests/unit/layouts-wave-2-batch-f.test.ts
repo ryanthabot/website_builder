@@ -163,7 +163,8 @@ const DRAWS: Record<Key, Entry> = {
   'about-7': { draws: ['heading', 'team.*.name', 'team.*.role', 'team.*.photo'], leaves: ['paragraphs.*', 'dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.bio', 'badges.*'] },
   // The heading, the story and the small portrait, signed with the owner's name where the wording holds one (issue #217).
   'about-8': { draws: [...ABOUT_STORY.draws, 'ownerName'], leaves: ABOUT_STORY.leaves.filter((path) => path !== 'ownerName') },
-  'about-9': ABOUT_STORY,
+  // The story with its figures, the portrait with a client's line under it, and the people by the place they take (issue #357). No dates, no owner's name, no values, no photograph of a person and no badges.
+  'about-9': { draws: ['heading', 'paragraphs.*', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'team.*.name', 'team.*.role', 'team.*.bio'], leaves: ['dates.*', 'ownerName', 'values.*.title', 'values.*.text', 'team.*.photo', 'badges.*'] },
   // The figures and the story: no photo, no dates and no owner's name.
   'about-10': { draws: ['heading', 'paragraphs.*', 'figures.*.value', 'figures.*.label'], leaves: ['dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.photo', 'team.*.bio', 'badges.*'] },
   // The steps by their number: the icon and the photograph a client may choose for a step are not drawn.
@@ -642,8 +643,8 @@ describe('the eighteen layouts of wave 2, batch F', () => {
   it('write the colours of the dark bands over a dark fill only, and each of the three that ask for the dark band writes them under the band', () => {
     const wrong = BATCH.flatMap((key) => darkFaults(key));
     expect(wrong).toEqual([]);
-    // So that this does not pass by reading nothing.
-    expect(BATCH.filter((key) => darkRolesIn(key) > 0).map((key) => `${key}: ${darkRolesIn(key)}`)).toEqual(['about-9: 2', 'process-5: 3']);
+    // So that this does not pass by reading nothing. Since issue #357 about-9 writes five: its paragraphs and lines in the soft colour of the dark band, the frame of its portrait, its quotation and the numbers of its people.
+    expect(BATCH.filter((key) => darkRolesIn(key) > 0).map((key) => `${key}: ${darkRolesIn(key)}`)).toEqual(['about-9: 5', 'process-5: 3']);
     // features-9 writes none of its own: the base and the shared parts give its heading, its sentence and its cards their colours.
     expect(darkRolesIn('features-9')).toBe(0);
     for (const key of DARK) expect(metaOf(key).band, key).toBe('dark');

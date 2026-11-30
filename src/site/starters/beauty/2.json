@@ -28,7 +28,7 @@
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Three chairs. Three barbers. No fuss.",
+        "eyebrow": "Three chairs. No fuss.",
         "headline": "The chair. The chat. The cut.",
         "subheadline": "Walk in before noon and a chair is usually free. Book after, and it is yours. Every price is on the board, and a hot towel ends the cut.",
         "primaryButton": { "label": "Book a chair", "target": "#contact" },

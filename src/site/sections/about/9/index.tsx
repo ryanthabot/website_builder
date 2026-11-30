@@ -35,13 +35,7 @@ export default function About9({ section, content, ctx }: LayoutProps) {
               ))}
             </ul>
           ) : null}
-        </div>
-        <div class="s-about-9-media" data-reveal="">
-          {/* The frame is an element of its own around the portrait: nothing is drawn over the photograph. */}
-          <div class="s-about-9-frame">
-            <Photo ctx={ctx} photo={about.photo} slot={meta.slots[0]} />
-          </div>
-          {/* One line from a client, under the portrait. */}
+          {/* One line from a client, at the end of the story. */}
           {quote ? (
             <blockquote class="s-about-9-quote">
               <Icon name="quote" class="s-about-9-quote-mark" />
@@ -51,6 +45,12 @@ export default function About9({ section, content, ctx }: LayoutProps) {
               {source ? <footer class="s-about-9-quote-source">{source}</footer> : null}
             </blockquote>
           ) : null}
+        </div>
+        <div class="s-about-9-media" data-reveal="">
+          {/* The frame is an element of its own around the portrait: nothing is drawn over the photograph. */}
+          <div class="s-about-9-frame">
+            <Photo ctx={ctx} photo={about.photo} slot={meta.slots[0]} />
+          </div>
         </div>
         {/* The people, each with the number of the place they take. */}
         {team.length > 0 ? (

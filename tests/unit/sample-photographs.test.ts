@@ -247,7 +247,10 @@ describe('applyStarter', () => {
     expect(JSON.stringify(applied.content).includes(`"photoId":"${photoId}"`)).toBe(true);
     // Known-bad: two uses under one id, a use that names another photograph, and a use whose photograph the wording does not hold.
     const shop = applyStarter(one('beauty/2'));
-    const underOneId = { ...shop, samples: shop.samples.map((use, at) => (at === 1 ? { ...use, photoId: shop.samples[0]!.photoId } : use)) };
+    const first = shop.samples[0]!.photoId;
+    const second = shop.samples[1]!.photoId;
+    // Known-bad: two uses under one id, in the list and in the wording both, as a builder that gave one photograph's id to two slots would.
+    const underOneId = { ...shop, samples: shop.samples.map((use, at) => (at === 1 ? { ...use, photoId: first } : use)), content: JSON.parse(JSON.stringify(shop.content).replaceAll(second, first)) as typeof shop.content };
     expect(useFaults(one('beauty/2'), underOneId)).toEqual(['beauty/2: the slots 0 and 1 share one id']);
     const another = { ...shop, samples: shop.samples.map((use, at) => (at === 0 ? { ...use, sample: 'beauty-1' } : use)) };
     expect(useFaults(one('beauty/2'), another)).toEqual(['beauty/2: the use at 0 does not name the sample of its slot']);
