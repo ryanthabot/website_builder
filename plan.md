@@ -16866,8 +16866,7 @@ export function failure(error: unknown): string {
 
 ```ts
 import { randomBytes } from 'node:crypto';
-// Issue #340: the suite's `test`, which puts a rate key of the test's own on every request, the page's included.
-import { expect, test } from '../helpers/fixture';
+import { expect, test } from '@playwright/test';
 import { library } from '../helpers/vite';
 import { stubTurnstile } from '../helpers/turnstile';
 
@@ -16988,7 +16987,7 @@ const lines = (body: string[]): string => `${body.join('\n')}\n`;
 const quoted = (line: string): string => line.trim().slice(0, 100);
 
 /** The imports of a test in Playwright that load the library, or a helper that needs it, directly: it takes them through `library()` (K.3). */
-const directImports = (spec: string[]): string[] => spec.filter((line) => /^import .* from '\.\.?\//.test(line) && !/from '\.\.\/helpers\/(vite|turnstile|fixture)'/.test(line));
+const directImports = (spec: string[]): string[] => spec.filter((line) => /^import .* from '\.\.?\//.test(line) && !/from '\.\.\/helpers\/(vite|turnstile)'/.test(line));
 
 /** The block of a section that gives `path`: the spec by the heading above it, the others by the line that names them. */
 function blockOf(given: ReturnType<typeof blocks>, path: string) {
@@ -17010,7 +17009,7 @@ function wrongIn(plan: string[], files: Record<string, string> = {}): string[] {
     if ((files[path] ?? file(path)) !== lines(found.body)) wrong.push(`${path} is not the block of the plan that gives it, line for line.`);
     if (path === SPEC) counts[path] = testsOf(found).length;
   }
-  // The spec takes the helper through `library()` (K.3); the stub of the bot check and the suite's fixture (issue #340) need no library, so they are imported.
+  // The spec takes the helper through `library()` (K.3); the stub of the bot check needs no library, so it is imported.
   const spec = blockOf(given, SPEC);
   if (spec) {
     for (const line of directImports(spec.body)) wrong.push(`${SPEC} imports directly what Playwright cannot read, and takes through \`library()\`: ${quoted(line)}`);

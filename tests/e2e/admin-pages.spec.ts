@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto';
-// Issue #340: the suite's `test`, which puts a rate key of the test's own on every request, the page's included.
-import { expect, test } from '../helpers/fixture';
+import { expect, test } from '@playwright/test';
 import { library } from '../helpers/vite';
 import { stubTurnstile } from '../helpers/turnstile';
 
