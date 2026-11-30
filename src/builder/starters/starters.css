@@ -11,10 +11,10 @@
   margin-top: 12px;
 }
 
-/* The cards: one grid that reads as a whole. Four in a row on a desk, three where the block narrows, two on a phone. */
+/* The cards: one grid that reads as a whole. Three in a row on a desk (issue #350: four made each card too small to show a design with its photographs), two on a phone. */
 .b-pick-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
@@ -45,12 +45,12 @@
   box-shadow: var(--b-shadow);
 }
 
-/* The picture of the design: its top, at four to three. Its room is kept before it arrives, so nothing moves. */
+/* The picture of the design: its top, the header and the whole hero, at 640 to 550. Its room is kept before it arrives, so nothing moves. */
 .b-pick-img {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 640 / 550;
   border-bottom: 1px solid var(--b-line);
   background: var(--b-canvas);
   object-fit: cover;
@@ -74,13 +74,7 @@
   line-height: 1.35;
 }
 
-@media (max-width: 60rem) {
-  .b-pick-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-/* On a phone: two in a row, as a thumb finds them. */
+/* On a phone: two in a row, as a thumb finds them. Between a desk and a phone the three stay: the block is at most 60rem wide, and three cards of it are still wide enough to read. */
 @media (max-width: 47.99rem) {
   .b-pick-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -29,7 +29,12 @@
         "headline": "Keep the wheels turning.",
         "subheadline": "We sell, fix and fit bikes of every kind, from a child's first to a well-loved vintage frame. No appointment needed for a look.",
         "primaryButton": { "label": "Book a service", "target": "#contact" },
-        "secondaryButton": { "label": "How repairs work", "target": "#process" }
+        "secondaryButton": { "label": "How repairs work", "target": "#process" },
+        "photo": {
+          "sample": "retail-1",
+          "alt": "A mechanic working on a bike at a stand in a bike shop",
+          "focus": { "x": 55, "y": 50 }
+        }
       },
       "process": {
         "heading": "How repairs work",
