@@ -1,4 +1,4 @@
-import { Button, Card, Container, Photo, Section, isSample, shown } from '../../../parts';
+import { Button, Card, Container, Figure, Photo, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { Button as ButtonContent, ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -19,13 +19,13 @@ export default function Hero6({ section, content, ctx }: LayoutProps) {
   const subheadline = shown(hero.subheadline);
   const primary = ready(hero.primaryButton) ? hero.primaryButton : undefined;
   const secondary = ready(hero.secondaryButton) ? hero.secondaryButton : undefined;
+  const facts = hero.facts ?? [];
   return (
     <Section section={section} meta={meta}>
-      {/* The photo runs from edge to edge, and the veil lies over it. No text stands on either: both take no pointer. */}
+      {/* The photograph runs from edge to edge. No word stands on it: every word is on the card, which is opaque. */}
       <div class="s-hero-6-stage">
         <Photo ctx={ctx} photo={hero.photo} slot={meta.slots[0]} class="s-hero-6-photo" />
-        <div class="s-hero-6-veil" aria-hidden="true" />
-        {/* The card: the shared one, opaque in the surface colour, standing over the photo at the left. Every word is on it. */}
+        {/* The card: the shared one, opaque in the surface colour, standing over the photograph at the left. */}
         <Container class="s-hero-6-wrap">
           <Card class="s-hero-6-card">
             {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
@@ -40,6 +40,17 @@ export default function Hero6({ section, content, ctx }: LayoutProps) {
                 {primary ? <Button href={address(ctx, primary.target)}>{primary.label}</Button> : null}
                 {secondary ? <Button variant="secondary" href={address(ctx, secondary.target)}>{secondary.label}</Button> : null}
               </div>
+            ) : null}
+            {/* The figures, on one row under a hairline: the numbers a visitor compares before booking (issue #359). The label of a figure is a
+                marketing line, so the mark of an example goes on it and nowhere else: the figure itself is a fact. */}
+            {facts.length > 0 ? (
+              <ul class="s-hero-6-facts">
+                {facts.map((figure, index) => (
+                  <li key={index}>
+                    <Figure value={figure.value} label={figure.label} class="s-hero-6-figure" {...isSample(ctx, section.id, `facts.${index}.label`, figure.label)} />
+                  </li>
+                ))}
+              </ul>
             ) : null}
           </Card>
         </Container>

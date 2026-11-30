@@ -1,27 +1,161 @@
+/*
+ * A photograph from one edge of the page to the other, with the story on a card over it (issue #359). Then the team as name badges, and one
+ * sentence from a client to close. The section keeps no room of its own above and under the band, so the photograph runs from the hairline of the
+ * section above it to the hairline of the section under it.
+ */
+.s-about-6 { padding-block: 0; }
 .s-about-6-band { display: grid; }
-
-/* The photo is drawn in the shape its slot asks for, the kit's wide band, so what a visitor chose to keep in frame is
-   what the page shows. On a phone it is cropped shorter. */
+/* The photograph is drawn in the shape its slot asks for, the kit's wide band, so what a visitor chose to keep in frame is what the page
+ * shows. On a phone it is cropped shorter. */
 .s-about-6-photo { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 .s-about-6-over { display: grid; }
 
-/* The card of the story. It comes up over the lower corner of the photo and is set above it, so its solid fill stands
-   between every word and the photograph. Its room above its first word is at least what it has over the photo, so no
-   word stands beside the photograph: under creative at 390px the heading ran onto two lines, the first still over the
-   photo, and the audit could not read it. */
+/* The card of the story. It comes up over the photograph and is solid, so its fill stands between every word and the photograph. */
 .s-about-6-card {
   position: relative;
   display: grid;
   gap: var(--space-content);
   max-width: 40rem;
-  margin-block-start: calc(0px - var(--space-section));
+  margin-block-start: calc(-1 * var(--space-section));
   padding-block-start: max(var(--pad-card), var(--space-section));
 }
 .s-about-6-story { display: grid; gap: var(--pad-item); }
-.s-about-6-para { color: var(--body); overflow-wrap: anywhere; }
+.s-about-6-para { max-width: 60ch; color: var(--body); overflow-wrap: anywhere; }
+
+/* The figures on one row under a hairline, a line between two, at the foot of the card: the numbers a visitor compares stand in a column. */
+.s-about-6-figures {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-gap);
+  padding-block-start: var(--space-gap);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+}
+.s-about-6-figures li { min-width: 0; }
+.s-about-6-figures li + li { padding-inline-start: var(--space-gap); border-inline-start: var(--border-w) var(--border-style) var(--line); }
+.s-about-6-figures .ui-figure { gap: var(--space-gap); }
+.s-about-6-figures .ui-figure-value { font-size: var(--text-xl); font-variant-numeric: tabular-nums lining-nums; }
+.s-about-6-figures .ui-figure-label { overflow-wrap: anywhere; }
+
+.s-about-6-rest { display: grid; gap: var(--space-content); padding-block: var(--space-content) var(--space-section); }
+
+/*
+ * The team as name badges: a badge a person, ruled as the cards of the theme are, with the initials of their name in a round mark, what they do
+ * in small capitals, their name under it, and a line about them under both. On a phone the badges stand one under another; from 560px two
+ * abreast, from 1024px four. A last badge alone under a full row takes the whole row, so no cell stands empty at one of its ends.
+ */
+.s-about-6-team { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
+.s-about-6-badge {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'monogram who'
+    'monogram bio';
+  gap: var(--space-gap);
+  align-content: start;
+  min-width: 0;
+  padding: var(--pad-card);
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+}
+.s-about-6-monogram {
+  grid-area: monogram;
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-pill);
+  background: var(--action);
+  color: var(--on-action);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-wide);
+}
+.s-about-6-who { grid-area: who; display: grid; gap: 0.25rem; align-content: center; min-width: 0; }
+.s-about-6-role {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: var(--eyebrow-transform);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.s-about-6-name { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-about-6-bio { grid-area: bio; font-size: var(--text-sm); color: var(--body); overflow-wrap: anywhere; }
+
+/* One sentence from a client, to close: large, in the display face, with the mark of a quotation over it in the colour of links. */
+.s-about-6-quote {
+  display: grid;
+  gap: var(--space-gap);
+  max-width: 44rem;
+  padding-block-start: var(--space-content);
+  border-block-start: var(--border-w) var(--border-style) var(--line);
+}
+.s-about-6-mark { font-family: var(--font-display); font-size: var(--text-3xl); font-weight: var(--weight-display); line-height: 0.7; color: var(--action-text); }
+.s-about-6-quote-text {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  text-transform: var(--heading-transform);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.s-about-6-source {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: var(--eyebrow-transform);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 560px) {
+  .s-about-6-team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* In two: a third, a fifth, a seventh, each alone under a full row. */
+  .s-about-6-badge:last-child:nth-child(odd):not(:only-child) {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-areas: 'monogram who bio';
+    column-gap: var(--space-content);
+    align-items: center;
+  }
+}
 
 @media (min-width: 880px) {
-  .s-about-6-photo { aspect-ratio: 21 / 9; }
-  /* From 880px the card sits over the lower right corner and hangs a little under the band. */
-  .s-about-6-card { justify-self: end; margin-block-start: calc(0px - var(--space-content)); padding-block-start: max(var(--pad-card), var(--space-content)); }
+  /* The photograph fills the band and the card stands over it at its end, with the room of a section above it and under it: the photograph
+   * shows at the card's left and in that room. */
+  .s-about-6-band { position: relative; isolation: isolate; }
+  .s-about-6-photo { position: absolute; inset: 0; z-index: 0; height: 100%; aspect-ratio: auto; pointer-events: none; }
+  .s-about-6-over { position: relative; z-index: 1; padding-block-end: var(--space-section); }
+  .s-about-6-card { justify-self: end; margin-block-start: var(--space-section); }
+}
+
+@media (min-width: 1024px) {
+  .s-about-6-team { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* The lone rule of two columns is kept, for a fifth and a ninth. With three, six or seven people the badges stand three abreast, so that
+   * every row is filled; where a browser cannot read `:has()`, four abreast as before. */
+  .s-about-6-badge:last-child:nth-child(odd):not(:only-child) { grid-column: auto; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'monogram who' 'monogram bio'; column-gap: var(--space-gap); align-items: stretch; }
+  .s-about-6-badge:last-child:nth-child(3n + 1):not(:only-child), .s-about-6-badge:last-child:nth-child(4n + 1):not(:only-child) {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-areas: 'monogram who bio';
+    column-gap: var(--space-content);
+    align-items: center;
+  }
+}
+
+@supports selector(:has(*)) {
+  /* A badge with no initials, for a person whose name is not typed yet: the words take the badge's whole width. */
+  .s-about-6-badge:not(:has(> .s-about-6-monogram)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'who' 'bio'; }
+}
+
+@supports selector(:has(*)) {
+  @media (min-width: 1024px) {
+    .s-about-6-team:has(> :nth-child(3):last-child), .s-about-6-team:has(> :nth-child(6):last-child), .s-about-6-team:has(> :nth-child(7):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
 }

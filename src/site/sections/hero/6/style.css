@@ -1,32 +1,49 @@
 /*
- * The photo fills the stage from edge to edge, and the veil lies over it. Both are only the backdrop of the card, and
- * take no pointer. The photo opens the section at its very top, as hero-2's does: no header lies over a hero, so the
- * room of a section above it would only stand as an empty dark band over the photo (issue #263).
+ * The photograph runs from edge to edge at the very top of the section (issue #263), and the card stands over it: the card is opaque, so no
+ * word stands on the photograph, on any band.
+ *
+ * On a phone the photograph is a window at the top of the section, never taller than two fifths of a first screen (390 by 844, issue #359):
+ * the card comes up over its foot, so the headline stands on the photograph's last inches, and the headline and the first button are inside
+ * the first screen. From 880px the photograph fills the whole stage and the card stands at the left, in the middle of its height, with the
+ * subject of the photograph showing at its right.
  */
 .s-hero-6 { padding-block: 0; }
 .s-hero-6-stage { position: relative; isolation: isolate; display: grid; }
-.s-hero-6-photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.s-hero-6-photo { position: relative; z-index: 0; display: block; width: 100%; height: min(70vw, 17.5rem); object-fit: cover; }
 .s-hero-6-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.s-hero-6-veil { position: absolute; inset: 0; background: var(--scrim-30); pointer-events: none; }
-/* On a phone the photo shows above the card and under it. */
-.s-hero-6-wrap { position: relative; display: grid; align-items: end; padding-block: clamp(5rem, 18vw, 9rem) var(--space-section); }
-/* The card stands at the start side. It is opaque, so the audit measures every word on it. */
-.s-hero-6-card {
+.s-hero-6-wrap { position: relative; z-index: 1; display: grid; margin-block-start: calc(-1 * var(--space-content)); padding-block: 0 var(--space-section); }
+.s-hero-6-card { display: grid; justify-items: start; gap: var(--space-gap); width: 100%; padding: var(--pad-card); }
+/* The headline is the one large thing in the card. It is capped so that a line of it holds a short sentence under every theme. */
+.s-hero-6-title { max-width: 16ch; font-size: min(var(--text-3xl), 3.5rem); }
+.s-hero-6-lede { max-width: 44ch; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; }
+/* On a phone the buttons stand one under the other, each the width of the card: a thumb finds either. */
+.s-hero-6-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); width: 100%; padding-block-start: var(--space-gap); }
+
+/* The figures on one row under a hairline, a line between two: the numbers a visitor compares before booking, so they stand in a column of
+ * their own. A last one never drops under the others, whatever the width. */
+.s-hero-6-facts {
   display: grid;
-  justify-items: start;
-  gap: var(--space-gap);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   width: 100%;
-  max-width: 36rem;
-  padding-block: var(--space-content);
+  gap: var(--space-gap);
+  padding-block-start: var(--space-gap);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
 }
-.s-hero-6-title { max-width: 18ch; }
-.s-hero-6-lede { max-width: 44ch; font-size: var(--text-lg); color: var(--body); }
-.s-hero-6-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); padding-block-start: var(--space-gap); }
+.s-hero-6-facts li { min-width: 0; }
+.s-hero-6-facts li + li { padding-inline-start: var(--space-gap); border-inline-start: var(--border-w) var(--border-style) var(--line); }
+.s-hero-6-facts .ui-figure { gap: var(--space-gap); }
+.s-hero-6-facts .ui-figure-value { font-size: var(--text-xl); font-variant-numeric: tabular-nums lining-nums; }
+.s-hero-6-facts .ui-figure-label { overflow-wrap: anywhere; }
 
 @media (min-width: 880px) {
-  /* From 880px the card stands in the middle of the height of the photo, with the photo showing at its right. */
-  .s-hero-6-wrap { align-items: center; min-height: 30rem; padding-block: var(--space-content); }
+  /* From 880px the photograph fills the stage, and the card stands in the middle of its height at the left: the photograph shows above it,
+   * under it and at its right. */
+  .s-hero-6-photo { position: absolute; inset: 0; z-index: 0; height: 100%; pointer-events: none; }
+  .s-hero-6-wrap { align-items: center; justify-items: start; min-height: 40rem; margin-block-start: 0; padding-block: var(--space-section); }
+  .s-hero-6-card { max-width: 34rem; }
+  .s-hero-6-actions { display: flex; flex-wrap: wrap; width: auto; }
 }
 
-/* A veil and what stands on it lie over the photo: the line of a slot left empty would be covered, so the builder shows the slot without it (issue #235). */
+/* The photograph and the card lie over the stage: the line of a slot left empty would be covered, so the builder shows the slot without it (issue #235). */
 .s-hero-6-photo.ui-photo-placeholder::after { content: none; }
