@@ -179,7 +179,8 @@ const DRAWS: Record<Key, Entry> = {
   'hero-7': HERO_WITH_PHOTO,
   // The words, the buttons, the photo and the figures: everything a hero carries.
   'hero-8': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'photo', 'facts.*.value', 'facts.*.label'], leaves: [] },
-  'hero-9': HERO_WITH_PHOTO,
+  // The label, the headline, the sentence, the two buttons, the photograph and the figures, in ruled rows (issue #361): everything a hero carries.
+  'hero-9': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'photo', 'facts.*.value', 'facts.*.label'], leaves: [] },
   // The words, the buttons and the figures: no photo, as its row names none.
   'hero-10': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'facts.*.value', 'facts.*.label'], leaves: ['photo'] },
   'gallery-5': { draws: ['heading', 'photos.*'], leaves: [] },
@@ -1000,15 +1001,70 @@ describe('the eighteen layouts of wave 2, batch G', () => {
     expect(read(pageOf('hero-7').replaceAll('s-hero-7-closer" aria-hidden="true"', 's-hero-7-closer"')).elements.filter((element) => element.classes.includes('s-hero-7-layer') && element.hidden).length).toBe(0);
   });
 
-  it('hero-9 signs with the business name, because a hero carries no name of its own', () => {
-    const business = buildFixtureContent(designOf('hero-9')).site.businessName;
-    expect(pageOf('hero-9')).toContain(`<p class="s-hero-9-name">${escaped(business)}</p>`);
+  /** The things of hero-9 in the order the page holds them, by the class that opens each: the headline, the sentence, the buttons, the photograph, the figures. */
+  const heroOrder = (html: string): string[] =>
+    ['s-hero-9-title"', 's-hero-9-lede"', 's-hero-9-actions"', 's-hero-9-figure"', 's-hero-9-facts"']
+      .map((mark) => ({ mark, at: html.indexOf(mark) }))
+      .filter((one) => one.at !== -1)
+      .sort((one, other) => one.at - other.at)
+      .map((one) => one.mark);
+  /**
+   * What is wrong with the order of hero-9 (issue #361): the headline, the sentence and the buttons stand before the photograph, so that on a phone
+   * the headline and the first button are read above it, and the figures, where the wording holds any, stand last. What the wording leaves out is
+   * not looked for.
+   */
+  const orderFaults = (html: string): string[] => {
+    const order = heroOrder(html);
+    const wanted = ['s-hero-9-title"', 's-hero-9-lede"', 's-hero-9-actions"', 's-hero-9-figure"', 's-hero-9-facts"'].filter((mark) => order.includes(mark));
+    return order.join(' ') === wanted.join(' ') ? [] : [`the page holds ${order.join(', ')}, where it holds the headline, the sentence, the buttons, the photograph and the figures in that order`];
+  };
+  /** The rows of the figures of hero-9: whether the figure and its label stand in each. */
+  const figuresOf = (html: string): { value: boolean; label: boolean }[] =>
+    [...html.matchAll(/<li class="s-hero-9-fact">([\s\S]*?)<\/li>/g)].map((found) => ({ value: /<span class="ui-figure-value">[^<]+<\/span>/.test(found[1]!), label: /<span class="ui-figure-label"[^>]*>[^<]+<\/span>/.test(found[1]!) }));
+  /** What is wrong with the figures of hero-9: not one row a figure; a row without its figure, or without its label. */
+  const figureFaults = (html: string, facts: number): string[] => {
+    const rows = figuresOf(html);
+    const wrong: string[] = [];
+    if (rows.length !== facts) wrong.push(`${rows.length} rows of figures are drawn, where the wording holds ${facts} figures`);
+    rows.forEach((row, at) => {
+      if (!row.value) wrong.push(`row ${at + 1} of the figures stands without its figure`);
+      if (!row.label) wrong.push(`row ${at + 1} of the figures stands without its label`);
+    });
+    return wrong;
+  };
+
+  it('hero-9 holds the headline, the sentence and the buttons before the photograph, and the figures in ruled rows after them; its first button is filled and its second quiet, and it writes no name', () => {
+    for (const size of SIZES) {
+      const hero = buildFixtureContent(designOf('hero-9'), size).sections.hero as { facts?: unknown[] };
+      expect(orderFaults(pageOf('hero-9', size)), `hero-9, ${size} wording`).toEqual([]);
+      expect(figureFaults(pageOf('hero-9', size), (hero.facts ?? []).length), `hero-9, ${size} wording`).toEqual([]);
+    }
+    // So that this does not pass by reading nothing: the default wording holds three figures, and the least holds none.
+    expect((buildFixtureContent(designOf('hero-9')).sections.hero as { facts: unknown[] }).facts.length).toBe(3);
+    expect(((buildFixtureContent(designOf('hero-9'), 'min').sections.hero as { facts?: unknown[] }).facts ?? []).length).toBe(0);
+    const page = pageOf('hero-9');
+    // One filled button and one quiet one, no arrow of the layout, and no name of the business: the header carries it, and the page is the same under another name.
+    expect([...page.matchAll(/<a class="ui-btn ui-btn-(\w+)" href/g)].map((found) => found[1])).toEqual(['primary', 'secondary']);
+    expect(opened(page, 'svg')).toBe(0);
+    expect(page).not.toContain(escaped(buildFixtureContent(designOf('hero-9')).site.businessName));
     expect(pageWith('hero-9', 'default', (_section, content) => {
       content.site.businessName = 'Another business';
-    })).toContain('<p class="s-hero-9-name">Another business</p>');
-    // Its two buttons are quiet links whose words end them, with the arrow of the layout after them.
-    expect(opened(pageOf('hero-9'), 'svg')).toBe(2);
-    expect(pageOf('hero-9')).toMatch(/<a class="ui-btn ui-btn-ghost" href="#contact">Get a quote<svg/);
+    })).toBe(page);
+    // Known-bad: the photograph set before the sentence, as a hero that opens with it.
+    const photoAt = page.indexOf('<div class="s-hero-9-figure">');
+    const photo = page.slice(photoAt, page.indexOf('</div>', photoAt) + '</div>'.length);
+    const opening = page.slice(0, photoAt) + page.slice(photoAt + photo.length);
+    expect(orderFaults(opening.replace('<div class="s-hero-9-text">', `${photo}<div class="s-hero-9-text">`))).toHaveLength(1);
+    expect(orderFaults(opening.replace('<div class="s-hero-9-text">', `${photo}<div class="s-hero-9-text">`))[0]).toMatch(/s-hero-9-figure", s-hero-9-lede"/);
+    // Known-bad: the figures set above the photograph.
+    const factsAt = page.indexOf('<ul class="s-hero-9-facts">');
+    const facts = page.slice(factsAt, page.indexOf('</ul>', factsAt) + '</ul>'.length);
+    const without = page.slice(0, factsAt) + page.slice(factsAt + facts.length);
+    expect(orderFaults(without.replace('<div class="s-hero-9-figure">', `${facts}<div class="s-hero-9-figure">`))).toHaveLength(1);
+    // Known-bad: a figure taken out of its row, and a row taken off the page.
+    expect(figureFaults(page.replace(/<span class="ui-figure-value">[^<]+<\/span>/, '<span class="ui-figure-value"></span>'), 3)).toEqual(['row 1 of the figures stands without its figure']);
+    expect(figureFaults(page.replace(/<span class="ui-figure-label"[^>]*>[^<]+<\/span>/, '<span class="ui-figure-label"></span>'), 3)).toEqual(['row 1 of the figures stands without its label']);
+    expect(figureFaults(without, 3)).toEqual(['0 rows of figures are drawn, where the wording holds 3 figures']);
   });
 
   it('hero-10 puts the first figure on its block in the highlight colour, and the other figures beside or under it', () => {

@@ -23,7 +23,7 @@
 .s-contact-9-steps { display: grid; border-block-start: var(--border-w) var(--border-style) var(--line); }
 .s-contact-9-step {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
   column-gap: var(--pad-item);
   align-items: baseline;
   padding-block: var(--pad-item);
@@ -47,8 +47,7 @@
 .s-contact-9-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: inherit; overflow-wrap: anywhere; }
 .s-contact-9-link:hover { color: var(--action-text); }
 .s-contact-9-hours { display: inline-flex; align-items: center; min-height: var(--tap-min); overflow-wrap: anywhere; }
-.s-contact-9-address { display: grid; padding-block: var(--pad-item); }
-.s-contact-9-line { display: block; min-height: 1.5em; overflow-wrap: anywhere; }
+.s-contact-9-line { display: inline-flex; align-items: center; min-height: var(--tap-min); overflow-wrap: anywhere; }
 
 @media (min-width: 880px) {
   /* Two columns: the heading, and under it the steps and the ways to make contact, in the column that has room for a long heading; the narrow

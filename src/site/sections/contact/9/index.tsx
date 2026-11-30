@@ -141,15 +141,14 @@ export default function Contact9({ section, content, site, ctx }: LayoutProps) {
                   </a>
                 </li>
               ) : null}
-              {lines.length > 0 ? (
-                <li class="s-contact-9-address">
-                  {lines.map((line, index) => (
-                    <span class="s-contact-9-line" key={index}>
-                      {line}
-                    </span>
-                  ))}
-                </li>
-              ) : null}
+              {lines.length > 0
+                ? lines.map((line, index) => (
+                    // Each line of the address is a row of its own, as tall as its own line: a row that held two lines held room under the first (issue #268).
+                    <li key={index}>
+                      <span class="s-contact-9-line">{line}</span>
+                    </li>
+                  ))
+                : null}
               {hours.map((row, index) => (
                 <li key={index}>
                   <span class="s-contact-9-hours">{row.days}: {row.time}</span>

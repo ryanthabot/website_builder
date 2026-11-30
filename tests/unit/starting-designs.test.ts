@@ -138,7 +138,7 @@ const SHAPE_OF: Record<number, string> = {
   6: 'a card on a dark field',
   7: 'a panel over the words',
   8: 'a panel over the words',
-  9: 'a narrow column of words',
+  9: 'a wide headline over words beside a panel',
   10: 'a block in the highlight colour at the left',
 };
 const shapeOf = (starter: Starter): string | undefined => SHAPE_OF[layoutOf(starter, 'hero')!];
@@ -314,9 +314,9 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
     const used = layoutsUsed(STARTERS);
     console.log(`The twenty starting designs use ${used.size} different layouts.`);
     expect(used.size).toBeGreaterThanOrEqual(60);
-    // Known-bad: every section on its first layout leaves one layout for each type the twenty use.
+    // Known-bad: every section on its first layout leaves one layout for each type the twenty use. Since the redesign of professional/1 (issue #361) the Accountant also carries an offers, a features, a gallery and a FAQ section, so their first layouts stand here too.
     const flat = STARTERS.map((starter) => withDesign(starter, (design) => design.sections.forEach((section) => (section.layout = 1))));
-    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'footer-1', 'header-1', 'hero-1', 'about-1', 'process-1'].sort());
+    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'faq-1', 'features-1', 'footer-1', 'gallery-1', 'header-1', 'hero-1', 'offers-1', 'about-1', 'process-1'].sort());
   });
 
   it('the two of one industry differ in theme and in at least four layouts', () => {

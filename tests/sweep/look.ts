@@ -59,6 +59,11 @@ export interface Probe {
    * what a slot leaves empty (issue #314, item 37). The gallery serves it at `<size>-sheet.html`.
    */
   sheet?: boolean;
+  /**
+   * The height of the window the reading is taken in (issue #361): 800 where it is left out. A reading of the first screen of a phone
+   * names 844, the height of its screen.
+   */
+  height?: number;
 }
 
 /** Waits for the fonts and the images of the page. Runs in the page. */
@@ -548,8 +553,8 @@ const KNOWN_BAD_LOGOS: Numbers = { logos: 7, perRow: [3, 3, 1], first: 115, last
  * holds a lone item in the middle of the row, as the last person of a team stands on a phone. Runs in the page.
  */
 export function rowsOf(layout: string): Numbers {
-  // The last word of the class of the grid: ".s-about-4-values" is "values".
-  const grids: Record<string, string> = { 'about-4': 'values', 'about-7': 'grid', 'faq-4': 'groups', 'features-6': 'groups', 'pricing-9': 'grid' };
+  // The last word of the class of the grid: ".s-about-4-values" is "values". Since issue #361 about-7 lays its people in a list of one column, read here as a grid of one cell a row.
+  const grids: Record<string, string> = { 'about-4': 'values', 'about-7': 'list', 'faq-4': 'groups', 'features-6': 'groups', 'pricing-9': 'grid' };
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const grid = root.querySelector(`.s-${layout}-${grids[layout]}`)!;
   const box = grid.getBoundingClientRect();
@@ -699,10 +704,11 @@ const KNOWN_BAD_TEAM: Record<number, Numbers> = {
  * the first count that cannot fill its row where the page is read, as `logosOf` takes the eighth logo away. On a phone, where two stand side by
  * side, that is one person alone; from 640px, where three do, it is four; from 1024px, where four do, it is five. What is read of them is what
  * `rowsOf` reads of a grid, and the width of the grid itself. Changes the page, so each page is read once. Runs in the page.
+ * Since issue #361 about-7 is a list of one person a row (`.s-about-7-list`): two tracks are counted never, and two people are kept, one under the other.
  */
 export function teamOf(layout: string): Numbers {
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
-  const grid = root.querySelector(`.s-${layout}-grid`) as HTMLElement;
+  const grid = root.querySelector(`.s-${layout}-list`) as HTMLElement;
   const tracks = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
   const keep = document.documentElement.clientWidth < 640 ? 1 : tracks + 1;
   while (grid.children.length > keep) grid.lastElementChild!.remove();
@@ -1842,7 +1848,7 @@ export type Built = (page: Page, layout: string, theme: string) => Promise<void>
 
 /** What the reading of one probe gives on the page it names: the page of its layout on the gallery, at its width and with its wording; or its built page. */
 export async function read(page: Page, probe: Probe, theme: string, built?: Built): Promise<Reading> {
-  await page.setViewportSize({ width: probe.width, height: 800 });
+  await page.setViewportSize({ width: probe.width, height: probe.height ?? 800 });
   if (probe.built) {
     await built!(page, probe.layout, theme);
     await page.evaluate(settle);
@@ -1875,3 +1881,145 @@ export async function read(page: Page, probe: Probe, theme: string, built?: Buil
   const numbers = (await page.evaluate(probe.probe, probe.layout)) as Numbers;
   return { numbers, faults: probe.faults(numbers) };
 }
+
+/**
+ * Issue #361, the redesign of the Accountant (professional/1): the readings of its layouts changed in place. Each is given first the numbers of its
+ * fault, and must report it; then the page as it is must stand right, under the ten themes.
+ */
+
+/**
+ * The first screen of a phone, on the BUILT page, at the top of the page: where the headline of the hero ends, where its first button ends, how many
+ * pixels of its photograph stand inside the screen, and the height of the screen. Runs in the page.
+ */
+export function firstScreenOf(layout: string): Numbers {
+  window.scrollTo(0, 0);
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const half = (value: number): number => Math.round(value * 2) / 2;
+  const found = [root.querySelector('h1'), root.querySelector('.ui-btn'), root.querySelector('.ui-photo')];
+  const [headline, button, photo] = found.map((element) => (element ? element.getBoundingClientRect() : null));
+  const screen = window.innerHeight;
+  const shown = photo ? Math.max(0, Math.min(photo.bottom, screen) - Math.max(photo.top, 0)) : 0;
+  return {
+    screen,
+    read: found.filter((element) => element !== null).length,
+    headline: headline ? half(headline.bottom) : 0,
+    button: button ? half(button.bottom) : 0,
+    photo: half(shown),
+  };
+}
+
+/** What is wrong with the first screen of a phone: something not read; the headline or the first button under the foot of the screen; a photograph that takes more than half of it. */
+const firstScreenFaults =
+  ({ screen, read, headline, button, photo }: Numbers): string[] => [
+    ...((read as number) !== 3 ? [`the headline, the first button or the photograph was not found (${read} of 3 read)`] : []),
+    ...((headline as number) > (screen as number) ? [`the headline ends at ${headline}px, under the foot of the first screen (${screen}px)`] : []),
+    ...((button as number) > (screen as number) ? [`the first button ends at ${button}px, under the foot of the first screen (${screen}px)`] : []),
+    ...((photo as number) > (screen as number) / 2 ? [`the photograph takes ${photo}px of the first screen (${screen}px), more than half of it`] : []),
+  ];
+
+/** On the page of the layout alone, from 880px: the box of its words and the box of its photograph. Runs in the page. */
+export function photoBesideOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const half = (value: number): number => Math.round(value * 2) / 2;
+  const box = (element: Element): Record<string, number> => {
+    const rect = element.getBoundingClientRect();
+    return { left: half(rect.left), right: half(rect.right), top: half(rect.top), bottom: half(rect.bottom), width: half(rect.width), height: half(rect.height) };
+  };
+  const text = root.querySelector(`.s-${layout}-text`);
+  const photo = root.querySelector('.ui-photo');
+  if (!text || !photo) return { read: 0, textRight: 0, photoLeft: 0, textTop: 0, textBottom: 0, photoTop: 0, photoBottom: 0, photoWidth: 0, photoHeight: 0 };
+  const words = box(text);
+  const picture = box(photo);
+  return {
+    read: 2,
+    textRight: words.right!, photoLeft: picture.left!, textTop: words.top!, textBottom: words.bottom!, photoTop: picture.top!, photoBottom: picture.bottom!, photoWidth: picture.width!, photoHeight: picture.height!,
+  };
+}
+
+/** What is wrong with the photograph beside the words of hero-9: nothing read; a photograph that begins over the words; words that stand above or under it instead of beside it. */
+const photoBesideFaults =
+  ({ read, textRight, photoLeft, textTop, textBottom, photoTop, photoBottom }: Numbers): string[] => [
+    ...((read as number) !== 2 ? [`the words or the photograph were not found (${read} of 2 read)`] : []),
+    ...((photoLeft as number) < (textRight as number) + 1 ? [`the photograph begins at ${photoLeft}px, over the words, which end at ${textRight}px`] : []),
+    ...((textBottom as number) < (photoTop as number) + 1 || (textTop as number) > (photoBottom as number) - 1 ? [`the words stand from ${textTop}px to ${textBottom}px and the photograph from ${photoTop}px to ${photoBottom}px: not beside one another`] : []),
+  ];
+
+/** The rows of the people of about-7: where the number, the name and the line of each row begin, from the left of the page. Runs in the page. */
+export function peopleOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const half = (value: number): number => Math.round(value * 2) / 2;
+  const people = root.querySelector(`.s-${layout}-list`)!;
+  const lefts = (selector: string): number[] => [...people.querySelectorAll(selector)].map((one) => half(one.getBoundingClientRect().left));
+  return { rows: people.children.length, numbers: lefts(`.s-${layout}-number`), names: lefts(`.s-${layout}-name`), lines: lefts(`.s-${layout}-bio`) };
+}
+
+/** What is wrong with the rows of the people of about-7: no row read; a number, a name or a line that does not begin where the others begin, so the rows read as a ledger's lines do. */
+const peopleFaults =
+  ({ rows, numbers, names, lines }: Numbers): string[] => [
+    ...((rows as number) === 0 ? ['no row of a person was found (0 read)'] : []),
+    ...([['number', numbers], ['name', names], ['line', lines]] as [string, number[]][]).flatMap(([what, lefts]) =>
+      lefts.length === 0 ? [] : spreadOf(lefts) > 1 ? [`the ${what} of the rows does not begin at one place: ${list(lefts)} from the left of the page`] : []),
+  ];
+
+/** The cells of features-8 by row: how many cells, how many titles a row, and how far the titles of a row spread from one height, and the lines. Runs in the page. */
+export function ruledCellsOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const grid = root.querySelector(`.s-${layout}-grid`)!;
+  const half = (value: number): number => Math.round(value * 2) / 2;
+  const rows: { top: number; titles: number[]; lines: number[] }[] = [];
+  for (const cell of grid.children) {
+    const top = half(cell.getBoundingClientRect().top);
+    let row = rows.find((one) => Math.abs(one.top - top) <= 1);
+    if (!row) rows.push((row = { top, titles: [], lines: [] }));
+    const title = cell.querySelector(`.s-${layout}-title`);
+    const line = cell.querySelector(`.s-${layout}-text`);
+    if (title) row.titles.push(half(title.getBoundingClientRect().top));
+    if (line) row.lines.push(half(line.getBoundingClientRect().top));
+  }
+  return { cells: grid.children.length, rows: rows.map((row) => row.titles.length), titles: rows.map((row) => (row.titles.length > 0 ? spreadOf(row.titles) : 0)), lines: rows.map((row) => (row.lines.length > 0 ? spreadOf(row.lines) : 0)) };
+}
+
+/** What is wrong with the ruled cells of features-8: no cell read; in a row, titles that do not begin at one height, or lines that do not. */
+const ruledCellFaults =
+  ({ cells, rows, titles, lines }: Numbers): string[] => [
+    ...((cells as number) === 0 ? ['no cell was found (0 read)'] : []),
+    ...(rows as number[]).flatMap((count, at) => [
+      ...((titles as number[])[at]! > 1 ? [`in row ${at + 1} of the cells the titles do not begin at one height: they spread ${(titles as number[])[at]}px`] : []),
+      ...((lines as number[])[at]! > 1 ? [`in row ${at + 1} of the cells the lines do not begin at one height: they spread ${(lines as number[])[at]}px`] : []),
+    ]),
+  ];
+
+/** What the crop reading gives for hero-9 with its crop set on the picture alone, from the box of each width: the harness's square stand-in stands a quarter of the box's height off its foot at 390px (four to three), and the box's height less its width at 1280px (twenty-one to nine). */
+const KNOWN_BAD_CROP_361: Record<number, Probe['knownBad']> = { 1280: { numbers: { photos: 1, off: [387] }, faults: 1 }, 390: { numbers: { photos: 1, off: [87.5] }, faults: 1 } };
+/** Planted: what `firstScreenOf` gives for a hero whose photograph opens the page and pushes its first button under the foot of the screen. */
+const KNOWN_BAD_FIRST_SCREEN: Numbers = { screen: 844, read: 3, headline: 300, button: 870, photo: 460 };
+/** Planted: what `besideOf` gives for a hero whose photograph begins over the words, with other words under it. */
+const KNOWN_BAD_BESIDE: Numbers = { read: 2, textRight: 700, photoLeft: 620, textTop: 950, textBottom: 1100, photoTop: 400, photoBottom: 900, photoWidth: 660, photoHeight: 500 };
+/** Planted: what `peopleOf` gives for a list whose names begin at three places and whose rows carry no number and no line. */
+const KNOWN_BAD_361_LEDGER: Numbers = { rows: 3, numbers: [], names: [60, 256.5, 453], lines: [] };
+/** Planted: what `ruledCellsOf` gave for features-8 as it first stood in the redesign, at 1280px, where one title of the row stood on one line and the others on two. */
+const KNOWN_BAD_361_CELLS: Numbers = { cells: 3, rows: [3], titles: [49], lines: [49] };
+
+const LOOK_361: Probe[] = [
+  ...[1280, 390].map((width): Probe => ({
+    layout: 'hero-9', width, issue: 361, title: 'the photograph fills the box of its slot, so the crop reaches the photo', probe: cropOf, faults: cropFaults,
+    knownBad: KNOWN_BAD_CROP_361[width]!,
+  })),
+  {
+    layout: 'hero-9', width: 390, height: 844, built: true, issue: 361, title: 'on a phone, the headline and the first button stand inside the first screen, and the photograph takes at most half of it', probe: firstScreenOf, faults: firstScreenFaults,
+    knownBad: { numbers: KNOWN_BAD_FIRST_SCREEN, faults: 2 },
+  },
+  {
+    layout: 'hero-9', width: 1280, issue: 361, title: 'the photograph stands beside the words, never over them and never under them', probe: photoBesideOf, faults: photoBesideFaults,
+    knownBad: { numbers: KNOWN_BAD_BESIDE, faults: 2 },
+  },
+  ...[1280, 390].map((width): Probe => ({
+    layout: 'about-7', width, issue: 361, title: 'the people stand one row a person, and the number, the name and the line of each row begin where the others do', probe: peopleOf, faults: peopleFaults,
+    knownBad: { numbers: KNOWN_BAD_361_LEDGER, faults: 1 },
+  })),
+  {
+    layout: 'features-8', width: 1280, issue: 361, title: 'in each row of cells the titles begin at one height, and the lines under them at one height', probe: ruledCellsOf, faults: ruledCellFaults,
+    knownBad: { numbers: KNOWN_BAD_361_CELLS, faults: 2 },
+  },
+];
+PROBES.push(...LOOK_361);

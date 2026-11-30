@@ -15,7 +15,6 @@
       { "id": "about", "type": "about", "layout": 7, "navLabel": "The people" },
       { "id": "office", "type": "gallery", "layout": 6, "navLabel": "The office" },
       { "id": "faq", "type": "faq", "layout": 6, "navLabel": "Questions" },
-      { "id": "cta", "type": "cta", "layout": 8 },
       { "id": "contact", "type": "contact", "layout": 9, "navLabel": "Book a call" },
       { "id": "footer", "type": "footer", "layout": 3 }
     ]
@@ -113,9 +112,9 @@
         "heading": "The desk, and the office",
         "photos": [
           {
-            "sample": "professional-6",
-            "alt": "A bright office behind a wooden-framed glass wall",
-            "focus": { "x": 50, "y": 55 }
+            "sample": "professional-8",
+            "alt": "Hands on a calculator beside a laptop and a cup of coffee",
+            "focus": { "x": 58, "y": 55 }
           },
           {
             "sample": "professional-7",
@@ -123,21 +122,15 @@
             "focus": { "x": 50, "y": 50 }
           },
           {
-            "sample": "professional-8",
-            "alt": "Hands on a calculator beside a laptop and a cup of coffee",
-            "focus": { "x": 55, "y": 50 }
+            "sample": "professional-6",
+            "alt": "A bright office behind a wooden-framed glass wall",
+            "focus": { "x": 50, "y": 45 }
           }
         ]
       },
       "faq": {
         "heading": "Questions people ask before they switch",
         "items": []
-      },
-      "cta": {
-        "heading": "A first call costs half an hour.",
-        "text": "Bring last year's notice of assessment. Leave knowing what we would do, and what it would cost.",
-        "button": { "label": "Book a first call", "target": "#contact" },
-        "secondaryButton": { "label": "See the fees", "target": "#services" }
       },
       "contact": {
         "heading": "Book a first call",

@@ -193,13 +193,19 @@ const LISTED = {
   },
 } satisfies Record<Exclude<Key, (typeof CONTACT)[number]>, Entry>;
 
-/** By the path of its rule, what each layout draws of its section and what it leaves out. The six contact layouts draw the ways to make contact and the form, and none of them the steps; the photograph is contact-7's alone (issue #303). */
+/**
+ * By the path of its rule, what each layout draws of its section and what it leaves out. The contact layouts draw the ways to make contact and
+ * the form; the photograph is contact-7's alone (issue #303). The steps are contact-9's alone since the redesign of the Accountant (issue #361):
+ * what happens after the form is sent stands beside the form.
+ */
 const DRAWS: Record<Key, Entry> = {
   ...LISTED,
   ...Object.fromEntries(
     CONTACT.map((key) => [
       key,
-      key === 'contact-7' ? { draws: [...CONTACT_ALL, 'photo'], leaves: ['steps.*.title', 'steps.*.text'] } : { draws: CONTACT_ALL, leaves: ['steps.*.title', 'steps.*.text', 'photo'] },
+      key === 'contact-7' ? { draws: [...CONTACT_ALL, 'photo'], leaves: ['steps.*.title', 'steps.*.text'] }
+        : key === 'contact-9' ? { draws: [...CONTACT_ALL, 'steps.*.title', 'steps.*.text'], leaves: ['photo'] }
+        : { draws: CONTACT_ALL, leaves: ['steps.*.title', 'steps.*.text', 'photo'] },
     ]),
   ) as Record<(typeof CONTACT)[number], Entry>,
 };
@@ -1109,6 +1115,43 @@ describe('the eighteen layouts of wave 2, batch E', () => {
     const withoutCall = pageWith('contact-9', 'default', (_own, content) => { content.site.phone = PHONE; }).replace(/<a class="s-contact-9-link" href="tel:[^"]*">/, '<a class="s-contact-9-link">');
     expect(withoutCall).toContain(PHONE);
     expect(dials(withoutCall)).toBe(0);
+  });
+
+  /** The numbers of the steps of contact-9, in the order the page holds them. */
+  const stepNumbers = (html: string): string[] => [...html.matchAll(/<span class="s-contact-9-number" aria-hidden="true">([^<]*)<\/span>/g)].map((found) => found[1]!);
+  /**
+   * What is wrong with the steps of contact-9 (issue #361): a row drawn where the wording holds none, or not one row a step; a row not numbered
+   * from one in two digits; and rows that stand before the form on the page, where a phone would read them first.
+   */
+  const stepFaults = (html: string, steps: number): string[] => {
+    const found = stepNumbers(html);
+    const wrong: string[] = [];
+    if (found.length !== steps) wrong.push(`${found.length} rows of steps are drawn, where the wording holds ${steps} steps`);
+    found.forEach((number, at) => {
+      if (number !== String(at + 1).padStart(2, '0')) wrong.push(`row ${at + 1} of the steps is numbered "${number}", and not ${String(at + 1).padStart(2, '0')}`);
+    });
+    if (found.length > 0 && html.indexOf('class="s-contact-9-steps"') < html.indexOf('class="ui-form ui-form-card"')) wrong.push('the rows of the steps stand before the form, and a phone would read them first');
+    return wrong;
+  };
+
+  it('contact-9 writes what happens after the form is sent as a numbered row a step, after the form on the page, and draws no row where the wording holds no step', () => {
+    const steps = (buildFixtureContent(designOf('contact-9'), 'default').sections.contact as { steps?: unknown[] }).steps?.length ?? 0;
+    // So that this does not pass by reading nothing: the default wording holds three steps.
+    expect(steps).toBe(3);
+    expect(stepFaults(pageOf('contact-9'), steps)).toEqual([]);
+    expect(stepFaults(pageOf('contact-9', 'many'), 3)).toEqual([]);
+    // With the least wording, which holds no step, no row is drawn.
+    expect((buildFixtureContent(designOf('contact-9'), 'min').sections.contact as { steps?: unknown[] }).steps).toEqual([]);
+    expect(stepFaults(pageOf('contact-9', 'min'), 0)).toEqual([]);
+    // Known-bad: the number of the first row taken off; one digit where two are asked; a row drawn where the wording holds none.
+    const page = pageOf('contact-9');
+    expect(stepFaults(page.replace('>01</span>', '></span>'), steps)).toEqual(['row 1 of the steps is numbered "", and not 01']);
+    expect(stepFaults(page.replace('>02</span>', '>2</span>'), steps)).toEqual(['row 2 of the steps is numbered "2", and not 02']);
+    expect(stepFaults(page, 0)).toEqual(['3 rows of steps are drawn, where the wording holds 0 steps']);
+    // Known-bad: the rows set before the form. The two are exchanged by their classes, so the page holds the form where the rows stood.
+    const exchanged = page.replaceAll('s-contact-9-steps', 's-contact-9-exchanged').replaceAll('s-contact-9-card', 's-contact-9-steps').replaceAll('s-contact-9-exchanged', 's-contact-9-card');
+    expect(exchanged).not.toBe(page);
+    expect(stepFaults(exchanged, steps)).toEqual(['the rows of the steps stand before the form, and a phone would read them first']);
   });
 
   it('contact-5 asks for the date, the time and the number of people first when the content asks for them, and for none the content does not', () => {

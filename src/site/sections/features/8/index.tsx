@@ -1,4 +1,4 @@
-import { Button, Container, Section, SectionHeading, shown } from '../../../parts';
+import { Button, Container, Icon, Section, SectionHeading, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -34,7 +34,11 @@ export default function Features8({ section, content, ctx }: LayoutProps) {
         </ul>
         {features.cta ? (
           <div class="s-features-8-actions">
-            <Button href={address(ctx, features.cta.target)}>{features.cta.label}</Button>
+            {/* A quiet button, with an arrow so that it is read as a way onwards and not as a line of bold text: the list is the thing here. */}
+            <Button variant="secondary" href={address(ctx, features.cta.target)}>
+              <Icon name="arrow-right" class="s-features-8-arrow" />
+              {features.cta.label}
+            </Button>
           </div>
         ) : null}
       </Container>

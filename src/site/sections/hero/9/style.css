@@ -34,7 +34,7 @@
 .s-hero-9-facts { display: grid; margin-block-start: var(--space-gap); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
 .s-hero-9-fact {
   display: grid;
-  grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr);
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
   align-items: baseline;
   column-gap: var(--pad-item);
   min-width: 0;
@@ -66,7 +66,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
     column-gap: var(--space-section);
     align-items: start;
-    margin-block-start: var(--space-content);
+    margin-block-start: var(--space-gap);
   }
   .s-hero-9-figure .ui-photo,
   .s-hero-9-figure .ui-photo > img { aspect-ratio: 21 / 9; }

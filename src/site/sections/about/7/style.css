@@ -17,7 +17,7 @@
 .s-about-7-figure .ui-photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
 
 /* On a phone the number stands in a rail at the left, and the name with its role, and the line, stack beside it. */
-.s-about-7-list { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--pad-item); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-about-7-list { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); column-gap: var(--pad-item); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
 .s-about-7-person {
   display: grid;
   grid-column: 1 / -1;

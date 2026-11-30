@@ -159,8 +159,8 @@ const DRAWS: Record<Key, Entry> = {
   'about-5': { draws: ['heading', 'paragraphs.*', 'dates.*'], leaves: [...ABOUT_STORY.leaves.filter((path) => path !== 'dates.*'), 'photo'] },
   // The photo from edge to edge, and the heading with the story on the card over it.
   'about-6': ABOUT_STORY,
-  // The team alone: every paragraph of the story is left out, as the photo of the section, its dates and its owner's name.
-  'about-7': { draws: ['heading', 'team.*.name', 'team.*.role', 'team.*.photo'], leaves: ['paragraphs.*', 'dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.bio', 'badges.*'] },
+  // The story and the photograph, then one ruled row a person with the name, the role and a line, and a client's sentence (issue #361): no photograph of a person, no dates, no owner's name, no figures, values or badges.
+  'about-7': { draws: ['heading', 'paragraphs.*', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'team.*.name', 'team.*.role', 'team.*.bio'], leaves: ['dates.*', 'ownerName', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.photo', 'badges.*'] },
   // The heading, the story and the small portrait, signed with the owner's name where the wording holds one (issue #217).
   'about-8': { draws: [...ABOUT_STORY.draws, 'ownerName'], leaves: ABOUT_STORY.leaves.filter((path) => path !== 'ownerName') },
   'about-9': ABOUT_STORY,
@@ -182,7 +182,7 @@ const DRAWS: Record<Key, Entry> = {
   'features-6': { draws: ['heading', 'intro', 'items.*.title', 'items.*.text', 'items.*.group', 'cta'], leaves: ['items.*.icon'] },
   // A chip holds an icon and a title: the line about the item is not drawn.
   'features-7': { draws: ['heading', 'intro', 'items.*.icon', 'items.*.title', 'cta'], leaves: ['items.*.text', 'items.*.group'] },
-  // Numbered, not iconed.
+  // A ruled cell an item with its title set large over its line (issue #361): neither a number nor an icon, and no group.
   'features-8': { draws: ['heading', 'intro', 'items.*.title', 'items.*.text', 'cta'], leaves: ['items.*.icon', 'items.*.group'] },
 };
 
@@ -688,16 +688,16 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     expect(read(pageOf('about-6').replace('<div class="s-about-6-band">', '<div class="s-about-6-band"><p>Over the photo</p>')).elements.filter((element) => element.text.trim() !== '' && !within(element, 's-about-6-card')).map(nameOf)).toEqual(['p']);
   });
 
-  it("about-5 makes one moment of every paragraph, about-7 one person of the team, and about-8 signs with the owner's name, or with the business name where there is none", () => {
+  it("about-5 makes one moment of every paragraph, about-7 one row of every person of the team, and about-8 signs with the owner's name, or with the business name where there is none", () => {
     for (const size of SIZES) {
       const paragraphs = (buildFixtureContent(designOf('about-5'), size).sections.about as ContentOf<'about'>).paragraphs.length;
       expect(opened(pageOf('about-5', size).split('class="s-about-5-line"')[1] ?? '', 'li'), `about-5, ${size} wording`).toBe(paragraphs);
-      const team = (buildFixtureContent(designOf('about-7'), size).sections.about as ContentOf<'about'>).team?.length ?? 0;
-      expect(opened(pageOf('about-7', size).split('class="s-about-7-grid"')[1] ?? '', 'li'), `about-7, ${size} wording`).toBe(team);
+      const team = ((buildFixtureContent(designOf('about-7'), size).sections.about as ContentOf<'about'>).team ?? []).length;
+      expect(opened(pageOf('about-7', size).split('class="s-about-7-list"')[1] ?? '', 'li'), `about-7, ${size} wording`).toBe(team);
       // With no team there is no empty list on the page.
-      expect(pageOf('about-7', size).includes('class="s-about-7-grid"'), `about-7, ${size} wording`).toBe(team > 0);
+      expect(pageOf('about-7', size).includes('class="s-about-7-list"'), `about-7, ${size} wording`).toBe(team > 0);
     }
-    // The story is left out of about-7 altogether, as its row asks for people only.
+    // With the least wording the team is empty. The story is drawn since issue #361: the list is the people of a firm that tells its story.
     expect((buildFixtureContent(designOf('about-7'), 'min').sections.about as ContentOf<'about'>).team?.length ?? 0).toBe(0);
     const wording = buildFixtureContent(designOf('about-8'));
     const business = wording.site.businessName;
@@ -710,6 +710,99 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     expect(pageWith('about-8', 'min', (_section, content) => {
       content.site.businessName = 'Another business';
     })).toContain('<p class="s-about-8-name">Another business</p>');
+  });
+
+  /** The rows of the people of about-7: the number each is given, and whether the name, the role and the line stand in it, and whether it draws a photograph. */
+  const peopleOf = (html: string): { number: string; name: boolean; role: boolean; line: boolean; photo: boolean }[] =>
+    [...html.matchAll(/<li class="s-about-7-person"[^>]*>([\s\S]*?)<\/li>/g)].map((found) => {
+      const row = found[1]!;
+      return {
+        number: /<span class="s-about-7-number" aria-hidden="true">([^<]*)<\/span>/.exec(row)?.[1] ?? '',
+        name: /<h3 class="s-about-7-name">[^<]+<\/h3>/.test(row),
+        role: /<p class="s-about-7-role">[^<]+<\/p>/.test(row),
+        line: /<p class="s-about-7-bio"[^>]*>[^<]+<\/p>/.test(row),
+        photo: row.includes('<img'),
+      };
+    });
+  /**
+   * What is wrong with the people of about-7 (issue #361): not one row a person; a row not numbered from one in two digits; a row without its
+   * name, without its role, or without its line where the wording holds one; and a row that draws a photograph, which this layout leaves out.
+   */
+  const peopleFaults = (html: string, people: number, lines: boolean): string[] => {
+    const rows = peopleOf(html);
+    const wrong: string[] = [];
+    if (rows.length !== people) wrong.push(`${rows.length} rows of people are drawn, where the wording holds ${people} people`);
+    rows.forEach((row, at) => {
+      if (row.number !== String(at + 1).padStart(2, '0')) wrong.push(`row ${at + 1} is numbered "${row.number}", and not ${String(at + 1).padStart(2, '0')}`);
+      if (!row.name) wrong.push(`row ${at + 1} stands without the name of its person`);
+      if (!row.role) wrong.push(`row ${at + 1} stands without the role of its person`);
+      if (lines && !row.line) wrong.push(`row ${at + 1} stands without the line about its person`);
+      if (row.photo) wrong.push(`row ${at + 1} draws a photograph of a person, and the row itself says who they are`);
+    });
+    return wrong;
+  };
+
+  it('about-7 keeps the people as a ledger keeps its lines: one row a person, numbered from one in two digits, with the name, the role and the line, and no photograph of a person', () => {
+    for (const size of SIZES) {
+      const wording = buildFixtureContent(designOf('about-7'), size).sections.about as ContentOf<'about'>;
+      // With the least wording a line about a person is optional and is not held, and the team is empty: no row is drawn.
+      expect(peopleFaults(pageOf('about-7', size), (wording.team ?? []).length, size !== 'min'), `about-7, ${size} wording`).toEqual([]);
+    }
+    // So that this does not pass by reading nothing: the default wording holds three people.
+    expect(((buildFixtureContent(designOf('about-7')).sections.about as ContentOf<'about'>).team ?? []).length).toBe(3);
+    const page = pageOf('about-7');
+    // Known-bad: the number of a row taken off, and one digit where two are asked.
+    expect(peopleFaults(page.replace('>01</span>', '></span>'), 3, true)).toEqual(['row 1 is numbered "", and not 01']);
+    expect(peopleFaults(page.replace('>02</span>', '>2</span>'), 3, true)).toEqual(['row 2 is numbered "2", and not 02']);
+    // Known-bad: a row without its name, without its role, without its line.
+    expect(peopleFaults(page.replace('<h3 class="s-about-7-name">', '<p class="s-about-7-name">'), 3, true)).toEqual(['row 1 stands without the name of its person']);
+    expect(peopleFaults(page.replace('<p class="s-about-7-role">', '<p class="s-about-7-title">'), 3, true)).toEqual(['row 1 stands without the role of its person']);
+    expect(peopleFaults(page.replace('<p class="s-about-7-bio"', '<p class="s-about-7-note"'), 3, true)).toEqual(['row 1 stands without the line about its person']);
+    // Known-bad: the photograph of the old team grid, set in a row.
+    expect(peopleFaults(page.replace('<div class="s-about-7-who">', '<img class="ui-photo s-about-7-photo" alt=""><div class="s-about-7-who">'), 3, true)).toEqual(['row 1 draws a photograph of a person, and the row itself says who they are']);
+    // Known-bad: a person taken off the page.
+    expect(peopleFaults(page.replace(/<li class="s-about-7-person"[^>]*>[\s\S]*?<\/li>\s*(?=<li class="s-about-7-person")/, ''), 3, true)).toEqual(['2 rows of people are drawn, where the wording holds 3 people', 'row 1 is numbered "02", and not 01', 'row 2 is numbered "03", and not 02']);
+  });
+
+  /** The cells of features-8: whether the title of the item stands in each as a heading, whether its line stands under it, and whether a number or an icon is drawn in it. */
+  const cellsOf = (html: string): { title: boolean; line: boolean; marked: boolean }[] =>
+    [...html.matchAll(/<li class="s-features-8-cell"[^>]*>([\s\S]*?)<\/li>/g)].map((found) => {
+      const cell = found[1]!;
+      return { title: /<h3 class="s-features-8-title">[^<]+<\/h3>/.test(cell), line: /<p class="s-features-8-text">[^<]+<\/p>/.test(cell), marked: /<svg|aria-hidden="true"/.test(cell) };
+    });
+  /**
+   * What is wrong with the cells of features-8 (issue #361): not one cell an item; a cell without the title of its item as a heading; a cell
+   * without its line where the wording holds one; and a cell that draws a number or an icon, where the title is the large thing.
+   */
+  const cellFaults = (html: string, items: number, lines: boolean): string[] => {
+    const cells = cellsOf(html);
+    const wrong: string[] = [];
+    if (cells.length !== items) wrong.push(`${cells.length} cells are drawn, where the wording holds ${items} items`);
+    cells.forEach((cell, at) => {
+      if (!cell.title) wrong.push(`cell ${at + 1} stands without the title of its item as a heading`);
+      if (lines && !cell.line) wrong.push(`cell ${at + 1} stands without the line about its item`);
+      if (cell.marked) wrong.push(`cell ${at + 1} draws a number or an icon, and the title is the large thing of a cell`);
+    });
+    return wrong;
+  };
+
+  it('features-8 sets the title of each item as the large thing of a ruled cell, over its line, and draws neither a number nor an icon', () => {
+    for (const size of SIZES) {
+      const wording = buildFixtureContent(designOf('features-8'), size).sections.features as ContentOf<'features'>;
+      // With the least wording the line about an item is optional and is not held.
+      expect(cellFaults(pageOf('features-8', size), wording.items.length, size !== 'min'), `features-8, ${size} wording`).toEqual([]);
+    }
+    // So that this does not pass by reading nothing: the default wording holds three items.
+    expect((buildFixtureContent(designOf('features-8')).sections.features as ContentOf<'features'>).items.length).toBe(3);
+    const page = pageOf('features-8');
+    // Known-bad: the title of an item drawn as plain text; its line taken out.
+    expect(cellFaults(page.replace('<h3 class="s-features-8-title">', '<p class="s-features-8-title">'), 3, true)).toEqual(['cell 1 stands without the title of its item as a heading']);
+    expect(cellFaults(page.replace('<p class="s-features-8-text">', '<p class="s-features-8-line">'), 3, true)).toEqual(['cell 1 stands without the line about its item']);
+    // Known-bad: the number of the old grid, and an icon, set in a cell.
+    expect(cellFaults(page.replace('<h3 class="s-features-8-title">', '<span class="s-features-8-number" aria-hidden="true">1</span><h3 class="s-features-8-title">'), 3, true)).toEqual(['cell 1 draws a number or an icon, and the title is the large thing of a cell']);
+    expect(cellFaults(page.replace('<h3 class="s-features-8-title">', '<svg class="ui-icon" aria-hidden="true"></svg><h3 class="s-features-8-title">'), 3, true)).toEqual(['cell 1 draws a number or an icon, and the title is the large thing of a cell']);
+    // Known-bad: a cell taken off the page.
+    expect(cellFaults(page.replace(/<li class="s-features-8-cell"[^>]*>[\s\S]*?<\/li>\s*(?=<li class="s-features-8-cell")/, ''), 3, true)).toEqual(['2 cells are drawn, where the wording holds 3 items']);
   });
 
   it('process-6 draws each chevron with two elements of borders, and no pseudo-element', () => {
