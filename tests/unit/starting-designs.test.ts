@@ -178,6 +178,14 @@ const twins = (starters: Starter[]): string[] => {
 
 const empty = (value: unknown): boolean => value === undefined || value === null || value === '';
 
+/**
+ * A photograph of the library's sample set, as the examples of a starting design name it in a photo slot (issue #350): `{ sample, alt, focus? }`.
+ * It is no fact of the client's: the builder gives it an id of its own when the design is chosen, and it stands in for a photograph
+ * the client has not added. So a photo slot that holds one is still empty of a fact (issue #353).
+ */
+const isSamplePhoto = (value: unknown): boolean =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) && typeof (value as { sample?: unknown }).sample === 'string' && Object.keys(value).every((key) => ['sample', 'alt', 'focus'].includes(key));
+
 /** Every place a rule says a fact is, where something is written. An item in a list of only facts is one. */
 const filledFacts = (starters: Starter[]): string[] => {
   const problems: string[] = [];
@@ -185,6 +193,8 @@ const filledFacts = (starters: Starter[]): string[] => {
     for (const field of rules) {
       if (field.kind !== 'fact') continue;
       for (const place of expand(root, field.path)) {
+        // A sample photograph stands in a photo slot alone: in a slot of any other kind it is something written where a fact goes.
+        if (field.type === 'photo' && isSamplePhoto(place.value)) continue;
         if (!empty(place.value)) problems.push(`${starter.id} ${where}:${place.where || field.path} holds ${JSON.stringify(place.value)}`);
       }
     }
@@ -310,9 +320,9 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
     const used = layoutsUsed(STARTERS);
     console.log(`The twenty starting designs use ${used.size} different layouts.`);
     expect(used.size).toBeGreaterThanOrEqual(60);
-    // Known-bad: every section on its first layout leaves one layout for each type the twenty use.
+    // Known-bad: every section on its first layout leaves one layout for each type the twenty use. Since the redesign of beauty/1 (issue #353) the hair salon also carries an offers, a gallery and a FAQ section, so their first layouts stand here too.
     const flat = STARTERS.map((starter) => withDesign(starter, (design) => design.sections.forEach((section) => (section.layout = 1))));
-    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'footer-1', 'header-1', 'hero-1', 'about-1', 'process-1'].sort());
+    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'faq-1', 'footer-1', 'gallery-1', 'header-1', 'hero-1', 'about-1', 'offers-1', 'process-1'].sort());
   });
 
   it('the two of one industry differ in theme and in at least four layouts', () => {
@@ -368,6 +378,17 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
       sectionOf<'hero'>(examples, 'hero').facts = [{ value: '12', label: 'Years in business' }];
     });
     expect(filledFacts(instead(figured))).toEqual(['home-services/1 hero:facts.0.value holds "12"']);
+    // A sample photograph of the set stands in a photo slot and is no fact (issues #350 and #353): the hair salon names eleven, and nothing is said of them.
+    expect(filledFacts(instead(one('beauty/1')))).toEqual([]);
+    // Known-bad: a photograph the client added, in a photo slot; and a sample photograph written where a text is a fact.
+    const added = withExamples(one('beauty/1'), (examples) => {
+      sectionOf<'hero'>(examples, 'hero').photo = { photoId: 'p-1', alt: 'A photograph the client added' };
+    });
+    expect(filledFacts(instead(added))).toEqual(['beauty/1 hero:photo holds {"photoId":"p-1","alt":"A photograph the client added"}']);
+    const misplaced = withExamples(one('beauty/1'), (examples) => {
+      examples.site.phone = { sample: 'beauty-1', alt: 'Not a number' } as unknown as string;
+    });
+    expect(filledFacts(instead(misplaced))).toEqual(['beauty/1 site:phone holds {"sample":"beauty-1","alt":"Not a number"}']);
   });
 
   it('no sentence is verbatim in more than two designs, and no words on a button in more than three', () => {
