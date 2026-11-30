@@ -33,7 +33,8 @@
         "headline": "Good coffee. Honest food. Stay a while.",
         "subheadline": "The ovens go on before the shutters come up, and the menu is chalked fresh every morning.",
         "primaryButton": { "label": "Book a table", "target": "#contact" },
-        "secondaryButton": { "label": "Today's menu", "target": "#menu" }
+        "secondaryButton": { "label": "Today's menu", "target": "#menu" },
+        "photo": { "sample": "food-6", "alt": "Laid tables and bentwood chairs in low sun, an oven hood at the back of the room", "focus": { "x": 58, "y": 62 } }
       },
       "menu": {
         "heading": "Today's menu",
@@ -41,7 +42,7 @@
         "items": [
           { "description": "Sourdough from the morning bake, butter, and a soft egg from the farm up the road." },
           { "description": "The soup of the day with a hunk of toast. Ask what it is; it changes with the market." },
-          { "description": "Roasted roots, herbs and yoghurt on a bed of grain. Warm bread on the side." },
+          { "description": "Roasted roots, herbs and yogurt on a bed of grain. Warm bread on the side." },
           { "description": "Pork and apple on our own loaf, with pickled cabbage and mustard." },
           { "description": "Fishcake, peas and lemon. The one dish that never leaves the board." },
           { "description": "A small plate for small people: bread, cheese, fruit and a glass of milk." },
@@ -58,10 +59,16 @@
           "The bread is baked here each morning. The vegetables come from the market, the coffee is roasted a few streets away, and the menu is chalked at nine because that is when we know what is good.",
           "If it is not good enough for our own lunch, it does not go on the counter."
         ],
-        "pullQuote": { "text": "A café is a living room the whole street shares." }
+        "pullQuote": { "text": "A café is a living room the whole street shares." },
+        "photo": { "sample": "food-5", "alt": "A cook's hands plating a dish with a spoon and a pair of tweezers", "focus": { "x": 55, "y": 50 } }
       },
       "gallery": {
-        "heading": "From the counter"
+        "heading": "From the counter",
+        "photos": [
+          { "sample": "food-7", "alt": "A cook with a small saucepan finishing six plates at the kitchen pass", "focus": { "x": 55, "y": 60 } },
+          { "sample": "food-4", "alt": "A chef pouring sauce over a plated dish", "focus": { "x": 50, "y": 55 } },
+          { "sample": "food-1", "alt": "Wine glasses, cutlery and menus on a restaurant table in warm evening light", "focus": { "x": 40, "y": 55 } }
+        ]
       },
       "cta": {
         "heading": "Stay for lunch.",
@@ -82,7 +89,7 @@
       },
       "location": {
         "heading": "Find us",
-        "note": "Step-free from the street. Prams fit by the window, and dogs are welcome at the pavement tables.",
+        "note": "Step-free from the street. Strollers fit by the window, and dogs are welcome on the patio.",
         "showAddress": true,
         "showHours": true
       },
