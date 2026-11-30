@@ -549,7 +549,7 @@ const KNOWN_BAD_LOGOS: Numbers = { logos: 7, perRow: [3, 3, 1], first: 115, last
  */
 export function rowsOf(layout: string): Numbers {
   // The last word of the class of the grid: ".s-about-4-values" is "values".
-  const grids: Record<string, string> = { 'about-4': 'values', 'about-7': 'grid', 'faq-4': 'groups', 'features-6': 'groups', 'pricing-9': 'grid' };
+  const grids: Record<string, string> = { 'about-4': 'values', 'about-7': 'grid', 'about-9': 'team', 'faq-4': 'groups', 'features-6': 'groups', 'pricing-9': 'grid' };
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const grid = root.querySelector(`.s-${layout}-${grids[layout]}`)!;
   const box = grid.getBoundingClientRect();
@@ -2077,3 +2077,107 @@ export async function read(page: Page, probe: Probe, theme: string, built?: Buil
   const numbers = (await page.evaluate(probe.probe, probe.layout)) as Numbers;
   return { numbers, faults: probe.faults(numbers) };
 }
+
+// ---------- Issue #357: the redesign of the barbershop template (beauty/2): the band of hero-8 on a phone, the type and the people of about-9, and the prices of offers-3 ----------
+
+/**
+ * The photograph of hero-8 against the first screen of a phone: the share of the screen it covers, in hundredths (the part of it that stands
+ * inside the screen), the foot of the screen, and where the headline and the first button end (-1 where the hero draws no button). Runs in
+ * the page, against the height of its window.
+ */
+export function heroBandOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const photo = root.querySelector(`.s-${layout}-photo img`)!.getBoundingClientRect();
+  const head = root.querySelector('h1')!.getBoundingClientRect();
+  const button = root.querySelector(`.s-${layout}-actions .ui-btn`);
+  const seen = Math.max(0, Math.min(photo.bottom, innerHeight) - Math.max(photo.top, 0)) * photo.width;
+  return {
+    share: Math.round((seen / (innerWidth * innerHeight)) * 100),
+    screen: innerHeight,
+    headline: Math.round(head.bottom),
+    button: button ? Math.round(button.getBoundingClientRect().bottom) : -1,
+  };
+}
+
+/** What is wrong with the band of hero-8 on a phone: a photograph that takes more than half of the first screen, a headline or a first button that ends under the foot of the screen, and no button at all. */
+const heroBandFaults = ({ share, screen, headline, button }: Numbers): string[] => [
+  ...((share as number) > 50 ? [`the photograph takes ${share}% of the first screen, more than half`] : []),
+  ...((headline as number) > (screen as number) ? [`the headline ends at ${headline}px, under the foot of the first screen at ${screen}px`] : []),
+  ...((button as number) < 0 ? ['the hero draws no button (0 found)'] : []),
+  ...((button as number) > (screen as number) ? [`the first button ends at ${button}px, under the foot of the first screen at ${screen}px`] : []),
+];
+
+/**
+ * The size of the type of about-9: the paragraph, the role of a person, who said the quotation, the label of a figure and the line about a
+ * person. A text the page does not hold is read as 0. Runs in the page.
+ */
+export function typeOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const size = (selector: string): number => {
+    const element = root.querySelector(selector);
+    return element ? Math.round(parseFloat(getComputedStyle(element).fontSize) * 10) / 10 : 0;
+  };
+  return {
+    body: size(`.s-${layout}-para`),
+    role: size(`.s-${layout}-role`),
+    source: size(`.s-${layout}-quote-source`),
+    label: size(`.s-${layout}-figures .ui-figure-label`),
+    bio: size(`.s-${layout}-bio`),
+  };
+}
+
+/** What is wrong with the type of about-9: a text set smaller than its paragraph. A text the page does not hold (0) is not read. */
+const typeFaults = (numbers: Numbers): string[] =>
+  (['role', 'source', 'label', 'bio'] as const)
+    .filter((one) => (numbers[one] as number) > 0 && (numbers[one] as number) < (numbers.body as number))
+    .map((one) => `the ${one} is set at ${numbers[one]}px, smaller than the paragraph at ${numbers.body}px`);
+
+/** The board of offers-3: the largest size of a name, the largest size of a price, and the most lines a price takes. Runs in the page. */
+export function boardOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 10) / 10;
+  const sizes = (selector: string): number[] => [...root.querySelectorAll(selector)].map((element) => parseFloat(getComputedStyle(element).fontSize));
+  const lines = [...root.querySelectorAll(`.s-${layout}-price`)].map((element) => {
+    const style = getComputedStyle(element);
+    return Math.round(element.getBoundingClientRect().height / parseFloat(style.lineHeight));
+  });
+  return { name: round(Math.max(0, ...sizes(`.s-${layout}-word`))), price: round(Math.max(0, ...sizes(`.s-${layout}-price`))), lines: Math.max(0, ...lines) };
+}
+
+/** What is wrong with the board: a price set no larger than its name, so that the board does not read from the door; and a price that takes more than one line. */
+const boardFaults = ({ name, price, lines }: Numbers): string[] => [
+  ...((price as number) <= (name as number) ? [`the price is set at ${price}px, no larger than the name at ${name}px`] : []),
+  ...((lines as number) > 1 ? [`a price takes ${lines} lines`] : []),
+];
+
+/**
+ * The readings of issue #357, under the ten themes. Their known-bads are planted, each a number read in a round of looking at the template's own
+ * page (artifacts/pictures.mjs): in the first the hero's photograph took the whole first screen of 390 by 844 with its first button under the
+ * fold; in the second the role of a barber and who said the quotation were set at 12.8px and 14.7px under a paragraph of 16px; the prices of the
+ * board on main were set at the size of their names; and in the second round three people stood two and one in a row of three.
+ */
+const LOOK_357_BEAUTY_2: Probe[] = [
+  {
+    layout: 'hero-8', width: 390, issue: 357, title: 'the photograph takes at most half of the first screen, and the headline and the first button end inside it', probe: heroBandOf, faults: heroBandFaults,
+    knownBad: [
+      // Read in the first round at 390 by 667: the first button ended under the foot of a short phone.
+      { numbers: { share: 44, screen: 667, headline: 612, button: 801 }, faults: 1 },
+      // Planted: a photograph that fills the first screen, with its button under its foot.
+      { numbers: { share: 100, screen: 844, headline: 609, button: 900 }, faults: 2 },
+      { numbers: { share: 35, screen: 844, headline: 860, button: 900 }, faults: 2 },
+    ],
+  },
+  {
+    layout: 'about-9', width: 1280, issue: 357, title: 'no text of the section is set smaller than its paragraph', probe: typeOf, faults: typeFaults,
+    knownBad: { numbers: { body: 16, role: 12.8, source: 14.7, label: 14.7, bio: 16 }, faults: 3 },
+  },
+  ...(['default', 'many'] as const).map((size): Probe => ({
+    layout: 'about-9', width: 1280, size, issue: 357, title: 'the people close around their count: no row leaves an empty cell at one of its ends', probe: rowsOf, faults: rowFaults,
+    knownBad: { numbers: { items: 3, perRow: [2, 1], widths: [373, 373, 373], before: [0, 0], after: [0, 487] }, faults: 1 },
+  })),
+  ...([1280, 390] as const).map((width): Probe => ({
+    layout: 'offers-3', width, issue: 357, title: 'a price is set larger than its name, and on one line', probe: boardOf, faults: boardFaults,
+    knownBad: [{ numbers: { name: 16, price: 16, lines: 1 }, faults: 1 }, { numbers: { name: 18, price: 32, lines: 2 }, faults: 1 }],
+  })),
+];
+PROBES.push(...LOOK_357_BEAUTY_2);

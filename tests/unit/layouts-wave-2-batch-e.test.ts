@@ -1219,9 +1219,10 @@ describe('the eighteen layouts of wave 2, batch E', () => {
     ]);
   });
 
-  it('the sweep reads the layouts on the page band under a limit that grows with their number, which this batch took from 67 to 79', () => {
+  it('the sweep reads the layouts on the page band under a limit that grows with their number, which this batch took from 67 to 79, and since issue #357 holds at 78', () => {
+    // The board of the barbershop, offers-3, moved to the surface band (issue #357): one layout fewer on the page band.
     const onPage = [...LAYOUTS.values()].filter((mod) => mod.meta.band === 'page').length;
-    expect(onPage).toBeGreaterThanOrEqual(79);
+    expect(onPage).toBeGreaterThanOrEqual(78);
     expect(BATCH.filter((key) => metaOf(key).band === 'page')).toEqual(['offers-5', 'offers-6', 'offers-8', 'offers-10', 'pricing-5', 'pricing-6', 'pricing-7', 'pricing-9', 'pricing-10', 'contact-5', 'contact-8', 'contact-10']);
     // The sweep gives the reading over the grid a limit that grows with their number (K.3, batch H), so that no run of
     // it is cut off by the thirty seconds Playwright gives a test, however many layouts are on the band.
