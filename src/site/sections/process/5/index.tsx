@@ -55,25 +55,26 @@ export default function Process5({ section, content, ctx }: LayoutProps) {
               return (
                 <li class="s-process-5-step" key={index} data-reveal={index < REVEALED ? '' : undefined}>
                   {/*
-                    * The title is the first line of a row of the ledger: its hour in the column of the hours, and its words
-                    * after it. The number of a step is drawn in that column when its title begins with no hour: it is drawn,
-                    * and says nothing. The element that holds the words carries the mark of a line that still shows its
+                    * A row of the ledger has three cells: the hour in the column of the hours, the words of the title after it,
+                    * and the line of the step. The hour is the one the title began with. A title that begins with no hour
+                    * stands whole in the second cell, and the number of its step is drawn in the first: it is drawn, and says
+                    * nothing. The element that holds the words of a title carries the mark of a line that still shows its
                     * example, as every such element holds its text directly (E.4).
                     */}
                   {title ? (
-                    <h3 class="s-process-5-title">
-                      {at ? (
-                        <time class="s-process-5-when" datetime={at.machine}>
-                          {at.shown}
-                        </time>
-                      ) : (
-                        <span class="s-process-5-when" aria-hidden="true">
-                          {number(index + 1)}
-                        </span>
-                      )}
-                      <span class="s-process-5-says" {...isSample(ctx, section.id, 'steps.' + index + '.title', title)}>
-                        {at ? at.words : title}
+                    at ? (
+                      <time class="s-process-5-when" datetime={at.machine}>
+                        {at.shown}
+                      </time>
+                    ) : (
+                      <span class="s-process-5-when" aria-hidden="true">
+                        {number(index + 1)}
                       </span>
+                    )
+                  ) : null}
+                  {title ? (
+                    <h3 class="s-process-5-title" {...isSample(ctx, section.id, 'steps.' + index + '.title', title)}>
+                      {at ? at.words : title}
                     </h3>
                   ) : null}
                   {text ? (

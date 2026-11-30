@@ -27,6 +27,10 @@ function markedPlan(plans: Plan[]): number {
   return asked === -1 ? Math.floor((plans.length - 1) / 2) : asked;
 }
 
+/** A button is drawn only with its words and a target: one without either is left out. */
+const ready = (button: Plan['cta'] | undefined): button is Plan['cta'] =>
+  button !== undefined && shown(button.label) !== undefined && shown(button.target) !== undefined;
+
 export default function Pricing7({ section, content, ctx }: LayoutProps) {
   const pricing = content as ContentOf<'pricing'>;
   const plans = pricing.plans ?? [];
@@ -37,31 +41,40 @@ export default function Pricing7({ section, content, ctx }: LayoutProps) {
     <Section section={section} meta={meta}>
       <Container class="s-pricing-7-inner">
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={pricing.heading} intro={pricing.intro} />
-        {/* A ledger: each plan is a term, and its definition holds its line, its price, what the price is for and its button. */}
+        {/*
+          * A ledger: each plan is a term, and its definition holds its line, its price, what the price is for and its button. A
+          * name, a price or a button a starting design leaves empty is left out: the row keeps its place, and nothing of it is
+          * drawn empty (issue #366).
+          */}
         <dl class="s-pricing-7-list">
           {plans.map((plan, index) => {
             const marked = index === mark;
+            const name = shown(plan.name);
             const period = shown(plan.period);
             const text = shown(plan.text);
+            const price = plan.price ? priceText(plan.price) : undefined;
+            const button = ready(plan.cta) ? plan.cta : undefined;
             return (
               <div class={`s-pricing-7-row${marked ? ' s-pricing-7-marked' : ''}`} key={index}>
-                <dt class="s-pricing-7-name">{plan.name}</dt>
+                <dt class="s-pricing-7-name">{name}</dt>
                 <dd class="s-pricing-7-body">
                   {text ? (
                     <p class="s-pricing-7-text" {...isSample(ctx, section.id, `plans.${index}.text`, text)}>
                       {text}
                     </p>
                   ) : null}
-                  <p class="s-pricing-7-price">
-                    {/* The one thing the highlight colour marks in this layout: the price of the plan that is marked. */}
-                    <span class="s-pricing-7-amount">{priceText(plan.price)}</span>
-                    {period ? <span class="s-pricing-7-period">{period}</span> : null}
-                    {plan.cta ? (
-                      <Button variant={marked ? 'primary' : 'secondary'} href={address(ctx, plan.cta.target)} class="s-pricing-7-btn">
-                        {plan.cta.label}
-                      </Button>
-                    ) : null}
-                  </p>
+                  {price || period || button ? (
+                    <p class="s-pricing-7-price">
+                      {/* The one thing the highlight colour marks in this layout: the price of the plan that is marked. */}
+                      {price ? <span class="s-pricing-7-amount">{price}</span> : null}
+                      {period ? <span class="s-pricing-7-period">{period}</span> : null}
+                      {button ? (
+                        <Button variant={marked ? 'primary' : 'secondary'} href={address(ctx, button.target)} class="s-pricing-7-btn">
+                          {button.label}
+                        </Button>
+                      ) : null}
+                    </p>
+                  ) : null}
                 </dd>
               </div>
             );

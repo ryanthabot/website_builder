@@ -1893,7 +1893,9 @@ export function photoAtTheEdge(layout: string): Numbers {
   const round = (value: number): number => Math.round(value * 2) / 2;
   const phone = window.innerWidth < 880 ? 1 : 0;
   const photo = root.querySelector('.s-hero-10-media img');
-  if (!photo) return { missing: 1, phone, above: 0, left: 0, share: 0, under: 0, label: 0, marked: 0 };
+  // The line a theme itself draws at the top of a band, which is let through where the room over the photograph is read.
+  const border = parseFloat(getComputedStyle(root).borderTopWidth);
+  if (!photo) return { missing: 1, phone, above: 0, border, left: 0, share: 0, under: 0, label: 0, marked: 0 };
   const section = root.getBoundingClientRect();
   const box = photo.getBoundingClientRect();
   const words = root.querySelector('.s-hero-10-words')!.getBoundingClientRect();
@@ -1905,66 +1907,86 @@ export function photoAtTheEdge(layout: string): Numbers {
   root.appendChild(probe);
   const highlight = getComputedStyle(probe).backgroundColor;
   probe.remove();
+  // The words stand beside the photograph on a wide page and under it on a phone: the photograph runs under them only where the two share a line.
+  const sharesALine = box.bottom > words.top + 1;
   return {
     missing: 0,
     phone,
     above: round(box.top - section.top),
+    border,
     left: round(box.left - section.left),
     share: Math.round((box.height / window.innerHeight) * 100),
-    under: box.right > words.left + 1 ? 1 : 0,
+    under: sharesALine && box.right > words.left + 1 ? 1 : 0,
     label: mark && mark.left >= box.left - 0.5 && mark.right <= box.right + 0.5 && mark.top >= box.top - 0.5 && mark.bottom <= box.bottom + 0.5 ? 1 : 0,
     marked: label && getComputedStyle(label).backgroundColor === highlight ? 1 : 0,
   };
 }
 
-/** What is wrong with the photograph of hero-10: none found, an empty band over it, room at the left edge, more than half of a phone's first screen, under the words, a label off it or not in the highlight colour. */
+/**
+ * What is wrong with the photograph of hero-10: none found, an empty band over it beyond the line the theme draws at the edge
+ * of a band (issue #304), room at the left edge, more than half of a phone's first screen, under the words it shares a line
+ * with, a label off it or not in the highlight colour.
+ */
 const edgeFaults =
-  ({ missing, phone, above, left, share, under, label, marked }: Numbers): string[] => [
+  ({ missing, phone, above, border, left, share, under, label, marked }: Numbers): string[] => [
     ...((missing as number) === 1 ? ['no photograph was found in the hero (0 read)'] : []),
-    ...((above as number) > 1 ? [`an empty band of the section stands ${above}px over the photograph`] : []),
+    ...((above as number) - (border as number) > 1 ? [`an empty band of the section stands ${above}px over the photograph, where the theme's own line is ${border}px`] : []),
     ...((left as number) > 1 ? [`the photograph stands ${left}px from the left edge of the page`] : []),
     ...((phone as number) === 1 && (share as number) > 50 ? [`the photograph takes ${share}% of the first screen on a phone, more than half`] : []),
-    ...((under as number) === 1 ? ['the photograph runs under the words'] : []),
-    ...((label as number) === 0 ? ['the label stands off the photograph'] : []),
-    ...((marked as number) === 0 ? ['the label is not filled with the highlight colour'] : []),
+    ...((under as number) === 1 ? [`the photograph runs under the words (${under} read, where 0 is right)`] : []),
+    ...((label as number) === 0 ? [`the label stands off the photograph (${label} found on it of 1)`] : []),
+    ...((marked as number) === 0 ? [`the label is not filled with the highlight colour (${marked} of 1)`] : []),
   ];
 
 /**
- * The rows of the ledger of process-5: how many steps, where each hour starts, how many lines each takes, whether each is
- * set in tabular figures, where each title starts, and whether each hour stands on the line of the words of its title. An
- * hour or a title that is not there is read as -1, never as a number that is not one. Runs in the page.
+ * The rows of the ledger of process-5: whether a rule opens it, how many steps there are, where each hour starts, how
+ * many lines each takes, whether each is set in tabular figures, where each title starts, whether each hour stands on the
+ * line of the words of its title, and whether each is larger than them. An hour or a title that is not there is read as
+ * -1, never as a number that is not one. Runs in the page.
  */
 export function hoursLedgerOf(layout: string): Numbers {
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const round = (value: number): number => Math.round(value * 2) / 2;
+  const list = root.querySelector('.s-process-5-rows');
   const rows = [...root.querySelectorAll('.s-process-5-step')];
   const read = rows.map((row) => {
     const when = row.querySelector('.s-process-5-when');
-    const says = row.querySelector('.s-process-5-says');
     const title = row.querySelector('.s-process-5-title');
-    if (!when || !says || !title) return { left: -1, lines: 0, tabular: 0, title: -1, together: 0 };
+    if (!when || !title) return { left: -1, lines: 0, tabular: 0, title: -1, together: 0, larger: 0 };
     const range = document.createRange();
     range.selectNodeContents(when);
     // One line for each place a character begins its height at.
     const tops = new Set([...range.getClientRects()].filter((one) => one.width > 0).map((one) => Math.round(one.top)));
     const hour = when.getBoundingClientRect();
-    const words = says.getBoundingClientRect();
+    const words = title.getBoundingClientRect();
     const oneLine = Math.min(hour.bottom, words.bottom) - Math.max(hour.top, words.top) > Math.min(hour.height, words.height) / 2;
-    return { left: round(hour.left), lines: tops.size, tabular: getComputedStyle(when).fontVariantNumeric.includes('tabular-nums') ? 1 : 0, title: round(title.getBoundingClientRect().left), together: oneLine ? 1 : 0 };
+    const larger = parseFloat(getComputedStyle(when).fontSize) > parseFloat(getComputedStyle(title).fontSize);
+    return { left: round(hour.left), lines: tops.size, tabular: getComputedStyle(when).fontVariantNumeric.includes('tabular-nums') ? 1 : 0, title: round(words.left), together: oneLine ? 1 : 0, larger: larger ? 1 : 0 };
   });
-  return { steps: rows.length, lefts: read.map((one) => one.left), lines: read.map((one) => one.lines), tabular: read.map((one) => one.tabular), titles: read.map((one) => one.title), together: read.map((one) => one.together) };
+  return {
+    rule: list ? parseFloat(getComputedStyle(list).borderTopWidth) : 0,
+    steps: rows.length,
+    lefts: read.map((one) => one.left),
+    lines: read.map((one) => one.lines),
+    tabular: read.map((one) => one.tabular),
+    titles: read.map((one) => one.title),
+    together: read.map((one) => one.together),
+    larger: read.map((one) => one.larger),
+  };
 }
 
-/** What is wrong with the ledger: no step, hours or titles that do not start at one place, an hour on more than one line or not in tabular figures, an hour off the line of its title's words. */
+/** What is wrong with the ledger: no rule over it, no step, hours or titles that do not start at one place, an hour on more than one line or not in tabular figures, an hour off the line of its title's words or no larger than them. */
 const hoursLedgerFaults =
-  ({ steps, lefts, lines, tabular, titles, together }: Numbers): string[] => {
+  ({ rule, steps, lefts, lines, tabular, titles, together, larger }: Numbers): string[] => {
     if ((steps as number) === 0) return ['no step was found in the layout (0 read)'];
     const wrong: string[] = [];
+    if ((rule as number) < 1) wrong.push(`no rule stands over the ledger: its line is ${rule}px wide`);
     if (spread(lefts as number[]) > 1) wrong.push(`the hours do not start at one place: ${list(lefts as number[])}`);
     if (spread(titles as number[]) > 1) wrong.push(`the titles do not start at one place: ${list(titles as number[])}`);
     (lines as number[]).forEach((count, at) => { if (count !== 1) wrong.push(`the hour of step ${at + 1} takes ${count} lines`); });
     (tabular as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the hour of step ${at + 1} is not set in tabular figures`); });
     (together as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the hour of step ${at + 1} does not stand on the line of the words of its title`); });
+    (larger as number[]).forEach((one, at) => { if (one !== 1) wrong.push(`the hour of step ${at + 1} is no larger than the words of its title (1 is larger, ${one} read)`); });
     return wrong;
   };
 
@@ -2100,11 +2122,11 @@ const onALineFaults =
 
 /** What each reading of issue #365 gives for the fault it was written to report: planted, as none of the five layouts held a reading before. */
 const KNOWN_BAD_365 = {
-  edge: { numbers: { missing: 0, phone: 1, above: 48, left: 24, share: 62, under: 0, label: 0, marked: 0 }, faults: 5 },
-  edgeWide: { numbers: { missing: 0, phone: 0, above: 48, left: 24, share: 60, under: 0, label: 0, marked: 0 }, faults: 4 },
+  edge: { numbers: { missing: 0, phone: 1, above: 48, border: 0, left: 24, share: 62, under: 0, label: 0, marked: 0 }, faults: 5 },
+  edgeWide: { numbers: { missing: 0, phone: 0, above: 48, border: 0, left: 24, share: 60, under: 0, label: 0, marked: 0 }, faults: 4 },
   crop: { numbers: { photos: 1, off: [62] }, faults: 1 },
-  // What the first picture of round 1 showed at 1280px: each hour on two lines, its words beside it but off its line.
-  ledger: { numbers: { steps: 3, lefts: [60, 60, 60], lines: [2, 2, 2], tabular: [1, 1, 1], titles: [264, 264, 264], together: [0, 0, 0] }, faults: 6 },
+  // What the first picture of round 1 showed at 1280px: no rule over the ledger, and each hour on two lines, its words off its line.
+  ledger: { numbers: { rule: 0, steps: 3, lefts: [60, 60, 60], lines: [2, 2, 2], tabular: [1, 1, 1], titles: [264, 264, 264], together: [0, 0, 0], larger: [1, 1, 1] }, faults: 7 },
   // What main drew: three cards of different heights in one row, their captions with no rule and no number.
   plates: { numbers: { plates: 3, rows: 1, heights: [40], ends: [0], captions: 3, ruled: 0, numbered: 0 }, faults: 3 },
   fees: { numbers: { rows: 3, wide: 1, names: [60, 60, 260], texts: [60, 60, 60], lines: [1, 2, 1], tabular: [1, 1, 1], ends: [1100, 900, 1100] }, faults: 3 },
@@ -2121,7 +2143,7 @@ const LOOK_365: Probe[] = [
     layout: 'hero-10', width, issue: 365, title: 'the photograph fills the box of its slot, so the crop reaches the photo', probe: cropOf, faults: cropFaults, knownBad: KNOWN_BAD_365.crop,
   })),
   ...[390, 1280].map((width): Probe => ({
-    layout: 'process-5', width, issue: 365, title: 'each hour of the ledger starts at one place, on one line, in tabular figures, and on the line of the words of its title', probe: hoursLedgerOf, faults: hoursLedgerFaults, knownBad: KNOWN_BAD_365.ledger,
+    layout: 'process-5', width, issue: 365, title: 'a rule opens the ledger, and each hour starts at one place, on one line, in tabular figures, larger than its title and on the line of its words', probe: hoursLedgerOf, faults: hoursLedgerFaults, knownBad: KNOWN_BAD_365.ledger,
   })),
   {
     layout: 'gallery-8', width: 1280, issue: 365, title: 'the plates of a row are of one height and close on the right edge, and every caption stands under a rule with the number of its plate', probe: platesOf, faults: plateFaults, knownBad: KNOWN_BAD_365.plates,
