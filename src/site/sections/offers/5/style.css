@@ -65,10 +65,7 @@
  * must stand on one line in a seventh of the page.
  */
 .s-offers-5-week {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: min(76vw, 20rem);
-  align-items: start;
+  display: flex;
   gap: var(--space-gap);
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -79,6 +76,7 @@
 .s-offers-5-day {
   display: grid;
   align-content: start;
+  flex: 0 0 min(76vw, 20rem);
   gap: var(--pad-item);
   min-width: 0;
   padding: var(--pad-item);
@@ -94,14 +92,23 @@
 .s-offers-5-day .s-offers-5-item + .s-offers-5-item { border-block-start: var(--border-w) var(--border-style) var(--line); }
 
 @media (min-width: 880px) {
-  /* From 880px every column takes an equal share of the page, up to seven side by side; with fewer, each takes a seventh at the least. */
+  /*
+   * From 880px every column takes an equal share of the page, seven at the most, and the row closes around fewer: each column starts from zero,
+   * so a long word in one never widens it. A browser that cannot read `:has()` draws seven, as the first rule says.
+   */
   .s-offers-5-week {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc((100% - 6 * var(--space-gap)) / 7)), 1fr));
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     overflow-x: visible;
     scroll-snap-type: none;
   }
-  .s-offers-5-day { padding: var(--space-gap) 0.75rem 0.75rem; }
+  .s-offers-5-week:has(> :nth-child(6):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .s-offers-5-week:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .s-offers-5-week:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .s-offers-5-week:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .s-offers-5-week:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-offers-5-week:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+  .s-offers-5-day { flex: none; padding: var(--space-gap) 0.75rem 0.75rem; }
 }
 
 /* The foot: the note, then the button under it, both at the left. */

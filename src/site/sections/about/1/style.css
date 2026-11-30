@@ -37,6 +37,9 @@
 .s-about-1-person:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--space-gap)) / 2); }
 /* One person alone takes the row at the width of a portrait, in the middle: a photograph that took the whole row would be twice the size of the others. */
 .s-about-1-person:only-child { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--space-gap)) / 2); }.s-about-1-text { display: grid; gap: var(--space-content); }
+/* The portrait of the section, as a small round mark over the heading where the team stands over the tinted block. A slot left empty keeps its mark, as a square. */
+.s-about-1-mark { justify-self: start; width: 4.5rem; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--radius-pill); }
+.s-about-1-mark.ui-photo-placeholder { aspect-ratio: auto; border-radius: var(--radius-md); }
 .s-about-1-story { display: grid; gap: var(--pad-item); }
 .s-about-1-para { max-width: 55ch; }
 /* The one line a client said, set large over a hairline. */

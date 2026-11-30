@@ -62,8 +62,7 @@
           { "sample": "health-3", "alt": "A yoga class sitting on mats in a bright wooden studio", "focus": { "x": 50, "y": 50 } },
           { "sample": "health-21", "alt": "Bare feet on a green mat in striped sunlight", "focus": { "x": 50, "y": 55 } },
           { "sample": "health-7", "alt": "A teacher helping a student with a stretch on the floor", "focus": { "x": 55, "y": 50 } },
-          { "sample": "health-22", "alt": "Hands spread on a mat over a wooden floor", "focus": { "x": 50, "y": 50 } },
-          { "sample": "health-19", "alt": "A teacher adjusting a student in a triangle pose", "focus": { "x": 50, "y": 40 } }
+          { "sample": "health-23", "alt": "A woman in a warrior pose on a mat by a large window", "focus": { "x": 50, "y": 30 } }
         ]
       },
       "about": {
@@ -73,6 +72,7 @@
           "Every teacher trained somewhere different and teaches in their own way. Try a few until one of them feels like home."
         ],
         "pullQuote": { "text": "I came for my back. I stay for the hour of quiet." },
+        "photo": { "sample": "health-20", "alt": "Rolled mats in a woven basket in front of a wooden screen, with plants", "focus": { "x": 50, "y": 40 } },
         "team": [
           {
             "bio": "Hatha and Slow Flow. Nine years of seven o'clock classes, and a slower way into every pose.",
@@ -118,7 +118,7 @@
         "text": "The kettle is on afterwards, and everyone is welcome to stay.",
         "button": { "label": "Book a class", "target": "#contact" },
         "secondaryButton": { "label": "See the timetable", "target": "#offers" },
-        "photo": { "sample": "health-22", "alt": "Hands spread on a mat over a wooden floor", "focus": { "x": 50, "y": 50 } }
+        "photo": { "sample": "health-18", "alt": "A woman stretching sideways in a class on a wooden floor", "focus": { "x": 50, "y": 45 } }
       },
       "contact": {
         "heading": "Book a class",
@@ -130,7 +130,7 @@
           { "title": "Just turn up", "text": "Ten minutes early, in clothes you can move in. We have mats and blocks you can borrow." }
         ],
         "successText": "Your mat is saved. We will see you there.",
-        "photo": { "sample": "health-21", "alt": "Bare feet on a green mat in striped sunlight", "focus": { "x": 50, "y": 55 } }
+        "photo": { "sample": "health-22", "alt": "Hands spread on a mat over a wooden floor", "focus": { "x": 50, "y": 50 } }
       },
       "footer": { "tagline": "An hour to breathe, every day." }
     }

@@ -48,7 +48,8 @@
   padding-block: var(--space-gap);
 }
 .s-hero-7-eyebrow { grid-area: eyebrow; }
-.s-hero-7-bar .s-hero-7-title { grid-area: title; color: var(--ink); max-width: 18ch; }
+.s-hero-7-title { grid-area: title; max-width: 18ch; }
+.s-hero-7-bar .s-hero-7-title { color: var(--ink); }
 .s-hero-7-actions { grid-area: actions; display: grid; gap: var(--space-gap); padding-block-start: var(--space-gap); }
 .s-hero-7-actions .ui-btn { justify-self: stretch; }
 .s-hero-7-lede { grid-area: lede; max-width: 48ch; font-size: var(--text-lg); color: var(--body); }

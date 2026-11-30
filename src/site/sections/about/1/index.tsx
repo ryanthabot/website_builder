@@ -46,6 +46,8 @@ export default function About1({ section, content, ctx }: LayoutProps) {
           </div>
         </div>
         <div class="s-about-1-text" data-reveal="">
+          {/* With a team, the portrait of the section is a small round mark over the heading, so every photograph the section holds is drawn. */}
+          {team.length > 0 ? <Photo ctx={ctx} photo={about.photo} slot={meta.slots[0]} class="s-about-1-mark" /> : null}
           <SectionHeading id={section.id} section={section} ctx={ctx} heading={about.heading} />
           <div class="s-about-1-story">
             {paragraphs.map((paragraph, index) => (
