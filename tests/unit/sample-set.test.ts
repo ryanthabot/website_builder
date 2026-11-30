@@ -84,11 +84,13 @@ describe('the sample set of photographs (issue #350)', () => {
     // The manifest on disk and the one the module loads are the same.
     expect(photos).toEqual(manifest());
     expect(onDisk()).toEqual(photos.map((one) => `${one.name}.webp`).sort());
-    // Known-bad: an industry with four, one numbered from two, and a photograph of no industry.
-    const few = manifest().filter((one) => !/^food-[5-8]$/.test(one.name));
+    // Known-bad: an industry with four (food keeping its first four, whatever the set holds), one numbered from two, and a photograph of no industry.
+    const few = manifest().filter((one) => !one.name.startsWith('food-') || /^food-[1-4]$/.test(one.name));
     expect(nameFaults(few)).toEqual(['food has 4 photographs, fewer than six']);
     const gapped = manifest().map((one) => (one.name === 'food-2' ? { ...one, name: 'food-3' } : one));
-    expect(nameFaults(gapped)).toEqual(['food is not numbered from one without a gap: 1, 3, 3, 4, 5, 6, 7, 8']);
+    const numbered = gapped.filter((one) => one.name.startsWith('food-')).map((one) => Number(/-(\d+)$/.exec(one.name)![1]));
+    expect(numbered.slice(0, 4)).toEqual([1, 3, 3, 4]);
+    expect(nameFaults(gapped)).toEqual([`food is not numbered from one without a gap: ${numbered.join(', ')}`]);
     expect(nameFaults([...manifest(), { ...manifest()[0]!, name: 'plumbing-1' }])).toEqual(['a photograph is named for an industry that is not one of the ten']);
   });
 
