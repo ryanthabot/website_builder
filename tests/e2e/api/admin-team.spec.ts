@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
+// Issue #340: the suite's `test`, which puts a rate key of the test's own on every request, the page's included.
+import { expect, test } from '../../helpers/fixture';
 import { library } from '../../helpers/vite';
 
 // The helper needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which TypeScript erases.
