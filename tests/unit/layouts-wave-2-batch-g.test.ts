@@ -175,7 +175,8 @@ const DRAWS: Record<Key, Entry> = {
   'header-9': { draws: ['announcement'], leaves: ['button', 'showPhone'] },
   'header-10': { draws: ['announcement', 'button'], leaves: ['showPhone'] },
   'hero-5': HERO_WITH_PHOTO,
-  'hero-6': HERO_WITH_PHOTO,
+  // The words, the two buttons, the photo and the figures, since issue #359: everything a hero carries.
+  'hero-6': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'photo', 'facts.*.value', 'facts.*.label'], leaves: [] },
   'hero-7': HERO_WITH_PHOTO,
   // The words, the buttons, the photo and the figures: everything a hero carries.
   'hero-8': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'photo', 'facts.*.value', 'facts.*.label'], leaves: [] },
@@ -951,13 +952,18 @@ describe('the eighteen layouts of wave 2, batch G', () => {
     }
     // The card is the shared part, whose fill is the fill of a card.
     expect(pageOf('hero-6')).toContain('class="ui-card s-hero-6-card"');
-    // The photo and the veil take no pointer, so the reading of the audit passes through them to the card.
+    // The photo takes no pointer, so the reading of the audit passes through it to the card. Its rule is the one of a wide page, where the photograph
+    // fills the stage behind the card; on a phone it stands in the flow as a window (issue #359), and keeps the pointer it does not take there.
     expect(ruleFor(css, 's-hero-6-photo')).toMatchObject({ position: 'absolute', 'pointer-events': 'none' });
-    expect(ruleFor(css, 's-hero-6-veil')).toMatchObject({ position: 'absolute', 'pointer-events': 'none' });
+    // Since issue #359 the layout draws no veil: no word stands on the photograph, and a veil only dulled it. Nothing lies over the photograph but the card.
+    expect(pageOf('hero-6')).not.toContain('s-hero-6-veil');
+    expect(ruleFor(css, 's-hero-6-veil')).toEqual({});
     // The reading says a word written outside the card, which stands on the photograph where no check can read it, and the pointer given back to the photo.
     const outside = pageOf('hero-6').replace('<div class="s-hero-6-stage">', '<div class="s-hero-6-stage"><p>Over the photo</p>');
     expect(read(outside).elements.filter((element) => element.text.trim() !== '' && !within(element, 's-hero-6-card')).map(nameOf)).toEqual(['p']);
     expect(ruleFor(css.replace('pointer-events: none; }', '}'), 's-hero-6-photo')['pointer-events']).toBeUndefined();
+    // And the veil written back over the photograph.
+    expect(pageOf('hero-6').replace('<div class="s-hero-6-stage">', '<div class="s-hero-6-stage"><div class="s-hero-6-veil" aria-hidden="true"></div>')).toContain('s-hero-6-veil');
   });
 
   it('hero-7 holds every word on its still bar, under a photograph that it never stands on', () => {

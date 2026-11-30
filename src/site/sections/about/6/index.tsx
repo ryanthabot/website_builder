@@ -1,4 +1,4 @@
-import { Container, Figure, Photo, Section, SectionHeading, isSample, shown } from '../../../parts';
+import { Container, Figure, Icon, Photo, Section, SectionHeading, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -81,12 +81,11 @@ export default function About6({ section, content, ctx }: LayoutProps) {
               })}
             </ul>
           ) : null}
-          {/* One sentence from a client, to close: set large, with who said it under it in small capitals. */}
+          {/* One sentence from a client, to close: set large, under the mark of a quotation (the library's own icon, which says nothing), with who
+              said it under it in small capitals. */}
           {quote ? (
             <figure class="s-about-6-quote" data-reveal="">
-              <span class="s-about-6-mark" aria-hidden="true">
-                &ldquo;
-              </span>
+              <Icon name="quote" class="s-about-6-mark" />
               <blockquote class="s-about-6-quote-text">
                 <p {...isSample(ctx, section.id, 'pullQuote.text', quote)}>{quote}</p>
               </blockquote>

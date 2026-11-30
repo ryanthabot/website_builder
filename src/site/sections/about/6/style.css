@@ -86,7 +86,8 @@
 .s-about-6-name { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
 .s-about-6-bio { grid-area: bio; font-size: var(--text-sm); color: var(--body); overflow-wrap: anywhere; text-wrap: pretty; }
 
-/* One sentence from a client, to close: large, in the display face, with the mark of a quotation over it in the colour of links. */
+/* One sentence from a client, to close: large, in the display face, under the mark of a quotation in the colour of links. The icon says
+ * nothing to assistive technology, as every icon of the library does: the quotation is read by its words and by who said it. */
 .s-about-6-quote {
   display: grid;
   gap: var(--space-gap);
@@ -94,7 +95,7 @@
   padding-block-start: var(--space-content);
   border-block-start: var(--border-w) var(--border-style) var(--line);
 }
-.s-about-6-mark { font-family: var(--font-display); font-size: var(--text-3xl); font-weight: var(--weight-display); line-height: 0.7; color: var(--action-text); }
+.s-about-6-mark { width: 2.5rem; height: 2.5rem; color: var(--action-text); }
 .s-about-6-quote-text {
   font-family: var(--font-display);
   font-size: var(--text-2xl);
