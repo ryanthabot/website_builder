@@ -29,7 +29,8 @@
         "headline": "Photos you will be proud to hang.",
         "subheadline": "Natural light, real moments and a relaxed hour in front of the camera. No stiff poses and no awkward smiles.",
         "primaryButton": { "label": "Check a date", "target": "#contact" },
-        "secondaryButton": { "label": "How a shoot works", "target": "#process" }
+        "secondaryButton": { "label": "How a shoot works", "target": "#process" },
+        "photo": { "sample": "creative-events-1", "alt": "A photographer holding a camera up to his eye" }
       },
       "about": {
         "heading": "Behind the camera",
@@ -71,7 +72,14 @@
         ],
         "successText": "Thank you for writing. Your message is on its way to my inbox and I will reply soon."
       },
-      "footer": { "tagline": "Photographs you will want on the wall." }
+      "footer": {
+        "tagline": "Photographs you will want on the wall.",
+        "photo": {
+          "sample": "creative-events-6",
+          "alt": "A photographer lying on a hillside to take a picture of the mountains",
+          "focus": { "x": 70, "y": 50 }
+        }
+      }
     }
   }
 }

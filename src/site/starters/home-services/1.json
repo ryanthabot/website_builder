@@ -32,6 +32,11 @@
         "subheadline": "You agree the price before a tool comes out. We text a one-hour window the day before, and we leave the room as we found it.",
         "primaryButton": { "label": "Book a visit", "target": "#contact" },
         "secondaryButton": { "label": "How a visit goes", "target": "#process" },
+        "photo": {
+          "sample": "home-services-11",
+          "alt": "Hands tightening a pipe in an open sink cabinet",
+          "focus": { "x": 50, "y": 50 }
+        },
         "facts": [
           { "label": "Years in business" },
           { "label": "Jobs last year" },
@@ -55,7 +60,12 @@
           "I answer the phone and keep the diary. My dad started the firm and still goes out on the big jobs.",
           "What we are proudest of is simple. We come when we say we will. And when we go, you would not know we had been."
         ],
-        "pullQuote": { "text": "If we would not put up with it at home, we will not leave it with you." }
+        "pullQuote": { "text": "If we would not put up with it at home, we will not leave it with you." },
+        "photo": {
+          "sample": "home-services-11",
+          "alt": "Hands tightening a pipe in an open sink cabinet",
+          "focus": { "x": 45, "y": 62 }
+        }
       },
       "offers": {
         "heading": "What a job costs",
@@ -71,7 +81,24 @@
         "cta": { "label": "Ask about a job", "target": "#contact" }
       },
       "gallery": {
-        "heading": "Left as we found it"
+        "heading": "Left as we found it",
+        "photos": [
+          {
+            "sample": "home-services-9",
+            "alt": "Hands fixing a water heater with a spanner",
+            "focus": { "x": 45, "y": 50 }
+          },
+          {
+            "sample": "home-services-12",
+            "alt": "A white bathroom with a pedestal basin and a plant",
+            "focus": { "x": 50, "y": 62 }
+          },
+          {
+            "sample": "home-services-13",
+            "alt": "An open toolbox on a floor",
+            "focus": { "x": 50, "y": 55 }
+          }
+        ]
       },
       "faq": {
         "heading": "Questions people ask"
