@@ -7,71 +7,113 @@
     "theme": "nature",
     "colours": { "preset": "forest" },
     "sections": [
-      { "id": "header", "type": "header", "layout": 2 },
+      { "id": "header", "type": "header", "layout": 6 },
       { "id": "hero", "type": "hero", "layout": 4 },
-      { "id": "process", "type": "process", "layout": 3 },
-      { "id": "about", "type": "about", "layout": 4 },
-      { "id": "cta", "type": "cta", "layout": 9 },
-      { "id": "contact", "type": "contact", "layout": 2 },
-      { "id": "footer", "type": "footer", "layout": 2 }
+      { "id": "gallery", "type": "gallery", "layout": 4, "navLabel": "Before and after" },
+      { "id": "offers", "type": "offers", "layout": 9, "navLabel": "Prices" },
+      { "id": "process", "type": "process", "layout": 3, "navLabel": "The year" },
+      { "id": "about", "type": "about", "layout": 4, "navLabel": "Who we are" },
+      { "id": "location", "type": "location", "layout": 3, "navLabel": "Area" },
+      { "id": "faq", "type": "faq", "layout": 1, "navLabel": "Before you call" },
+      { "id": "cta", "type": "cta", "layout": 6 },
+      { "id": "contact", "type": "contact", "layout": 6 },
+      { "id": "footer", "type": "footer", "layout": 3 }
     ]
   },
   "examples": {
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Now booking spring garden tidy-ups",
+        "announcement": "Now booking the first cut of spring",
         "button": { "label": "Ask for a quote", "target": "#contact" },
-        "showPhone": false
+        "showPhone": true
       },
       "hero": {
-        "eyebrow": "Gardens and grounds",
+        "eyebrow": "Two gardeners. One diary.",
         "headline": "A garden you want to sit in.",
-        "subheadline": "From a one-off tidy to a full rework, we keep beds, hedges and lawns looking cared for all year.",
+        "subheadline": "We draw the plan before we touch a blade, come the same day each week, and take the clippings with us. You put the kettle on.",
         "primaryButton": { "label": "Ask for a quote", "target": "#contact" },
-        "secondaryButton": { "label": "How a garden job runs", "target": "#process" }
+        "secondaryButton": { "label": "Before and after", "target": "#gallery" },
+        "photo": { "sample": "home-services-8", "alt": "A gardener in a cap trimming the edge of a lawn with a strimmer, irises in flower in the bed beside him", "focus": { "x": 62, "y": 40 } },
+        "facts": [
+          { "label": "Years in the garden" },
+          { "label": "Gardens kept weekly" },
+          { "label": "Clippings left behind" }
+        ]
+      },
+      "gallery": {
+        "heading": "Before, and after",
+        "photos": [
+          { "sample": "home-services-1", "alt": "A bed of dry grasses half cleared, a gardener in green overalls wheeling a barrow across the lawn", "focus": { "x": 50, "y": 50 } },
+          { "sample": "home-services-6", "alt": "A brick path between a border in flower and clipped shrubs, a bench in the shade", "focus": { "x": 50, "y": 55 } },
+          { "sample": "home-services-4", "alt": "A bare bed of dark mulch, a young plant going in by hand", "focus": { "x": 50, "y": 55 } },
+          { "sample": "home-services-3", "alt": "A lawn edged sharp beside a brick path, a table and two chairs set out behind it", "focus": { "x": 60, "y": 55 } }
+        ]
+      },
+      "offers": {
+        "heading": "What a visit costs",
+        "intro": "Every price is agreed before we start. If a job turns out bigger, we stop and tell you first.",
+        "items": [
+          { "description": "Lawns cut and edged, beds weeded, hedges kept in shape. The same day each week." },
+          { "description": "Everything a weekly garden gets, every second week, for a smaller garden." },
+          { "description": "Cut to the plant's season, never the calendar's. Every clipping taken away." },
+          { "description": "A clear-up in April or October: beds forked and mulched, the lawn readied for the season." },
+          { "description": "A bed replanted with what will thrive there, not only with what looks good today." }
+        ],
+        "footnote": "A small garden starts at the price of one weekly visit. A one-off job is priced in writing after one look.",
+        "cta": { "label": "Ask for a quote", "target": "#contact" }
       },
       "process": {
-        "heading": "How a garden job runs",
-        "intro": "No fuss, and no garden left in a mess.",
+        "heading": "The gardening year",
+        "intro": "What happens in your garden, month by month, when we keep it.",
         "steps": [
-          { "title": "We walk the garden together", "text": "You tell us what you like and what has got away from you.", "icon": "leaf" },
-          { "title": "You get a clear plan", "text": "A written list of the work and what each part costs.", "icon": "check" },
-          { "title": "We get stuck in", "text": "We turn up with our own tools and take the green waste away.", "icon": "truck" }
+          { "title": "Spring, March to May", "text": "First cut and a sharp edge. Beds forked and mulched, roses pruned, and the hedge's first trim once the birds have nested.", "icon": "flower-2" },
+          { "title": "Summer, June to August", "text": "Weekly mowing, deadheading and watering of new plants. Hedges trimmed twice, and never in a heatwave.", "icon": "leaf" },
+          { "title": "Autumn, September to November", "text": "Leaves gathered every week, perennials cut back, bulbs planted and the lawn fed for the winter.", "icon": "scissors" },
+          { "title": "Winter, December to February", "text": "The garden rests. We clean and sharpen every blade, and draw the plan for spring with you.", "icon": "clock" }
         ],
         "cta": { "label": "Ask for a quote", "target": "#contact" }
       },
       "about": {
-        "heading": "Gardeners who like the gritty bits",
+        "heading": "The one who still cuts every lawn",
         "paragraphs": [
-          "We are a garden crew that has trimmed, mowed, mulched and replanted its way around the neighbourhood. Hedges, overgrown beds and lawns that have given up are our favourites.",
-          "Everything is done by hand where it matters and with the right machine where it saves you money. We turn up when we say and we take the clippings with us."
+          "I started this firm with a mower, a barrow and eleven gardens, and I still cut every one of them. We are two people, so the person who prices your garden is the person who will be in it.",
+          "We would rather turn a garden away than take on one more than we can keep. That is why the same two faces turn up, in the same week, all year."
         ],
-        "pullQuote": { "text": "A good garden edge is worth more than a rare plant." },
+        "pullQuote": { "text": "Mow a lawn once and anyone can. Edge it every week for ten years, and it is a different garden." },
         "values": [
-          { "title": "Cleared away", "text": "We take the clippings and leave the paths swept." },
-          { "title": "Season by season", "text": "We can come once or keep on top of it all year." },
-          { "title": "Right plant, right place", "text": "We suggest what will thrive, not just what looks good today." }
+          { "title": "The plan, on paper first", "text": "A written list of the work and its price, before a blade is touched." },
+          { "title": "The same day, every week", "text": "Your garden has its day in the diary. If it rains hard, you hear from us the evening before." },
+          { "title": "Nothing left behind", "text": "Clippings go with us and the paths are swept. You would not know we had been, except for the garden." }
         ]
       },
+      "location": {
+        "heading": "Where we garden",
+        "note": "In town and the villages within twenty minutes of it. Farther out we will still come, with a small charge for the road.",
+        "showAddress": false,
+        "showHours": false
+      },
+      "faq": {
+        "heading": "Before you call",
+        "items": []
+      },
       "cta": {
-        "heading": "Overgrown? We can soon fix that.",
-        "text": "Send a photo of the garden and we will tell you how we would tackle it.",
-        "button": { "label": "Ask for a quote", "target": "#contact" },
-        "secondaryButton": { "label": "Who we are", "target": "#about" }
+        "heading": "Send a photo of your garden.",
+        "text": "One picture from a window tells us a lot. We come back with a day to visit and a price.",
+        "button": { "label": "Ask for a quote", "target": "#contact" }
       },
       "contact": {
         "heading": "Tell us about your garden",
-        "intro": "A few lines about the size of the job and what you would like done.",
-        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "intro": "The size of the job, what has got away from you, and a photo if you can.",
+        "fields": { "phone": true, "service": true, "date": false, "time": false, "partySize": false, "message": true },
         "steps": [
-          { "title": "Send a photo", "text": "A picture of the garden from a window says a lot." },
-          { "title": "We come and look", "text": "We visit, measure and talk it through." },
-          { "title": "You get a price", "text": "A written quote with nothing left vague." }
+          { "title": "Send a photo", "text": "A picture from a window says more than a paragraph." },
+          { "title": "We come and walk it", "text": "Half an hour, with you or without you. We measure, and we listen." },
+          { "title": "You get a plan and a price", "text": "In writing, with nothing left vague. Nothing starts until you say yes." }
         ],
-        "successText": "Thanks. Your message is with the team and we will reply soon."
+        "successText": "Thank you. We have your message and will call you back today."
       },
-      "footer": { "tagline": "Gardens kept neat, all year round." }
+      "footer": { "tagline": "Gardens kept, so you can sit in them." }
     }
   }
 }

@@ -1,20 +1,42 @@
 .s-gallery-4-inner { display: grid; gap: var(--space-content); }
 .s-gallery-4-pairs { display: grid; gap: var(--space-content); }
-/* A pair: two photos side by side, of one height. */
-.s-gallery-4-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-gap); }
+/* A pair: two photos side by side, of one height. The pair is the reference of the arrow at its seam. */
+.s-gallery-4-pair { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-gap); }
 .s-gallery-4-shot { min-width: 0; }
 .s-gallery-4-shot .ui-photo { display: block; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
-/* The label stands under the photo, never on it. "After" carries the accent colour: it is the result. */
+/* The label stands under the photo, never on it. "After" carries the colour of the action: it is the result. */
 .s-gallery-4-label {
   padding-block-start: 0.5rem;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-wide);
   text-transform: var(--eyebrow-transform);
   color: var(--muted);
 }
 .s-gallery-4-after { color: var(--action-text); }
-/* A photo on its own, and a last pair on its own row: each stands in the middle, as wide as its neighbours (issue #264). */
+/*
+ * The arrow between a before and its after: a disc of the surface on the seam of the pair, with a hairline of its own. It stands in the row of the
+ * two photos, in the middle across, and its room under it lifts it to the middle of the photos, over their labels.
+ */
+.s-gallery-4-arrow {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-block-end: 1.8rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: 0 0 0 var(--border-w) var(--line-strong);
+  color: var(--action-text);
+}
+.s-gallery-4-arrow .ui-icon { width: 1.25rem; height: 1.25rem; }
+/* A photo on its own: it stands in the middle of its pair, as wide as one photo of a pair. */
 .s-gallery-4-single > .s-gallery-4-shot { grid-column: 1 / -1; width: calc(50% - var(--space-gap) / 2); justify-self: center; }
 
 /* The rest of the pairs, behind a box a visitor opens and closes. It works with no script. */
@@ -40,7 +62,12 @@
 .s-gallery-4-more[open] > .s-gallery-4-toggle .s-gallery-4-more-icon { rotate: 45deg; }
 
 @media (min-width: 1024px) {
-  /* Two pairs on a row. */
+  /*
+   * One thing large, the rest quiet: the first pair takes the whole row, and the pairs after it stand two to a row. A last pair alone
+   * on its row, after the first, stands in the middle as wide as one of two, so no half of a row stands empty (issues #264 and #283).
+   */
   .s-gallery-4-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
-  .s-gallery-4-lone { grid-column: 1 / -1; width: calc(50% - var(--space-gap) / 2); justify-self: center; }
+  .s-gallery-4-pair:first-child { grid-column: 1 / -1; }
+  .s-gallery-4-pair.s-gallery-4-lone,
+  .s-gallery-4-pair:last-child:nth-child(even) { grid-column: 1 / -1; width: calc(50% - var(--space-gap) / 2); justify-self: center; }
 }

@@ -132,7 +132,7 @@ const SHAPE_OF: Record<number, string> = {
   1: 'words at the left and a panel at the right',
   2: 'a card on a dark field',
   3: 'giant words and no panel',
-  4: 'a tinted half with the words and a panel half',
+  4: 'a dark half with the words and a panel half',
   5: 'words in the middle and a wide panel under',
   6: 'a card on a dark field',
   7: 'a panel over the words',
