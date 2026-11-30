@@ -26,8 +26,8 @@ export default function Gallery4({ section, content, ctx }: LayoutProps) {
         const last = at === list.length - 1;
         const classes = ['s-gallery-4-pair'];
         if (after === undefined) classes.push('s-gallery-4-single');
-        // A pair alone on its row stands in the middle: the only pair as much as the last of three (issue #283).
-        if (last && at % 2 === 0) classes.push('s-gallery-4-lone');
+        // A pair alone on its row stands in the middle: after the first pair, which takes the whole row, the pairs stand two to a row from the second (issue #355), so the last one is alone when its number is odd (issue #283).
+        if (last && at % 2 === 1) classes.push('s-gallery-4-lone');
         return (
           <li class={classes.join(' ')} key={at}>
             <figure class="s-gallery-4-shot">

@@ -254,7 +254,7 @@ describe('the preview', () => {
     const bare = withExamples(one('home-services/2'), (sections) => void delete sections.hero!.photo);
     const applied = applyStarter(bare);
     // Since the redesign of the gardener (issue #355) its gallery carries four samples beside the hero's: they are kept, and the hero's slot alone is empty.
-    expect(applied.samples.map((use) => use.sample)).toEqual(['home-services-1', 'home-services-6', 'home-services-4', 'home-services-3']);
+    expect(applied.samples.map((use) => use.sample)).toEqual(['home-services-14', 'home-services-6', 'home-services-15', 'home-services-3', 'home-services-16', 'home-services-1']);
     const inTheBuilder = previewDocument({ design: applied.design, content: applied.content, examples: applied.examples, marks: builderMarks(applied.design), photoUrl: () => 'blob:none' });
     expect(inTheBuilder).toContain(`data-ph-word="${WORDS.photo}"`);
     expect(inTheBuilder).toContain('ui-photo-placeholder"');
@@ -345,8 +345,8 @@ describe('choosing a starting design', () => {
     order.push('started');
     expect(order).toEqual(['kept', 'started']);
     remember(given.map((use) => use.photoId));
-    // The gardener (issue #355): the hero's photograph, then the four of its gallery, before and after.
-    expect(given.map((use) => use.sample)).toEqual(['home-services-8', 'home-services-1', 'home-services-6', 'home-services-4', 'home-services-3']);
+    // The gardener (issue #355): the hero's photograph, then the six of its gallery, three befores and the three afters that answer them.
+    expect(given.map((use) => use.sample)).toEqual(['home-services-8', 'home-services-14', 'home-services-6', 'home-services-15', 'home-services-3', 'home-services-16', 'home-services-1']);
     expect(starterId.value).toBe('home-services/2');
     expect(industry.value).toBe('home-services');
     expect(step.value).toBe('design');
@@ -362,8 +362,8 @@ describe('choosing a starting design', () => {
     const gardener = one('home-services/2');
     // Every photograph is answered as not kept.
     await startFromStarter(gardener, async (uses) => uses.map((use) => use.photoId));
-    // Since the redesign of the gardener (issue #355) its gallery carries four photographs: the hero's slot is the one left empty.
-    expect(photosIn(content.value).map((ref) => ref.alt)).toEqual(['A gardener in green overalls wheeling a barrow across a lawn', 'A garden path between flower beds and clipped shrubs', 'A gardener kneeling with his hands in a bed of mulch', 'A gardener trimming the edge of a lawn beside a brick path']);
+    // Since the redesign of the gardener (issue #355) its gallery carries six photographs: the hero's slot is the one left empty.
+    expect(photosIn(content.value).map((ref) => ref.alt)).toEqual(['A bed gone to weeds and dead plants in front of a greenhouse', 'A garden path between flower beds and clipped shrubs', 'A narrow paved path with hedges and brambles grown over it', 'A gardener trimming the edge of a lawn beside a brick path', 'Long grass gone to seed in sun and shade under trees', 'A gardener in green overalls wheeling a barrow across a lawn']);
     expect(content.value.sections['hero']).toEqual({ ...applyStarter(gardener).content.sections['hero'], photo: undefined });
   });
 

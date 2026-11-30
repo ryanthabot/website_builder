@@ -44,10 +44,12 @@
       "gallery": {
         "heading": "Before, and after",
         "photos": [
-          { "sample": "home-services-1", "alt": "A gardener in green overalls wheeling a barrow across a lawn", "focus": { "x": 50, "y": 50 } },
+          { "sample": "home-services-14", "alt": "A bed gone to weeds and dead plants in front of a greenhouse", "focus": { "x": 50, "y": 60 } },
           { "sample": "home-services-6", "alt": "A garden path between flower beds and clipped shrubs", "focus": { "x": 50, "y": 55 } },
-          { "sample": "home-services-4", "alt": "A gardener kneeling with his hands in a bed of mulch", "focus": { "x": 50, "y": 55 } },
-          { "sample": "home-services-3", "alt": "A gardener trimming the edge of a lawn beside a brick path", "focus": { "x": 60, "y": 55 } }
+          { "sample": "home-services-15", "alt": "A narrow paved path with hedges and brambles grown over it", "focus": { "x": 50, "y": 55 } },
+          { "sample": "home-services-3", "alt": "A gardener trimming the edge of a lawn beside a brick path", "focus": { "x": 55, "y": 55 } },
+          { "sample": "home-services-16", "alt": "Long grass gone to seed in sun and shade under trees", "focus": { "x": 50, "y": 45 } },
+          { "sample": "home-services-1", "alt": "A gardener in green overalls wheeling a barrow across a lawn", "focus": { "x": 50, "y": 50 } }
         ]
       },
       "offers": {

@@ -36,9 +36,23 @@
  */
 .s-hero-4-photo.ui-photo-placeholder { background: var(--surface); }
 
-/* From a wide phone to the desk: the headline steps down one size, so the first button stands inside the first screen of a card of the picker, 640 by 480. */
+/* From a wide phone to just under the desk the headline stands one size down: the words keep their room in the narrow block beside the photograph, and the first button stands inside the card of the picker. */
 @media (min-width: 480px) and (max-width: 879px) {
   .s-hero-4-title { font-size: var(--text-2xl); }
+}
+
+/*
+ * From 560px the two halves share one row, as on a desk: the block of words at the left and the photograph set into its half at the right. So the
+ * card of the main page, the top 550px of the design at 640px, shows the photograph beside the headline (issue #355). Under 560px, on a phone,
+ * the block comes first and the photograph is a wide window under it.
+ */
+@media (min-width: 560px) {
+  .s-hero-4-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-hero-4-text { padding-inline: var(--gutter) clamp(1rem, 3vw, 2rem); }
+  .s-hero-4-lede { font-size: var(--text-base); }
+  .s-hero-4-media { position: relative; min-height: 24rem; margin-block-start: 0; }
+  .s-hero-4-photo { position: absolute; inset: 0; height: 100%; border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+  .s-hero-4-photo img { width: 100%; height: 100%; aspect-ratio: auto; }
 }
 
 @media (min-width: 880px) {
@@ -47,6 +61,7 @@
   .s-hero-4-text {
     padding-inline: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter))) clamp(1.5rem, 4vw, 3rem);
   }
+  .s-hero-4-lede { font-size: var(--text-lg); }
   /*
    * The photo is as tall as the block of words beside it, and no taller: it is set into the half from edge to edge, so a tall photograph never
    * makes the row taller than the words. Its corners at the side of the block are the theme's large ones.
