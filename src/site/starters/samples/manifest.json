@@ -1215,6 +1215,78 @@
     "source": "https://unsplash.com/photos/woman-in-brown-coat-standing-beside-white-and-brown-dog-on-green-grass-field-during-daytime-feylD1xdJ0s"
   },
   {
+    "name": "pets-9",
+    "alt": "A groomer in a blue top washing a brown dog in a tub with a shower hose",
+    "width": 960,
+    "height": 1440,
+    "bytes": 65302,
+    "sha256": "f0e00f27409757bfc196fa13edeff560f2ca997a9b7a23c7996b0dde35dfdfd3",
+    "source": "https://unsplash.com/photos/a-woman-washing-a-dog-in-a-bathtub-RfHuddcjdOo"
+  },
+  {
+    "name": "pets-10",
+    "alt": "A wet golden retriever sitting in a tiled bathtub",
+    "width": 960,
+    "height": 640,
+    "bytes": 34250,
+    "sha256": "6b6a40a29bb136f437895c639e13a91ed5bbdedaaf82d7eab0cc062d180e8987",
+    "source": "https://unsplash.com/photos/golden-retriever-with-wet-fur-G2-LR76hj7U"
+  },
+  {
+    "name": "pets-11",
+    "alt": "A grey poodle on a grooming table with a groomer holding shears at its neck",
+    "width": 960,
+    "height": 1371,
+    "bytes": 95362,
+    "sha256": "91e38a80c2f052b6dd46cbd465a9a72e67a5068b1f20fda0d35c268ae37dbb4c",
+    "source": "https://unsplash.com/photos/black-poodle-with-yellow-leash-nAedTCXPdeg"
+  },
+  {
+    "name": "pets-12",
+    "alt": "A groomer blow-drying a wet brown dog wrapped in a towel, with a brush",
+    "width": 960,
+    "height": 640,
+    "bytes": 58584,
+    "sha256": "8a9fd36442c3c3294025dd4cfd483854e5ecf50733ea9724dde8f6e6510545fc",
+    "source": "https://unsplash.com/photos/woman-in-white-robe-holding-hair-blower-F57xLufncj8"
+  },
+  {
+    "name": "pets-13",
+    "alt": "A small cream dog with a tidy haircut on a lead",
+    "width": 960,
+    "height": 640,
+    "bytes": 25044,
+    "sha256": "cf33cc01148ff3b7e6af45066348ed39cd44ee324489131bf67db15a16fd6e5f",
+    "source": "https://unsplash.com/photos/white-short-coated-small-dog-FLft9hFQ6DM"
+  },
+  {
+    "name": "pets-14",
+    "alt": "A small dog with a floral bandana sitting on a pink background",
+    "width": 960,
+    "height": 1440,
+    "bytes": 35124,
+    "sha256": "1e1a945bdf3fb1fdb5e5cdeb70a088edb5375894c8bd08c53608f2bb90b69ed4",
+    "source": "https://unsplash.com/photos/a-small-white-dog-sitting-on-a-pink-background-JGkGlJlgR1Y"
+  },
+  {
+    "name": "pets-15",
+    "alt": "A shaggy white dog with its hair over its eyes",
+    "width": 960,
+    "height": 640,
+    "bytes": 28578,
+    "sha256": "aa361c350ec47cf2599aaa04f80f46e7bb51096cfd87b5530a97e24f12eb8435",
+    "source": "https://unsplash.com/photos/a-shaggy-white-dog-with-fur-covering-its-eyes-3ioC7y6KSQg"
+  },
+  {
+    "name": "pets-16",
+    "alt": "A white dog in a colourful shirt on a table in a grooming salon",
+    "width": 960,
+    "height": 640,
+    "bytes": 45392,
+    "sha256": "13c1c56231672b132b945ef24759c0eb085e51b65b23bc84ac24fa6670f5d2d1",
+    "source": "https://unsplash.com/photos/a-dog-wearing-a-scarf-GQDtQEt9LTw"
+  },
+  {
     "name": "auto-1",
     "alt": "A mechanic leaning over a car engine with the bonnet up",
     "width": 1200,
