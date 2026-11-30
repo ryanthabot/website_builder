@@ -135,8 +135,7 @@ const SHAPE_OF: Record<number, string> = {
   3: 'giant words and no panel',
   4: 'a tinted half with the words and a panel half',
   5: 'words in the middle and a wide panel under',
-  // Since issue #356 hero-6 is no longer "a card on a dark field", which is hero-2's shape alone: the plate comes first, the photograph runs from the left edge of the section and the words stand beside it at the right.
-  6: 'a photograph from the left edge and the words at the right',
+  6: 'a card on a dark field',
   7: 'a panel over the words',
   8: 'a panel over the words',
   9: 'a narrow column of words',
@@ -315,9 +314,9 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
     const used = layoutsUsed(STARTERS);
     console.log(`The twenty starting designs use ${used.size} different layouts.`);
     expect(used.size).toBeGreaterThanOrEqual(60);
-    // Known-bad: every section on its first layout leaves one layout for each type the twenty use. Since the redesigns of food/1, beauty/1 and beauty/2 (issues #351, #353 and #357) the café, the hair salon and the barbershop also carry an offers, a gallery and a FAQ section, and since the redesign of food/2 (issue #356) the restaurant carries an offers, a gallery, a location and a FAQ section, so their first layouts stand here as well.
+    // Known-bad: every section on its first layout leaves one layout for each type the twenty use. Since the redesigns of food/1, beauty/1, beauty/2 and health/1 (issues #351, #353, #357 and #359) the café, the hair salon, the barbershop and the physiotherapy clinic also carry an offers, a gallery and a FAQ section, and since the redesign of food/2 (issue #356) the restaurant carries an offers, a gallery, a location and a FAQ section, so their first layouts stand here as well.
     const flat = STARTERS.map((starter) => withDesign(starter, (design) => design.sections.forEach((section) => (section.layout = 1))));
-    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'faq-1', 'footer-1', 'gallery-1', 'header-1', 'hero-1', 'location-1', 'offers-1', 'about-1', 'process-1'].sort());
+    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'faq-1', 'features-1', 'footer-1', 'gallery-1', 'header-1', 'hero-1', 'location-1', 'about-1', 'offers-1', 'process-1'].sort());
   });
 
   it('the two of one industry differ in theme and in at least four layouts', () => {
@@ -345,16 +344,16 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
     expect(twins(STARTERS)).toEqual([]);
     // Known-bad: the bike shop given the restaurant's hero. They stand in one row of three only (the restaurant, the florist and the bike shop), and in no row of two.
     expect(twins(instead(withHero(one('retail/2'), layoutOf(one('food/2'), 'hero')!)))).toEqual([
-      'food/2 and retail/2 stand in one row of the picker, three in a row, and both show a photograph from the left edge and the words at the right (hero-6 and hero-6)',
+      'food/2 and retail/2 stand in one row of the picker, three in a row, and both show a card on a dark field (hero-6 and hero-6)',
     ]);
-    // Known-bad (issue #356: hero-6 is no longer a card on a dark field): the garage given the body shop's shape under another number, the two layouts that are a panel over the words. They stand in one row of two, and in one row of three with the dog groomer.
-    expect(twins(instead(withHero(one('auto/1'), 8), withHero(one('auto/2'), 7)))).toEqual([
-      'auto/1 and auto/2 stand in one row of the picker, three in a row, and both show a panel over the words (hero-8 and hero-7)',
-      'auto/1 and auto/2 stand in one row of the picker, two in a row, and both show a panel over the words (hero-8 and hero-7)',
+    // Known-bad: the event planner given the photographer's shape under another number. The two stand in one row of two, and in one row of three with the dog groomer.
+    expect(twins(instead(withHero(one('creative-events/2'), 6)))).toEqual([
+      'creative-events/1 and creative-events/2 stand in one row of the picker, three in a row, and both show a card on a dark field (hero-2 and hero-6)',
+      'creative-events/1 and creative-events/2 stand in one row of the picker, two in a row, and both show a card on a dark field (hero-2 and hero-6)',
     ]);
     // Known-bad: the hair salon and the barber in one row of three with the physiotherapy clinic: the salon given the clinic's hero.
     expect(twins(instead(withHero(one('beauty/1'), layoutOf(one('health/1'), 'hero')!)))).toEqual([
-      'beauty/1 and health/1 stand in one row of the picker, three in a row, and both show a photograph from the left edge and the words at the right (hero-6 and hero-6)',
+      'beauty/1 and health/1 stand in one row of the picker, three in a row, and both show a card on a dark field (hero-6 and hero-6)',
     ]);
     // Known-bad for the reading itself: a hero whose shape is not known is said so, and is never passed over.
     const unknown = withDesign(one('beauty/2'), (design) => {

@@ -1,6 +1,7 @@
-import { Button, Photo, Section, isSample, shown } from '../../../parts';
+import { Button, Card, Container, Figure, Photo, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { Button as ButtonContent, ContentOf } from '../../../spec/content';
+import { isBlank } from '../../../spec/design';
 import { meta } from './meta';
 
 /** Where a button goes. A section goes through the context, so the link is also right from a legal page (E.1). */
@@ -19,27 +20,44 @@ export default function Hero6({ section, content, ctx }: LayoutProps) {
   const subheadline = shown(hero.subheadline);
   const primary = ready(hero.primaryButton) ? hero.primaryButton : undefined;
   const secondary = ready(hero.secondaryButton) ? hero.secondaryButton : undefined;
+  // The figures are drawn when at least one holds a value: a strip of labels alone, as a starting design holds them, says nothing (issue #359).
+  // In the builder the marks of what is empty give every figure its wording, so each one is drawn there and can be filled in.
+  const facts = hero.facts ?? [];
+  const figures = facts.some((figure) => !isBlank(figure.value ?? '')) ? facts : [];
   return (
     <Section section={section} meta={meta}>
-      {/* One stage holds the photograph and the words. The photograph stands first, in the flow of the page: nothing lies over it, so it takes its own pointer and no veil stands over it. */}
+      {/* The photograph runs from edge to edge. No word stands on it: every word is on the card, which is opaque. */}
       <div class="s-hero-6-stage">
         <Photo ctx={ctx} photo={hero.photo} slot={meta.slots[0]} class="s-hero-6-photo" />
-        {/* The words beside the photograph from 880px, and under it on a phone: never over it. Every word stands on the band, where its contrast is read, and the subject of the photograph stands where the words do not fall. */}
-        <div class="s-hero-6-words">
-          {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
-          <h1 id={section.id + '-heading'} class="s-hero-6-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
-            {hero.headline}
-          </h1>
-          {subheadline ? (
-            <p class="s-hero-6-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
-          ) : null}
-          {primary || secondary ? (
-            <div class="s-hero-6-actions" data-action-watch="button">
-              {primary ? <Button href={address(ctx, primary.target)}>{primary.label}</Button> : null}
-              {secondary ? <Button variant="secondary" href={address(ctx, secondary.target)}>{secondary.label}</Button> : null}
-            </div>
-          ) : null}
-        </div>
+        {/* The card: the shared one, opaque in the surface colour, standing over the photograph at the left. */}
+        <Container class="s-hero-6-wrap">
+          <Card class="s-hero-6-card">
+            {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
+            <h1 id={section.id + '-heading'} class="s-hero-6-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
+              {hero.headline}
+            </h1>
+            {subheadline ? (
+              <p class="s-hero-6-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
+            ) : null}
+            {primary || secondary ? (
+              <div class="s-hero-6-actions" data-action-watch="button">
+                {primary ? <Button href={address(ctx, primary.target)}>{primary.label}</Button> : null}
+                {secondary ? <Button variant="secondary" href={address(ctx, secondary.target)}>{secondary.label}</Button> : null}
+              </div>
+            ) : null}
+            {/* The figures, on one row under a hairline: the numbers a visitor compares before booking (issue #359). The label of a figure is a
+                marketing line, so the mark of an example goes on it and nowhere else: the figure itself is a fact. */}
+            {figures.length > 0 ? (
+              <ul class="s-hero-6-facts">
+                {figures.map((figure, index) => (
+                  <li key={index}>
+                    <Figure value={figure.value} label={figure.label} class="s-hero-6-figure" {...isSample(ctx, section.id, `facts.${index}.label`, figure.label)} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Card>
+        </Container>
       </div>
     </Section>
   );

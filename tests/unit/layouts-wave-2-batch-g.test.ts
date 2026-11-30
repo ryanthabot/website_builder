@@ -175,7 +175,8 @@ const DRAWS: Record<Key, Entry> = {
   'header-9': { draws: ['announcement'], leaves: ['button', 'showPhone'] },
   'header-10': { draws: ['announcement', 'button'], leaves: ['showPhone'] },
   'hero-5': HERO_WITH_PHOTO,
-  'hero-6': HERO_WITH_PHOTO,
+  // The words, the two buttons, the photo and the figures, since issue #359: everything a hero carries.
+  'hero-6': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'photo', 'facts.*.value', 'facts.*.label'], leaves: [] },
   'hero-7': HERO_WITH_PHOTO,
   // The words, the buttons, the photo and the figures: everything a hero carries.
   'hero-8': { draws: ['eyebrow', 'headline', 'subheadline', 'primaryButton', 'secondaryButton', 'photo', 'facts.*.value', 'facts.*.label'], leaves: [] },
@@ -940,22 +941,29 @@ describe('the eighteen layouts of wave 2, batch G', () => {
     expect(headerPage(7, { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: 'header', type: 'header', layout: 7 }] })).not.toContain('s-header-7-tabs');
   });
 
-  it('hero-6 holds every word beside the photograph, never over it: the photograph comes first, in the flow of the stage, and no veil lies over it (issue #356)', () => {
+  it('hero-6 holds every word on its solid card, over a photo that comes before it and takes no pointer', () => {
     const css = cssOf('hero-6');
     for (const size of SIZES) {
       const page = pageOf('hero-6', size);
       const words = read(page).elements.filter((element) => element.text.trim() !== '');
       expect(words.length, `${size} wording`).toBeGreaterThan(0);
-      expect(words.filter((element) => !within(element, 's-hero-6-words')).map(nameOf), `${size} wording`).toEqual([]);
-      expect(page.indexOf('s-hero-6-photo'), `${size} wording: the photograph comes before the words`).toBeLessThan(page.indexOf('s-hero-6-words'));
+      expect(words.filter((element) => !within(element, 's-hero-6-card')).map(nameOf), `${size} wording`).toEqual([]);
+      expect(page.indexOf('s-hero-6-photo'), `${size} wording: the photo comes before the card`).toBeLessThan(page.indexOf('ui-card s-hero-6-card'));
     }
-    // The photograph is placed by nothing: it stands in the flow of the stage, beside the words from 880px and over them on a phone, and it takes its own pointer. No veil stands over it.
-    expect(ruleFor(css, 's-hero-6-photo')['position']).toBeUndefined();
+    // The card is the shared part, whose fill is the fill of a card.
+    expect(pageOf('hero-6')).toContain('class="ui-card s-hero-6-card"');
+    // The photo takes no pointer, so the reading of the audit passes through it to the card. Its rule is the one of a wide page, where the photograph
+    // fills the stage behind the card; on a phone it stands in the flow as a window (issue #359), and keeps the pointer it does not take there.
+    expect(ruleFor(css, 's-hero-6-photo')).toMatchObject({ position: 'absolute', 'pointer-events': 'none' });
+    // Since issue #359 the layout draws no veil: no word stands on the photograph, and a veil only dulled it. Nothing lies over the photograph but the card.
     expect(pageOf('hero-6')).not.toContain('s-hero-6-veil');
-    // The reading says a word written outside the words, where it would lie over the photograph, which no check can read; and a photograph taken out of the flow.
+    expect(ruleFor(css, 's-hero-6-veil')).toEqual({});
+    // The reading says a word written outside the card, which stands on the photograph where no check can read it, and the pointer given back to the photo.
     const outside = pageOf('hero-6').replace('<div class="s-hero-6-stage">', '<div class="s-hero-6-stage"><p>Over the photo</p>');
-    expect(read(outside).elements.filter((element) => element.text.trim() !== '' && !within(element, 's-hero-6-words')).map(nameOf)).toEqual(['p']);
-    expect(ruleFor(`${css}\n.s-hero-6-photo { position: absolute; }`, 's-hero-6-photo')['position']).toBe('absolute');
+    expect(read(outside).elements.filter((element) => element.text.trim() !== '' && !within(element, 's-hero-6-card')).map(nameOf)).toEqual(['p']);
+    expect(ruleFor(css.replace('pointer-events: none; }', '}'), 's-hero-6-photo')['pointer-events']).toBeUndefined();
+    // And the veil written back over the photograph.
+    expect(pageOf('hero-6').replace('<div class="s-hero-6-stage">', '<div class="s-hero-6-stage"><div class="s-hero-6-veil" aria-hidden="true"></div>')).toContain('s-hero-6-veil');
   });
 
   it('hero-7 holds every word on its still bar, under a photograph that it never stands on', () => {

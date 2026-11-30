@@ -1,19 +1,60 @@
-.s-process-1 { display: grid; gap: var(--space-content); }
-/* One column on a phone, two from about 500px, and three from 760px, never more than three. With two steps the two
-   share the row, as an empty track is folded away. */
-.s-process-1-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(13.5rem, 30%)), 1fr));
-  gap: var(--space-gap);
-}
-.s-process-1-card { display: grid; gap: var(--space-gap); align-content: start; }
+/*
+ * The steps as a staircase (issue #359). On a phone the cards stand one under another, each closed around its number and its words. From 640px
+ * the cards stand abreast on one line, and each rises past the one before it by one rise: the number stands at the top of its step and the words
+ * at its foot, so the eye climbs from one number to the next. The list keeps room above the row for the climb, so nothing stands over the
+ * heading, and a second row keeps two rises of room from the row above, so the climb of its cards never reaches into it.
+ */
+.s-process-1 { --s-process-1-rise: 2.5rem; display: grid; gap: var(--space-content); }
+.s-process-1-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
+.s-process-1-card { display: grid; grid-template-rows: auto auto; gap: var(--space-gap); align-content: start; }
+/* The number of the step: the display face, tabular, so the figures of the three stand in a column. */
 .s-process-1-number {
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  font-size: var(--text-3xl);
   font-weight: var(--weight-display);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: var(--tracking-heading);
   color: var(--action-text);
+  font-variant-numeric: tabular-nums lining-nums;
 }
-.s-process-1-text { color: var(--body); }
+.s-process-1-body { display: grid; gap: var(--space-gap); max-width: 48ch; }
+.s-process-1-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; text-wrap: balance; }
+.s-process-1-text { color: var(--body); overflow-wrap: anywhere; text-wrap: pretty; }
 .s-process-1-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+@media (min-width: 640px) {
+  .s-process-1-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: calc(2 * var(--s-process-1-rise) + var(--space-gap));
+    padding-block-start: var(--s-process-1-rise);
+  }
+  .s-process-1-card { grid-template-rows: auto 1fr; row-gap: var(--space-content); }
+  .s-process-1-body { align-self: end; }
+  /* In two: the second of a row rises one rise over the first. A card that is stretched takes the whole height of its row, and the rise
+   * takes nothing from its foot: all stand on one line. */
+  .s-process-1-card:nth-child(even) { margin-block-start: calc(-1 * var(--s-process-1-rise)); }
+  /* In two, a last card alone under a full row (a third, a fifth) stands in the middle of its row, as wide as the others: no cell stands
+   * empty at one of its ends. */
+  .s-process-1-card:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--space-gap)) / 2); }
+}
+
+@media (min-width: 1024px) {
+  .s-process-1-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block-start: calc(2 * var(--s-process-1-rise)); }
+  /* In three: the second of a row rises one rise and the third two. */
+  .s-process-1-card:nth-child(even) { margin-block-start: 0; }
+  .s-process-1-card:nth-child(3n + 2) { margin-block-start: calc(-1 * var(--s-process-1-rise)); }
+  .s-process-1-card:nth-child(3n) { margin-block-start: calc(-2 * var(--s-process-1-rise)); }
+  /* The rule of two is taken back: in three a third ends its row as any other. A fourth, alone under a full row, stands in the middle of its
+   * row as wide as a third; a fifth of five takes the last two columns of its row. */
+  .s-process-1-card:last-child:nth-child(odd) { grid-column: auto; justify-self: stretch; width: auto; }
+  .s-process-1-card:nth-child(4):last-child { grid-column: 1 / -1; justify-self: center; width: calc((100% - 2 * var(--space-gap)) / 3); }
+  .s-process-1-card:nth-child(5):last-child { grid-column: 2 / -1; }
+}
+
+/* Two steps share the row of a wide page, as they share a row of two: no third of it stands empty. Where a browser cannot read `:has()`,
+ * the two stand in the first two of three. */
+@supports selector(:has(*)) {
+  @media (min-width: 1024px) {
+    .s-process-1-cards:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block-start: var(--s-process-1-rise); }
+  }
+}

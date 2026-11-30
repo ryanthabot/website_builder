@@ -157,8 +157,12 @@ const FEATURES_ALL: Entry = { draws: ['heading', 'intro', 'items.*.icon', 'items
 const DRAWS: Record<Key, Entry> = {
   // The story as dated moments: no photo, quotation, figures, values, team or badges, and no owner's name.
   'about-5': { draws: ['heading', 'paragraphs.*', 'dates.*'], leaves: [...ABOUT_STORY.leaves.filter((path) => path !== 'dates.*'), 'photo'] },
-  // The photo from edge to edge, and the heading with the story on the card over it.
-  'about-6': ABOUT_STORY,
+  // The photo from edge to edge, and the heading with the story on the card over it; since issue #359 the figures on the same card, then the team
+  // as badges (a name, a role and a line about each person, and no photograph) and one sentence from a client.
+  'about-6': {
+    draws: ['heading', 'paragraphs.*', 'photo', 'figures.*.value', 'figures.*.label', 'pullQuote.text', 'pullQuote.attribution', 'team.*.name', 'team.*.role', 'team.*.bio'],
+    leaves: ['dates.*', 'ownerName', 'values.*.title', 'values.*.text', 'team.*.photo', 'badges.*'],
+  },
   // The team alone: every paragraph of the story is left out, as the photo of the section, its dates and its owner's name.
   'about-7': { draws: ['heading', 'team.*.name', 'team.*.role', 'team.*.photo'], leaves: ['paragraphs.*', 'dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.bio', 'badges.*'] },
   // The heading, the story and the small portrait, signed with the owner's name where the wording holds one (issue #217).
@@ -404,9 +408,21 @@ function stringsOf(value: unknown, out = new Set<string>()): Set<string> {
 }
 
 /**
+ * The initials of a name, as the badge of about-6 prints them (issue #359): the first letter of each of its first two words, in capitals.
+ */
+const monogramOf = (name: string): string =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join('');
+
+/**
  * The words of a page that are neither the content nor the number of a step, a group or a moment. Each string of the
  * content is taken out of a text, and what is left must be nothing but a number, hidden from assistive technology,
- * a comma or a space.
+ * a comma or a space. Since issue #359 the initials of a name of the content are the content's too, as the badge of
+ * about-6 draws them: hidden from assistive technology, as a number is, with the name itself read beside them.
  */
 function ownWords(html: string, content: Content): string[] {
   const known = [...stringsOf(content)]
@@ -416,11 +432,13 @@ function ownWords(html: string, content: Content): string[] {
       return date ? [one, formatDate(date)] : [one];
     })
     .sort((one, other) => other.length - one.length);
+  const monograms = new Set(known.map(monogramOf));
   const out: string[] = [];
   for (const element of read(html).elements) {
     const text = element.text.trim();
     if (text === '') continue;
     if (element.hidden && /^\d{1,3}$/.test(text)) continue;
+    if (element.hidden && monograms.has(text)) continue;
     let rest = text;
     for (const one of known) rest = rest.split(escaped(one)).join(' ');
     if (!/^[\s,]*$/.test(rest)) out.push(text);
@@ -604,6 +622,13 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     expect(ownWords(ungrouped.replaceAll('s-features-6-label" aria-hidden="true"', 's-features-6-label"'), buildFixtureContent(designOf('features-6')))).toEqual(['01', '02']);
     // The dates a page shows are the content's dates as the locale writes them, so they are no wording of a business.
     expect(ownWords(pageOf('about-5'), buildFixtureContent(designOf('about-5')))).toEqual([]);
+    // The initials of a name, hidden as the badge of about-6 draws them, are the content's; brought into reach they are read, and letters that are
+    // the initials of no name on the page are read as a word (issue #359).
+    const badges = buildFixtureContent(designOf('about-6'));
+    const initials = monogramOf((badges.sections.about as { team: { name: string }[] }).team[0]!.name);
+    expect(ownWords(pageOf('about-6'), badges)).toEqual([]);
+    expect(ownWords(pageOf('about-6').replaceAll('s-about-6-monogram" aria-hidden="true"', 's-about-6-monogram"'), badges)).toEqual([initials]);
+    expect(ownWords(pageOf('about-6').replaceAll(`>${initials}<`, '>XY<'), badges)).toEqual(['XY']);
     expect(pageOf('about-5')).toContain('<time datetime="2018-06-14">June 14, 2018</time>');
   });
 
@@ -671,7 +696,7 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     expect(filledPseudos('.s-known-bad::after { content: ""; position: absolute; border-inline-start: 0.75rem solid var(--tint); }')).toEqual([]);
   });
 
-  it('about-6 holds every word on its solid card, over a photo that comes before it', () => {
+  it('about-6 holds every word on its solid card or under the band, over a photo that comes before the card', () => {
     const css = layoutCss('about', 6);
     expect(ruleFor(css, 's-about-6-card')).toMatchObject({ position: 'relative' });
     expect(ruleFor(css, 's-about-6-photo')).toMatchObject({ 'aspect-ratio': '16 / 10' });
@@ -680,13 +705,17 @@ describe('the eighteen layouts of wave 2, batch F', () => {
       const { elements } = read(page);
       const words = elements.filter((element) => element.text.trim() !== '');
       expect(words.length, `${size} wording`).toBeGreaterThan(0);
-      expect(words.filter((element) => !within(element, 's-about-6-card')).map(nameOf), `${size} wording`).toEqual([]);
+      // Since issue #359 the badges of the team and the sentence of a client stand under the band, on the band of the section, where a check can read them: the words on the photograph are still the card's alone.
+      expect(words.filter((element) => !within(element, 's-about-6-card') && !within(element, 's-about-6-rest')).map(nameOf), `${size} wording`).toEqual([]);
       expect(page.indexOf('s-about-6-photo'), `${size} wording: the photo comes before the card`).toBeLessThan(page.indexOf('ui-card s-about-6-card'));
     }
     // The card is the shared part, whose fill is the fill of a card.
     expect(pageOf('about-6')).toContain('class="ui-card s-about-6-card"');
-    // A word written outside the card stands on the photograph, where no check can read it.
-    expect(read(pageOf('about-6').replace('<div class="s-about-6-band">', '<div class="s-about-6-band"><p>Over the photo</p>')).elements.filter((element) => element.text.trim() !== '' && !within(element, 's-about-6-card')).map(nameOf)).toEqual(['p']);
+    // A word written outside the card and outside what stands under the band stands on the photograph, where no check can read it.
+    const offTheCard = (html: string): string[] => read(html).elements.filter((element) => element.text.trim() !== '' && !within(element, 's-about-6-card') && !within(element, 's-about-6-rest')).map(nameOf);
+    expect(offTheCard(pageOf('about-6').replace('<div class="s-about-6-band">', '<div class="s-about-6-band"><p>Over the photo</p>'))).toEqual(['p']);
+    // And a word written into what stands under the band is read as the band's own, not as a word on the photograph.
+    expect(offTheCard(pageOf('about-6').replace('<div class="s-about-6-rest">', '<div class="s-about-6-rest"><p>Under the band</p>'))).toEqual([]);
   });
 
   it("about-5 makes one moment of every paragraph, about-7 one person of the team, and about-8 signs with the owner's name, or with the business name where there is none", () => {

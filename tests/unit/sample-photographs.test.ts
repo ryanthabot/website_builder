@@ -65,7 +65,12 @@ function samplesIn(examples: unknown): { sectionId: string; path: string; sample
   return out;
 }
 
-/** The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo", and "photos.0", an item of a list that is a photograph itself, is "photos.*" (issues #356 and #357: the galleries of the restaurant and of the barbershop). */
+/**
+ * The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo", and a number that ends
+ * the path is an item too: "photos.0" is the rule "photos.*" (issues #356, #357 and #359: the galleries of the restaurant, the barbershop and
+ * the physiotherapy clinic). A gallery's list holds photographs alone, so its path ends in the item; the reading used to keep a dot after the
+ * number there ("photos.*."), matched no rule, and said of every photograph of a gallery that it stood where the rules want none.
+ */
 function ruleOf(starter: Starter, sectionId: string, path: string): FieldRule | undefined {
   const rules = sectionId === 'site' ? SITE_RULES : SECTION_RULES[starter.design.sections.find((section) => section.id === sectionId)!.type].fields;
   return rules.find((rule) => rule.path === path.replace(/\.\d+(?=\.|$)/g, '.*'));
@@ -184,6 +189,16 @@ describe('the format: a starting design may carry sample photographs (issue #350
     // Known-bad (issue #357): a sample as the item of a list that is no list of photographs. A list of photographs, as a gallery's, is read by its item; any other list is not.
     const inAList = withExamples(one('beauty/2'), (sections) => void (sections.faq!.items = [{ sample: 'beauty-4', alt: "A barber blow-drying a client's hair" }]));
     expect(await sampleFaults([inAList])).toEqual(['beauty/2 faq:items.0: a sample stands where the rules want no photograph']);
+    /*
+     * Known-bad (issue #359), for the reading itself: the physiotherapy clinic's gallery names three photographs, in a list that holds photographs
+     * alone. Before the reading learned that a path may end in its item, each of the three was said to stand "where the rules want no photograph",
+     * and the design could carry no gallery. The rule of the first is the rule of the list, and a sample on the gallery's heading is still reported.
+     */
+    expect(ruleOf(one('health/1'), 'gallery', 'photos.0')).toBe(SECTION_RULES.gallery.fields.find((rule) => rule.path === 'photos.*'));
+    // What the reading gave before it learned: the number became ".*." with its dot, which is the path of no rule, so the photograph matched none.
+    expect(SECTION_RULES.gallery.fields.some((rule) => rule.path === 'photos.0'.replace(/\.\d+\./g, '.*.'))).toBe(false);
+    const onTheHeading = withExamples(one('health/1'), (sections) => void (sections.gallery!.heading = { sample: 'health-1', alt: "A physiotherapist examining a patient's knee on a treatment mat" }));
+    expect(await sampleFaults([onTheHeading])).toEqual(['health/1 gallery:heading: a sample stands where the rules want no photograph']);
   });
 
   it('changes nothing for a wording that carries no sample: the rules read a photograph by its id as before, and read no sample in a client\'s wording', () => {

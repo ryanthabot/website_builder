@@ -25985,7 +25985,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 3 | Giant headline | page | A very large headline over a row of figures. No photo |
 | 4 | Split colour block | page | One half in the tint colour holding the text. The other half a photo from edge to edge |
 | 5 | Centred stack | page | The small label, the headline, the sentence and two buttons in the middle, then a wide photo |
-| 6 | Photo at the left, words beside | dark | The photograph from the left edge, from the top of the section to its end, and the words beside it on the dark band: never over the photograph. On a phone the photograph is a window of at most 44 per cent of the screen, and the words under it (issue #356) |
+| 6 | Card on photo | dark | A photo from edge to edge with a solid card at the left for the words, the buttons and the figures; on a phone the photo is a window above the card (issue #359) |
 | 7 | Slideshow | dark | Two or three photos that cross-fade, with the text still |
 | 8 | Photo band, then the words | page | A wide photograph from edge to edge at the very top: a band, never the whole first screen, so that on a phone the headline and the first button stand under it inside the first screen (issue #357). Then the small label, a large headline that gives each of its sentences a line of its own, the buttons the width of the screen on a phone and at the right on a desk, the sentence and a row of figures behind a hairline |
 | 9 | Editorial | page | A narrow column of text, a small portrait, and a line in the owner's name. A lot of space |
@@ -26030,7 +26030,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 3 | Compact band | page | A small portrait, a short story and the badges in one row |
 | 4 | Split with values | page | The story on one side and the values with icons on the other |
 | 5 | Timeline | page | The story as three to five dated moments on a vertical line |
-| 6 | Big photo band | surface | A photo the full width, with a text card over one corner |
+| 6 | Photo band and name badges | surface | A photo from edge to edge with the story and the figures on a card over it, then the team as badges and one sentence from a client (issue #359) |
 | 7 | Team grid | page | The heading, then a grid of people with a photo, a name and a role |
 | 8 | A note from the owner | page | A narrow column of text, a small portrait, and the owner's name |
 | 9 | Story, portrait and people | dark | The heading, the story and its figures behind a hairline, signed under its last paragraph with the name of the owner where the wording holds one (issue #356); the portrait at the side in a frame with one line from a client under it; then the people, each by the number of the place they take, with a name, a role and a line (issue #357) |
@@ -26040,7 +26040,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 
 | # | Name | Band | What it is |
 |---|---|---|---|
-| 1 | Three numbered cards | page | A card per step, each with a large number |
+| 1 | Steps that climb | page | A ruled card per step with a large number, the cards standing abreast and each rising past the one before; one under another on a phone (issue #359) |
 | 2 | Vertical timeline | surface | The steps down a line, with a marker at each |
 | 3 | Horizontal step bar | page | Numbered circles joined by a line, with the text under each |
 | 4 | Alternating rows | tint | Each step a row, alternating between left and right |

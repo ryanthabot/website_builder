@@ -4,14 +4,18 @@
   "name": "Physiotherapy clinic",
   "design": {
     "v": 1,
-    "theme": "corporate",
-    "colours": { "preset": "slate-clay" },
+    "theme": "clean-modern",
+    "colours": { "preset": "ocean" },
     "sections": [
       { "id": "header", "type": "header", "layout": 4 },
       { "id": "hero", "type": "hero", "layout": 6 },
+      { "id": "offers", "type": "offers", "layout": 2, "navLabel": "Prices" },
       { "id": "process", "type": "process", "layout": 1, "navLabel": "First visit" },
-      { "id": "cta", "type": "cta", "layout": 3 },
-      { "id": "about", "type": "about", "layout": 6 },
+      { "id": "gallery", "type": "gallery", "layout": 6, "navLabel": "Clinic" },
+      { "id": "about", "type": "about", "layout": 6, "navLabel": "Our team" },
+      { "id": "features", "type": "features", "layout": 5, "navLabel": "Billing" },
+      { "id": "faq", "type": "faq", "layout": 10, "navLabel": "Questions" },
+      { "id": "cta", "type": "cta", "layout": 2 },
       { "id": "contact", "type": "contact", "layout": 10, "navLabel": "Book" },
       { "id": "footer", "type": "footer", "layout": 10 }
     ]
@@ -20,64 +24,119 @@
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "One-to-one care, every visit",
+        "announcement": "Direct billing to most insurers. Open six days a week.",
         "button": { "label": "Book an assessment", "target": "#contact" },
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Physiotherapy and rehabilitation",
-        "headline": "Move better. Feel stronger. Get back to it.",
-        "subheadline": "One-to-one assessment and treatment for aches, injuries and stiff joints, with a plan you can follow at home.",
+        "eyebrow": "One therapist, one plan",
+        "headline": "Moving again, week by week.",
+        "subheadline": "What is wrong, how many visits it will take and what it costs: in writing, before we start. Then we get on with it.",
         "primaryButton": { "label": "Book an assessment", "target": "#contact" },
-        "secondaryButton": { "label": "Your first visit", "target": "#process" },
+        "secondaryButton": { "label": "What a visit costs", "target": "#offers" },
         "photo": {
-          "sample": "health-1",
-          "alt": "A physiotherapist examining a patient's knee on a treatment mat",
-          "focus": { "x": 50, "y": 55 }
-        }
+          "sample": "health-2",
+          "alt": "A therapist pressing a patient's shoulder",
+          "focus": { "x": 60, "y": 15 }
+        },
+        "facts": [
+          { "label": "Minutes, first visit" },
+          { "label": "Visits on most plans" },
+          { "label": "Insurers billed directly" }
+        ]
+      },
+      "offers": {
+        "heading": "What a visit costs",
+        "intro": "Every visit is one to one with the same physiotherapist, in a private room.",
+        "items": [
+          { "description": "Sixty minutes: your story, a hands-on assessment of how you move, treatment, and a plan in writing." },
+          { "description": "Hands-on treatment and your exercises, reviewed and moved on at every visit." },
+          { "description": "A shorter visit for the last weeks of a plan, or for one joint that needs a check." },
+          { "description": "Thirty minutes by video: your exercises checked and your plan changed, with no drive in." },
+          { "description": "Forty-five minutes on the walkway with slow-motion video, and a plan with dates on it." },
+          { "description": "A letter or a form for your insurer, your doctor or your employer, within five days." }
+        ],
+        "footnote": "Direct billing to most insurers. You pay only what your plan does not cover.",
+        "cta": { "label": "Book an assessment", "target": "#contact" }
       },
       "process": {
-        "heading": "Your first visit",
-        "intro": "Three steps to a plan made for your body.",
+        "heading": "Your first visit, minute by minute",
+        "intro": "Sixty minutes with one physiotherapist, in a private room. Here is what happens.",
         "steps": [
-          { "title": "We listen", "text": "Your story, your pain and what you want to get back to.", "icon": "heart" },
-          { "title": "We assess", "text": "A hands-on look at how you move and where it hurts.", "icon": "stethoscope" },
-          { "title": "We plan together", "text": "Treatment, exercises and a clear idea of what comes next.", "icon": "check" }
+          {
+            "title": "Minutes 0 to 15: we listen",
+            "text": "Your story, in your words. What hurts, when it started, what you want to get back to, and what you have already tried.",
+            "icon": "heart"
+          },
+          {
+            "title": "Minutes 15 to 40: we assess",
+            "text": "We watch you move and put our hands on the joint. You leave with a name for the problem, in plain language.",
+            "icon": "stethoscope"
+          },
+          {
+            "title": "Minutes 40 to 60: we plan it together",
+            "text": "Hands-on treatment, your first exercises, and the number of visits we expect, written down.",
+            "icon": "check"
+          }
         ],
         "cta": { "label": "Book an assessment", "target": "#contact" }
       },
-      "cta": {
-        "heading": "In pain? Let us take a look.",
-        "text": "You do not need to wait for it to get worse.",
-        "button": { "label": "Book an assessment", "target": "#contact" },
-        "secondaryButton": { "label": "Who we are", "target": "#about" }
+      "gallery": {
+        "heading": "Where the work happens",
+        "photos": [
+          { "sample": "health-1", "alt": "A physiotherapist examining a patient's knee on a treatment mat", "focus": { "x": 58, "y": 50 } },
+          { "sample": "health-8", "alt": "A therapist using an ultrasound device on a patient's arm", "focus": { "x": 50, "y": 52 } },
+          { "sample": "health-5", "alt": "A woman sitting cross-legged on a yoga mat", "focus": { "x": 50, "y": 40 } }
+        ]
       },
       "about": {
-        "heading": "A clinic built around your recovery",
+        "heading": "Four therapists. The same one each time.",
         "paragraphs": [
-          "We are a small team of physiotherapists who would rather fix the cause than patch the symptom. That means proper time in your appointment, not a quick rub and a printed sheet.",
-          "We work with everyone from desk workers with stiff necks to people getting back on the sports field, and we explain every step of what we do and why."
+          "We opened with one treatment table and a rule we have kept since: you see the same physiotherapist from the first assessment to the last visit. Nobody is handed on.",
+          "Every plan is written down: what is wrong, what we will do, how many visits we expect and what it costs. If the number changes, we say so and change the plan, never the price."
         ],
-        "pullQuote": { "text": "The best exercise is the one you will actually keep doing." },
-        "values": [
-          { "title": "Proper time", "text": "A full appointment, never a rushed one." },
-          { "title": "Hands-on and explained", "text": "You will understand what we are doing and why." },
-          { "title": "A plan for home", "text": "Simple exercises that fit into your day." }
+        "pullQuote": { "text": "I walked my daughter to school for the first time in a year." },
+        "figures": [
+          { "label": "Years in practice" },
+          { "label": "Therapists on the team" },
+          { "label": "Therapist per plan" }
         ],
-        "photo": { "sample": "health-2", "alt": "A therapist pressing a patient's shoulder" }
+        "team": [
+          { "bio": "Hips and knees after surgery, and the backs of people who sit for a living. Still in the room four days a week." },
+          { "bio": "Shoulders and elbows, from the gym to the garden. Dry needling, and a home programme you can do in ten minutes." },
+          { "bio": "Runners and walkers: gait analysis on the walkway, shoes, and a return-to-running plan with dates on it." },
+          { "bio": "Necks, jaws and headaches, and the people who have put it off for a year. Gentle hands, plain words." }
+        ],
+        "photo": { "sample": "health-6", "alt": "A yoga studio with floor-to-ceiling windows", "focus": { "x": 50, "y": 55 } }
+      },
+      "features": {
+        "heading": "How billing works",
+        "intro": "Bring your insurance card to the first visit. We do the paperwork.",
+        "items": [{ "icon": "shield-check" }, { "icon": "badge-check" }, { "icon": "check" }, { "icon": "phone" }, { "icon": "mail" }],
+        "cta": { "label": "Book an assessment", "target": "#contact" }
+      },
+      "faq": {
+        "heading": "Questions people ask before they book",
+        "items": []
+      },
+      "cta": {
+        "heading": "Moving again starts with one visit.",
+        "text": "Sixty minutes, one physiotherapist, and a plan in writing before you leave.",
+        "button": { "label": "Book an assessment", "target": "#contact" },
+        "secondaryButton": { "label": "See what it costs", "target": "#offers" }
       },
       "contact": {
         "heading": "Book an assessment",
-        "intro": "Tell us what is troubling you and we will find you a time.",
-        "fields": { "phone": true, "service": false, "date": true, "time": true, "partySize": false, "message": true },
+        "intro": "Tell us where it hurts and when suits you. A person answers the phone from seven in the morning, and every message by the next morning.",
+        "fields": { "phone": true, "service": true, "date": true, "time": true, "partySize": false, "message": true },
         "steps": [
-          { "title": "Your details", "text": "Tell us who you are and how to reach you." },
-          { "title": "Your problem", "text": "A few words about where it hurts and how it started." },
-          { "title": "Your message", "text": "Anything else we should know before you arrive." }
+          { "title": "Call, or send a note", "text": "Leave a message if we are with a patient. We call back the same day." },
+          { "title": "We find you a time", "text": "The next hour that fits, usually within the week, and the price before you commit." },
+          { "title": "Come in", "text": "Loose clothing and your insurance card. The rest is ours." }
         ],
-        "successText": "Received. We have your request and will contact you to arrange your appointment."
+        "successText": "Your request is with the front desk. We will call you by the next morning to confirm a time."
       },
-      "footer": { "tagline": "Physiotherapy that gets you back to it." }
+      "footer": { "tagline": "The same physiotherapist, start to finish." }
     }
   }
 }
