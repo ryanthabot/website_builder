@@ -1449,6 +1449,96 @@
     "source": "https://unsplash.com/photos/a-dog-wearing-a-scarf-GQDtQEt9LTw"
   },
   {
+    "name": "pets-17",
+    "alt": "Two people walking four dogs on a gravel path in a park",
+    "width": 1080,
+    "height": 720,
+    "bytes": 113752,
+    "sha256": "a71a0680fb33bb620f06d169cf0274ac0c833ac294082de12ee3cd41f202ef40",
+    "source": "https://unsplash.com/photos/a-man-and-woman-walking-several-dogs-in-a-park-tG4pFdmHTnQ"
+  },
+  {
+    "name": "pets-18",
+    "alt": "Several dogs among fallen leaves under yellow autumn trees",
+    "width": 1080,
+    "height": 720,
+    "bytes": 119944,
+    "sha256": "c24c672721b15fd5d0630a12007da310c2638fa0a0636197f9909142c6594b53",
+    "source": "https://unsplash.com/photos/several-dogs-playing-in-a-park-during-autumn-5EIQlNfgEJo"
+  },
+  {
+    "name": "pets-19",
+    "alt": "A black and white dog running across the sand by a lake",
+    "width": 1200,
+    "height": 914,
+    "bytes": 121468,
+    "sha256": "f3af142909f24116eccbe43ba348f09ebbe1b830c6bab9bbc1821c6500384c35",
+    "source": "https://unsplash.com/photos/black-and-white-border-collie-lying-on-ground-during-daytime-hcOEPixg1dM"
+  },
+  {
+    "name": "pets-20",
+    "alt": "A white dog running towards the camera through clover",
+    "width": 1200,
+    "height": 857,
+    "bytes": 100850,
+    "sha256": "578c2971b8cdf15c6d7eae6cc1da42532491586b4d55ed81bb351447513615b6",
+    "source": "https://unsplash.com/photos/close-up-photo-of-white-medium-coated-dog-running-on-grass-field-during-daytime-KVeogBZzl4M"
+  },
+  {
+    "name": "pets-21",
+    "alt": "A walker's hand holding the leads of four sitting dogs on a city pavement",
+    "width": 1200,
+    "height": 800,
+    "bytes": 118410,
+    "sha256": "7ce3f25f718532ab007e63cdae2f4eac228625cc575fdd166cf2390ef72af665",
+    "source": "https://unsplash.com/photos/four-dogs-on-park-aI3EBLvcyu4"
+  },
+  {
+    "name": "pets-22",
+    "alt": "Two people walking away with two dogs on leads along a gravel path under autumn trees",
+    "width": 960,
+    "height": 1440,
+    "bytes": 116782,
+    "sha256": "99820fdaee1d1768bf4bc5f448b15cbb537ae738607ff7579be13e3ec7532145",
+    "source": "https://unsplash.com/photos/adults-walking-three-dogs-on-path-Su8Y1E4BlIY"
+  },
+  {
+    "name": "pets-23",
+    "alt": "A golden dog lying on a grey sofa with cushions and a green knitted throw",
+    "width": 960,
+    "height": 1350,
+    "bytes": 116948,
+    "sha256": "3b3f499c86d8f085f17d9aa2f76f5c1688966b66c6d6a59e9f5ee03eb44a4486",
+    "source": "https://unsplash.com/photos/golden-dog-on-grey-sofa-OIQw5xjr6Bc"
+  },
+  {
+    "name": "pets-24",
+    "alt": "A beagle with its head on a cushion on a grey sofa",
+    "width": 1200,
+    "height": 800,
+    "bytes": 72836,
+    "sha256": "47fcaa440ca345a07ad75453dfe31462176c030d202ff42e3fdab5e36fdf513a",
+    "source": "https://unsplash.com/photos/beagle-lying-on-grey-sofa-gpWsHeG9K6U"
+  },
+  {
+    "name": "pets-25",
+    "alt": "A woman in a blue jacket hugging a smiling yellow dog in a wood",
+    "width": 960,
+    "height": 1200,
+    "bytes": 90304,
+    "sha256": "508d6e46e715d1b7dd9da3ca99fbca15a28b6554134b228e3dc287f2aeb9727d",
+    "source": "https://unsplash.com/photos/woman-carrying-dog-while-standing-Y6EIP03u_wY"
+  },
+  {
+    "name": "pets-26",
+    "alt": "A man walking away with a brown dog on a lead along a harbour path",
+    "width": 960,
+    "height": 1200,
+    "bytes": 74318,
+    "sha256": "8ce44dc1ac4952765bb5862d5a874c737531c83e16c602206fd8cc56b9e5068f",
+    "source": "https://unsplash.com/photos/a-man-walking-a-dog-on-a-leash-fl-_xSZaI1I"
+  },
+  {
     "name": "auto-1",
     "alt": "A mechanic leaning over a car engine with the bonnet up",
     "width": 1200,
