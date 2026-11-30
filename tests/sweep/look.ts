@@ -1789,6 +1789,98 @@ const LOOK_314: Probe[] = [
 ];
 PROBES.push(...LOOK_314);
 
+// ---------- Issue #352: the redesign of the Plumber template (home-services/1): the ledger of process-2 and the figures of hero-1 ----------
+
+/**
+ * The steps of the ledger of process-2: how many rows there are, where each number, each title and each line begin from the left edge
+ * of the list, and how many lines stand beside their title (the first line of the text begins inside the first line of the title, at
+ * or after the end of the title's column). Runs in the page.
+ */
+export function stepLedgerOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const list = root.querySelector(`.s-${layout}-list`)!;
+  const left = list.getBoundingClientRect().left;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const numbers: number[] = [];
+  const titles: number[] = [];
+  const texts: number[] = [];
+  let beside = 0;
+  for (const row of list.querySelectorAll(':scope > li')) {
+    const title = row.querySelector(`.s-${layout}-title`)!;
+    const number = row.querySelector(`.s-${layout}-number`)!.getBoundingClientRect();
+    const titleBox = title.getBoundingClientRect();
+    const text = row.querySelector(`.s-${layout}-text`)!.getBoundingClientRect();
+    numbers.push(round(number.left - left));
+    titles.push(round(titleBox.left - left));
+    texts.push(round(text.left - left));
+    if (text.top >= titleBox.top - 1 && text.top < titleBox.top + parseFloat(getComputedStyle(title).lineHeight) && text.left >= titleBox.right - 1) beside += 1;
+  }
+  return { rows: numbers.length, numbers, titles, texts, beside };
+}
+
+/**
+ * What is wrong with the steps of a ledger: a number, a title or a line that does not begin where the others do. On a wide page
+ * (`beside`), a line that does not stand beside its title; on a phone the line stands under the title, by design.
+ */
+const stepLedgerFaults =
+  (beside: boolean) =>
+  ({ rows, numbers, titles, texts, beside: together }: Numbers): string[] => [
+    ...((rows as number) === 0 ? ['no step was found under the layout (0 rows)'] : []),
+    ...(spread(numbers as number[]) > 1 ? [`the numbers of the steps do not begin at one place: ${list(numbers as number[])}px from the edge of the list`] : []),
+    ...(spread(titles as number[]) > 1 ? [`the titles of the steps do not begin at one place: ${list(titles as number[])}px from the edge of the list`] : []),
+    ...(spread(texts as number[]) > 1 ? [`the lines of the steps do not begin at one place: ${list(texts as number[])}px from the edge of the list`] : []),
+    ...(beside && (together as number) < (rows as number) ? [`${Number(rows) - Number(together)} of ${rows} lines do not stand beside their title`] : []),
+  ];
+
+/** The figures of hero-1: how many, the top of each and the width of each. Runs in the page. */
+export function figureRowOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const figures = [...root.querySelectorAll(`.s-${layout}-facts > li`)].map((figure) => figure.getBoundingClientRect());
+  return { figures: figures.length, tops: figures.map((box) => round(box.top)), widths: figures.map((box) => round(box.width)) };
+}
+
+/** What is wrong with the figures of a hero: none, one that stands under the others, or ones not of one width. */
+const figureRowFaults =
+  ({ figures, tops, widths }: Numbers): string[] => [
+    ...((figures as number) === 0 ? ['no figure was found under the layout (0 read)'] : []),
+    ...(spread(tops as number[]) > 1 ? [`the figures do not stand on one row: their tops lie at ${list(tops as number[])}px`] : []),
+    ...(spread(widths as number[]) > 1 ? [`the figures are not of one width: ${list(widths as number[])}px`] : []),
+  ];
+
+/**
+ * What `stepLedgerOf` gave for the vertical timeline on main (f9ba8b8) under Sunlit, before the redesign of issue #352: its markers,
+ * its titles and its lines each began at one place, and its line stood under its title (read on 30 November 2026 by
+ * artifacts/redesign-home-services-1/readings.mjs). On a phone that is by design, so the reading held nothing to fix there: its known-bad
+ * is planted, a title that begins further in than the others.
+ */
+const LEDGER_BEFORE: Record<number, Numbers> = {
+  1280: { rows: 3, numbers: [0, 0, 0], titles: [56, 56, 56], texts: [56, 56, 56], beside: 0 },
+  390: { rows: 3, numbers: [0, 0, 0], titles: [48, 48, 120], texts: [48, 48, 48], beside: 0 },
+};
+/**
+ * The same for `figureRowOf` on hero-1. At 1280px its three figures stood on one row, each as wide as its own words (read the same way).
+ * At 390px they stood right with the wording of the fixture, and the known-bad is planted: what the reading gave on the page of the
+ * Plumber template in the second round of looking, where a figure with a long label stood alone under the other two.
+ */
+const FIGURES_BEFORE: Record<number, Numbers> = {
+  1280: { figures: 3, tops: [495.5, 495.5, 495.5], widths: [156.5, 145.5, 153.5] },
+  390: { figures: 3, tops: [291, 291, 340], widths: [94, 94, 94] },
+};
+
+/** The readings of issue #352, under the ten themes: the ledger of process-2 at 1280px and at 390px, and the figures of hero-1 at both. */
+const LOOK_352: Probe[] = [
+  ...([1280, 390] as const).map((width): Probe => ({
+    layout: 'process-2', width, issue: 352, title: 'each step is a line of a ledger: its number, its title and its line each begin where the others do, and on a wide page the line stands beside the title', probe: stepLedgerOf, faults: stepLedgerFaults(width === 1280),
+    knownBad: { numbers: LEDGER_BEFORE[width]!, faults: 1 },
+  })),
+  ...([1280, 390] as const).map((width): Probe => ({
+    layout: 'hero-1', width, issue: 352, title: 'the figures stand on one row, each as wide as the others', probe: figureRowOf, faults: figureRowFaults,
+    knownBad: { numbers: FIGURES_BEFORE[width]!, faults: 1 },
+  })),
+];
+PROBES.push(...LOOK_352);
+
 /*
  * Issue #314, item 27 of #245: the quiet button (`.ui-btn-ghost`, whose side room is half a button's) stood 39px wide with a label of two
  * letters, and PR #289 gave cta-1 and cta-6 a least width of their own. On main (349d9a3) only three layouts draw that button: cta-1

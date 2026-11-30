@@ -9,10 +9,11 @@
     "sections": [
       { "id": "header", "type": "header", "layout": 1 },
       { "id": "hero", "type": "hero", "layout": 1 },
-      { "id": "about", "type": "about", "layout": 1, "navLabel": "About us" },
-      { "id": "cta-2", "type": "cta", "layout": 5 },
       { "id": "process", "type": "process", "layout": 2, "navLabel": "Your visit" },
-      { "id": "cta", "type": "cta", "layout": 2 },
+      { "id": "gallery", "type": "gallery", "layout": 6 },
+      { "id": "offers", "type": "offers", "layout": 2, "navLabel": "Prices" },
+      { "id": "about", "type": "about", "layout": 8, "navLabel": "Who answers" },
+      { "id": "faq", "type": "faq", "layout": 2 },
       { "id": "contact", "type": "contact", "layout": 1 },
       { "id": "footer", "type": "footer", "layout": 1 }
     ]
@@ -21,64 +22,99 @@
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Here for burst pipes and small leaks alike",
-        "button": { "label": "Book a plumber", "target": "#contact" },
+        "announcement": "Family run. We come when we say.",
+        "button": { "label": "Book a visit", "target": "#contact" },
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Plumbing and heating",
-        "headline": "Leak sorted, mess cleaned up.",
-        "subheadline": "Tell us what is wrong. We come when we say we will and leave the room as we found it.",
-        "primaryButton": { "label": "Book a plumber", "target": "#contact" },
-        "secondaryButton": { "label": "How a visit goes", "target": "#process" }
-      },
-      "about": {
-        "heading": "A local plumber you can reach",
-        "paragraphs": [
-          "We are a small team that has spent years under sinks, in loft tanks and behind bathroom walls. Most of our work comes from neighbours telling neighbours.",
-          "We explain what is wrong in plain words, show you the part that failed and tell you what it costs to put right before we start."
-        ],
-        "pullQuote": { "text": "If we would not fit it in our own home, we will not fit it in yours." },
-        "values": [
-          { "title": "Tidy by habit", "text": "Sheets down, shoes off, and the floor swept before we go." },
-          { "title": "Plain answers", "text": "You get options, not jargon, and a price before work begins." },
-          { "title": "Small jobs welcome", "text": "A dripping tap matters as much as a new bathroom." }
+        "eyebrow": "Plumbing and heating, family run",
+        "headline": "The price first. Then the work.",
+        "subheadline": "You agree the price before a tool comes out. We text a one-hour window the day before, and we leave the room as we found it.",
+        "primaryButton": { "label": "Book a visit", "target": "#contact" },
+        "secondaryButton": { "label": "How a visit goes", "target": "#process" },
+        "photo": {
+          "sample": "home-services-11",
+          "alt": "A man in a red shirt fitting the white waste pipe inside an open sink cabinet",
+          "focus": { "x": 50, "y": 50 }
+        },
+        "facts": [
+          { "label": "Years in business" },
+          { "label": "Jobs last year" },
+          { "label": "Arrival window" }
         ]
-      },
-      "cta-2": {
-        "heading": "Want to know what happens on the day?",
-        "text": "Three steps, and your sink is back in service.",
-        "button": { "label": "How a visit goes", "target": "#process" },
-        "secondaryButton": { "label": "Our story", "target": "#about" }
       },
       "process": {
         "heading": "How a visit goes",
-        "intro": "Three steps from your call to a finished job.",
+        "intro": "Four steps. The price is agreed at the second, and the room is as you left it at the last.",
         "steps": [
-          { "title": "Tell us what is wrong", "text": "Send a message or call. A photo helps us bring the right parts.", "icon": "phone" },
-          { "title": "We look and quote", "text": "We find the cause, explain it and give you a price to agree.", "icon": "wrench" },
-          { "title": "We fix and tidy up", "text": "The repair is done, tested and the room is left clean.", "icon": "check" }
+          { "title": "You call, or send a photo", "text": "A person answers, not a menu. A photo of the problem helps us bring the right part.", "icon": "phone" },
+          { "title": "We look, then quote", "text": "We find the cause and tell you what it costs. Nothing starts until you say yes.", "icon": "wrench" },
+          { "title": "We fix it, and show you", "text": "The old part is left where you can see it. We test the repair with you.", "icon": "check" },
+          { "title": "We tidy up", "text": "Sheets up, shoes on, floor swept. You pay the price we agreed.", "icon": "home" }
         ],
-        "cta": { "label": "Book a plumber", "target": "#contact" }
+        "cta": { "label": "Book a visit", "target": "#contact" }
       },
-      "cta": {
-        "heading": "That drip will not fix itself.",
-        "text": "Tell us what is going on and we will tell you what it takes to put it right.",
-        "button": { "label": "Book a plumber", "target": "#contact" },
-        "secondaryButton": { "label": "About us", "target": "#about" }
+      "about": {
+        "heading": "The one who answers the phone",
+        "paragraphs": [
+          "I answer the phone and keep the diary. My dad started the firm and still goes out on the big jobs.",
+          "What we are proudest of is simple. We come when we say we will. And when we go, you would not know we had been."
+        ],
+        "pullQuote": { "text": "If we would not put up with it at home, we will not leave it with you." },
+        "photo": {
+          "sample": "home-services-11",
+          "alt": "A man in a red shirt fitting the white waste pipe inside an open sink cabinet",
+          "focus": { "x": 45, "y": 62 }
+        }
+      },
+      "offers": {
+        "heading": "What a job costs",
+        "intro": "Every price is agreed before work begins. If we find more once we are in, we stop and tell you first.",
+        "items": [
+          { "description": "A drip that will not stop, a tap that will not shut, a joint that weeps." },
+          { "description": "No hot water, a leak under the floor, a pipe that has burst. Day or night." },
+          { "description": "Taken up, cleared and put back. You see what came out." },
+          { "description": "A new tap, a new toilet, a shower that holds its heat." },
+          { "description": "Looked at, tested and signed off once a year." }
+        ],
+        "footnote": "The price we agree is the price you pay.",
+        "cta": { "label": "Ask about a job", "target": "#contact" }
+      },
+      "gallery": {
+        "heading": "Left as we found it",
+        "photos": [
+          {
+            "sample": "home-services-9",
+            "alt": "A person's hands tightening the waste pipe under a white basin by hand",
+            "focus": { "x": 45, "y": 50 }
+          },
+          {
+            "sample": "home-services-12",
+            "alt": "A white bathroom with a pedestal basin, a toilet and a black and white checked floor",
+            "focus": { "x": 50, "y": 62 }
+          },
+          {
+            "sample": "home-services-13",
+            "alt": "An open grey toolbox of screwdrivers and sockets on a wooden kitchen floor",
+            "focus": { "x": 50, "y": 55 }
+          }
+        ]
+      },
+      "faq": {
+        "heading": "Questions people ask"
       },
       "contact": {
-        "heading": "Tell us what is wrong",
-        "intro": "A few words and, if you can, a photo. We reply with a time and a price.",
+        "heading": "Send a photo, get a time",
+        "intro": "A few words and, if you can, a photo. We come back with a time and a price.",
         "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
         "steps": [
-          { "title": "Write to us", "text": "Say what is wrong and where you are." },
-          { "title": "We come back to you", "text": "With a time we can be there and what it will cost." },
-          { "title": "We get it done", "text": "One visit for most jobs, cleaned up before we leave." }
+          { "title": "Write or call", "text": "Say what is wrong and where you are. A photo helps." },
+          { "title": "We come back to you", "text": "With a one-hour window and a price." },
+          { "title": "We get it done", "text": "Most jobs in one visit. Swept up before we go." }
         ],
-        "successText": "Thank you. We have your message and will be in touch shortly."
+        "successText": "Thank you. We have your message and will come back to you today."
       },
-      "footer": { "tagline": "Plumbing, heating and honest answers." }
+      "footer": { "tagline": "Plumbing and heating, family run. No surprises." }
     }
   }
 }
