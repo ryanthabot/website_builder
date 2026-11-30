@@ -20,6 +20,7 @@
   line-height: var(--leading-snug);
   letter-spacing: var(--tracking-heading);
   color: var(--ink);
+  font-variant-numeric: lining-nums;
   overflow-wrap: anywhere;
 }
 /* The link is a target of its own: no shorter than a touch target, its words centred in that height. The number is set as a number is read, in the body font and in figures of one width. */

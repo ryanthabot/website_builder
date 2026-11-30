@@ -26033,7 +26033,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 6 | Big photo band | surface | A photo the full width, with a text card over one corner |
 | 7 | Team grid | page | The heading, then a grid of people with a photo, a name and a role |
 | 8 | A note from the owner | page | A narrow column of text, a small portrait, and the owner's name |
-| 9 | Dark band | dark | The story on the dark band, with a portrait in a frame |
+| 9 | Dark band | dark | The story on the dark band, signed with the name of the owner (or the one name every site has), with a portrait in a frame (issue #356) |
 | 10 | Figures and story | page | Figures in a row above a story in two columns. No photo |
 
 ### `process`

@@ -163,7 +163,8 @@ const DRAWS: Record<Key, Entry> = {
   'about-7': { draws: ['heading', 'team.*.name', 'team.*.role', 'team.*.photo'], leaves: ['paragraphs.*', 'dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.bio', 'badges.*'] },
   // The heading, the story and the small portrait, signed with the owner's name where the wording holds one (issue #217).
   'about-8': { draws: [...ABOUT_STORY.draws, 'ownerName'], leaves: ABOUT_STORY.leaves.filter((path) => path !== 'ownerName') },
-  'about-9': ABOUT_STORY,
+  // Since issue #356 about-9 signs the story too, as about-8 does.
+  'about-9': { draws: [...ABOUT_STORY.draws, 'ownerName'], leaves: ABOUT_STORY.leaves.filter((path) => path !== 'ownerName') },
   // The figures and the story: no photo, no dates and no owner's name.
   'about-10': { draws: ['heading', 'paragraphs.*', 'figures.*.value', 'figures.*.label'], leaves: ['dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.photo', 'team.*.bio', 'badges.*'] },
   // The steps by their number: the icon and the photograph a client may choose for a step are not drawn.
@@ -710,6 +711,15 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     expect(pageWith('about-8', 'min', (_section, content) => {
       content.site.businessName = 'Another business';
     })).toContain('<p class="s-about-8-name">Another business</p>');
+    // Since issue #356 about-9 signs its story in the same way: with the name of the owner where the wording holds one, and with the one name every site has where it holds none.
+    expect(pageOf('about-9', 'default', wording)).toContain(`<p class="s-about-9-name">${escaped(owner)}</p>`);
+    expect(pageOf('about-9', 'default', wording)).not.toContain(`<p class="s-about-9-name">${escaped(business)}</p>`);
+    expect(pageWith('about-9', 'min', (_section, content) => {
+      content.site.businessName = 'Another business';
+    })).toContain('<p class="s-about-9-name">Another business</p>');
+    // The reading says the signature of about-9 taken off the page, as it stood before issue #356.
+    const unsigned = pageOf('about-9', 'default', wording).replace(`<p class="s-about-9-name">${escaped(owner)}</p>`, '');
+    expect(unsigned).not.toContain('s-about-9-name');
   });
 
   it('process-6 draws each chevron with two elements of borders, and no pseudo-element', () => {

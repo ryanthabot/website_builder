@@ -4,6 +4,8 @@
 .s-about-9-story { display: grid; gap: var(--space-content); }
 .s-about-9-paragraphs { display: grid; gap: var(--pad-item); }
 .s-about-9-para { max-width: 55ch; color: var(--body); overflow-wrap: anywhere; }
+/* The signature under the story, in the display font: it takes the colour of the text of its band and writes none of its own (issue #356). */
+.s-about-9-name { max-width: 55ch; font-family: var(--font-display); font-size: var(--text-xl); line-height: var(--leading-snug); letter-spacing: var(--tracking-heading); overflow-wrap: anywhere; }
 
 .s-about-9-media { width: min(100%, 22rem); }
 /* The portrait in its frame: a rule at a little distance from the photo. The photo is drawn in the shape its slot asks

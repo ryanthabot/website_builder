@@ -28,16 +28,21 @@
 @media (min-width: 880px) {
   /*
    * From 880px the photograph fills the left of the section, from its top edge to its end, and the words stand beside it
-   * on the dark band. The words end where the container of every section ends.
+   * on the dark band. The words end where the container of every section ends: the third column is the room the page keeps
+   * outside its container, and the words keep the gutter inside it.
    */
-  .s-hero-6-stage { grid-template-columns: minmax(0, 10fr) minmax(0, 11fr); grid-template-rows: 1fr; }
+  .s-hero-6-stage {
+    grid-template-columns: minmax(0, 10fr) minmax(0, 11fr) minmax(0, calc((100% - min(100%, var(--container))) / 2));
+    grid-template-rows: 1fr;
+  }
   .s-hero-6-photo { grid-column: 1; height: 100%; }
   .s-hero-6-photo img { height: 100%; }
   .s-hero-6-words {
     grid-row: 1;
     grid-column: 2;
     align-content: center;
-    padding-block: var(--space-section);
-    padding-inline: var(--space-content) max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
+    /* The room above and under the words is a little under the room of a section, so that the section is no taller than the words need: the photograph fills the section, and a shorter one shows more of the plate. */
+    padding-block: calc(var(--space-section) * 0.6);
+    padding-inline: var(--space-content) var(--gutter);
   }
 }

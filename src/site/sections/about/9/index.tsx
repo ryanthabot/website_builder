@@ -1,11 +1,13 @@
-import { Container, Photo, Section, SectionHeading, isSample } from '../../../parts';
+import { Container, Photo, Section, SectionHeading, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
 
-export default function About9({ section, content, ctx }: LayoutProps) {
+export default function About9({ section, content, site, ctx }: LayoutProps) {
   const about = content as ContentOf<'about'>;
   const paragraphs = about.paragraphs ?? [];
+  // The story is signed with the name the owner signs with; where the wording holds none, with the one name every site has (issue #356).
+  const signed = shown(about.ownerName) ?? site.businessName;
   return (
     <Section section={section} meta={meta}>
       <Container class="s-about-9-grid">
@@ -18,6 +20,8 @@ export default function About9({ section, content, ctx }: LayoutProps) {
               </p>
             ))}
           </div>
+          {/* The signature under the story: an optional text that is blank counts as missing (E.4), so the name of the owner is asked for before it is drawn. */}
+          {signed ? <p class="s-about-9-name">{signed}</p> : null}
         </div>
         <div class="s-about-9-media" data-reveal="">
           {/* The frame is an element of its own around the portrait: nothing is drawn over the photograph. */}

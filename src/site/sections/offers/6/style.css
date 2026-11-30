@@ -38,7 +38,8 @@
   font-weight: var(--weight-display);
   line-height: var(--leading-tight);
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  /* A price is a number: the lining figures of one width, where the display font has them, and never its old-style ones that read as letters (issue #356). */
+  font-variant-numeric: lining-nums tabular-nums;
 }
 /* The one thing the highlight colour marks in this layout: the price of the item on the large plate. The mark has room
    above and below the words, which stand taller than their line under a display font. */
@@ -72,7 +73,7 @@
   font-weight: var(--weight-display);
   line-height: var(--leading-tight);
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* The rest of the items, behind a box a visitor opens and closes. It works with no script. */

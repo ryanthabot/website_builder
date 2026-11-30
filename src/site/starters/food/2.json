@@ -79,7 +79,7 @@
         "heading": "Saturdays fill by Wednesday.",
         "text": "The book opens three weeks ahead, and four seats at the counter are kept for walk-ins.",
         "button": { "label": "Book a table", "target": "#contact" },
-        "secondaryButton": { "label": "Questions people ask", "target": "#faq" }
+        "secondaryButton": { "label": "Questions", "target": "#faq" }
       },
       "location": {
         "heading": "Where we are, and when",

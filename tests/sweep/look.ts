@@ -1789,6 +1789,146 @@ const LOOK_314: Probe[] = [
 ];
 PROBES.push(...LOOK_314);
 
+// ---------- Issue #356: the layouts redesigned in place for the restaurant, the second design of `food` ----------
+
+/**
+ * The photograph of a hero on a phone against the first screen (issue #356): how tall the window is, how much of the first screen
+ * the box of the photograph takes in per cent, where the headline ends and where the first button ends (in the window's own
+ * pixels), and how far the photograph stands from the left edge of the section. Runs in the page.
+ */
+export function firstScreenOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 10) / 10;
+  const photo = root.querySelector('.ui-photo')!.getBoundingClientRect();
+  const heading = root.querySelector('h1')!.getBoundingClientRect();
+  const button = root.querySelector('.ui-btn')!.getBoundingClientRect();
+  const width = document.documentElement.clientWidth;
+  const height = window.innerHeight;
+  const shown = Math.max(0, Math.min(photo.bottom, height) - Math.max(photo.top, 0));
+  return {
+    screen: height,
+    photo: round(photo.height),
+    share: round(((shown * photo.width) / (width * height)) * 100),
+    headline: round(heading.bottom),
+    button: round(button.bottom),
+    edge: round(photo.left - root.getBoundingClientRect().left),
+  };
+}
+
+/** What is wrong with a hero on a phone: a photograph that takes more than half of the first screen, a headline or a first button that ends below it, and a photograph that does not open the section at its left edge. */
+const firstScreenFaults =
+  ({ screen, photo, share, headline, button, edge }: Numbers): string[] => [
+    ...((share as number) > 50 ? [`the photograph takes ${share}% of the first screen of ${screen}px (${photo}px tall): half is the most`] : []),
+    ...((headline as number) > (screen as number) ? [`the headline ends at ${headline}px, below the first screen of ${screen}px`] : []),
+    ...((button as number) > (screen as number) ? [`the first button ends at ${button}px, below the first screen of ${screen}px`] : []),
+    ...((edge as number) > 1 ? [`the photograph stands ${edge}px from the left edge of the section`] : []),
+  ];
+
+/**
+ * The photograph of a hero on a desk against its section, against the words and against the container (issue #356): how far it
+ * stands under the top of the section and short of its end, how far from its left edge, where the photograph ends, where the words
+ * begin and end, where the container of every section ends, and how many runs of words lie over the photograph. The container is read
+ * from the tokens of the theme, on an element of the page made for it. Runs in the page.
+ */
+export function wordsBesidePhoto(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const section = root.getBoundingClientRect();
+  const style = getComputedStyle(root);
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const photo = root.querySelector('.ui-photo')!.getBoundingClientRect();
+  const words = root.querySelector(`.s-${layout}-words`)!;
+  const box = words.getBoundingClientRect();
+  const room = getComputedStyle(words);
+  const scratch = document.createElement('div');
+  scratch.style.cssText = 'position:absolute;left:0;right:0;margin-inline:auto;visibility:hidden;width:var(--container);padding-inline:var(--gutter)';
+  root.appendChild(scratch);
+  const containerEnds = round(scratch.getBoundingClientRect().right - parseFloat(getComputedStyle(scratch).paddingRight));
+  scratch.remove();
+  let over = 0;
+  const walker = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.textContent!.trim() === '') continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    if ([...range.getClientRects()].some((one) => one.width > 0 && one.left < photo.right - 1 && one.right > photo.left + 1 && one.top < photo.bottom - 1 && one.bottom > photo.top + 1)) over++;
+  }
+  return {
+    above: round(photo.top - section.top),
+    below: round(section.bottom - photo.bottom),
+    left: round(photo.left - section.left),
+    photoEnds: round(photo.right),
+    wordsBegin: round(box.left + parseFloat(room.paddingLeft)),
+    wordsEnd: round(box.right - parseFloat(room.paddingRight)),
+    containerEnds,
+    over,
+    borderTop: parseFloat(style.borderTopWidth),
+    borderBottom: parseFloat(style.borderBottomWidth),
+  };
+}
+
+/** What is wrong with a hero on a desk: a band of the section over the photograph or under it, a photograph that does not start at the left edge of the section, words over the photograph or beginning inside it, and words that do not end where the container of every section ends. What a theme itself draws at the edge of a band is let through, as `bandFaults` lets it. */
+const wordsBesideFaults =
+  ({ above, below, left, photoEnds, wordsBegin, wordsEnd, containerEnds, over, borderTop, borderBottom }: Numbers): string[] => [
+    ...((above as number) - Number(borderTop ?? 0) > 1 ? [`${Number(above) - Number(borderTop ?? 0)}px of the section stands over the photograph`] : []),
+    ...((below as number) - Number(borderBottom ?? 0) > 1 ? [`${Number(below) - Number(borderBottom ?? 0)}px of the section stands under the photograph`] : []),
+    ...((left as number) > 1 ? [`the photograph stands ${left}px from the left edge of the section`] : []),
+    ...((wordsBegin as number) < (photoEnds as number) - 1 ? [`the words begin at ${wordsBegin}px, inside the photograph that ends at ${photoEnds}px`] : []),
+    ...((over as number) > 0 ? [`${over} runs of words lie over the photograph`] : []),
+    ...(Math.abs((wordsEnd as number) - (containerEnds as number)) > 1 ? [`the words end at ${wordsEnd}px, where the container of every section ends at ${containerEnds}px`] : []),
+  ];
+
+/**
+ * The plate of a menu on a phone (issue #356, offers-6): how far its photograph stands from the left edge of the section and from its
+ * right edge, how wide the edge of its frame is, how many rows the list holds, and how many of them carry a line under the
+ * name. Runs in the page.
+ */
+export function plateOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const section = root.getBoundingClientRect();
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const photo = root.querySelector('.ui-photo')!.getBoundingClientRect();
+  const plate = getComputedStyle(root.querySelector(`.s-${layout}-card`)!);
+  const rows = [...root.querySelectorAll(`.s-${layout}-main .s-${layout}-row`)];
+  return {
+    left: round(photo.left - section.left),
+    right: round(section.right - photo.right),
+    frame: Math.max(parseFloat(plate.borderTopWidth), parseFloat(plate.borderLeftWidth), plate.boxShadow === 'none' ? 0 : 1),
+    rows: rows.length,
+    lines: rows.filter((row) => row.querySelector(`.s-${layout}-row-line`)).length,
+  };
+}
+
+/** What is wrong with the plate of a menu on a phone: a photograph that does not run from edge to edge, a frame around the plate, and a row of the list that carries no line. */
+const plateFaults =
+  ({ left, right, frame, rows, lines }: Numbers): string[] => [
+    ...((left as number) > 1 || (right as number) > 1 ? [`the photograph stands ${left}px from the left edge of the section and ${right}px from its right edge: it does not run from edge to edge`] : []),
+    ...((frame as number) > 0 ? [`the plate has a frame: an edge of ${frame}px`] : []),
+    ...((lines as number) < (rows as number) ? [`${Number(rows) - Number(lines)} of ${rows} rows carry no line under the name`] : []),
+  ];
+
+/**
+ * Issue #356: the two layouts redesigned in place for the second design of `food`, each on the gallery's page at the width its note
+ * names. Their known-bads are planted in the shape of main's layouts: hero-6 a solid card of words over a photograph that filled the
+ * section, read before the redesign by artifacts/redesign-food-2/pictures.mjs on a built page at 390 by 844 (a photograph 713px tall,
+ * 84.5% of the first screen); offers-6 a card inside the container, its rows with a name and a price alone.
+ */
+const LOOK_356: Probe[] = [
+  // On the page as it stands the photograph is 352px tall at 390px by 800px (44 per cent of the screen, and no wider than 96vw), and ends where the words begin.
+  {
+    layout: 'hero-6', width: 390, issue: 356, title: 'the photograph takes at most half of the first screen, opens the section at its left edge, and the headline and the first button stand inside the first screen', probe: firstScreenOf, faults: firstScreenFaults,
+    knownBad: { numbers: { screen: 800, photo: 713, share: 89.1, headline: 156, button: 536, edge: 0 }, faults: 1 },
+  },
+  {
+    layout: 'hero-6', width: 1280, issue: 356, title: 'the photograph runs from the left edge of the section, from its top to its end, and the words stand beside it, never over it, ending where the container of every section ends', probe: wordsBesidePhoto, faults: wordsBesideFaults,
+    knownBad: { numbers: { above: 0, below: 0, left: 0, photoEnds: 1280, wordsBegin: 116, wordsEnd: 692, containerEnds: 1208, over: 5, borderTop: 0, borderBottom: 0 }, faults: 3 },
+  },
+  {
+    layout: 'offers-6', width: 390, issue: 356, title: 'the photograph of the plate runs from edge to edge, the plate has no frame, and every row of the list carries a line under its name', probe: plateOf, faults: plateFaults,
+    knownBad: { numbers: { left: 52, right: 52, frame: 1, rows: 2, lines: 0 }, faults: 3 },
+  },
+];
+PROBES.push(...LOOK_356);
+
 /*
  * Issue #314, item 27 of #245: the quiet button (`.ui-btn-ghost`, whose side room is half a button's) stood 39px wide with a label of two
  * letters, and PR #289 gave cta-1 and cta-6 a least width of their own. On main (349d9a3) only three layouts draw that button: cta-1
