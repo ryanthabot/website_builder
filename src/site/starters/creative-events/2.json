@@ -4,89 +4,177 @@
   "name": "Event planner",
   "design": {
     "v": 1,
-    "theme": "warm",
-    "colours": { "preset": "berry" },
+    "theme": "bold",
+    "colours": { "preset": "teal-sun" },
     "sections": [
       { "id": "header", "type": "header", "layout": 7 },
       { "id": "hero", "type": "hero", "layout": 10 },
-      { "id": "process", "type": "process", "layout": 10, "navLabel": "How it works" },
-      { "id": "about", "type": "about", "layout": 5, "navLabel": "About us" },
-      { "id": "cta", "type": "cta", "layout": 1 },
-      { "id": "contact", "type": "contact", "layout": 4 },
-      { "id": "footer", "type": "footer", "layout": 10 }
+      { "id": "process", "type": "process", "layout": 5, "navLabel": "One day" },
+      { "id": "gallery", "type": "gallery", "layout": 8, "navLabel": "Past events" },
+      { "id": "pricing", "type": "pricing", "layout": 7, "navLabel": "Fees" },
+      { "id": "about", "type": "about", "layout": 5, "navLabel": "How we work" },
+      { "id": "faq", "type": "faq", "layout": 5, "navLabel": "Questions" },
+      { "id": "cta", "type": "cta", "layout": 6 },
+      { "id": "contact", "type": "contact", "layout": 1, "navLabel": "Book a call" },
+      { "id": "footer", "type": "footer", "layout": 5 }
     ]
   },
   "examples": {
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Let us plan your next celebration",
-        "button": { "label": "Start planning", "target": "#contact" },
+        "announcement": "Taking first calls for summer and fall 2027",
+        "button": { "label": "Book a first call", "target": "#contact" },
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Weddings, parties and gatherings",
-        "headline": "A beautiful day, without the stress.",
-        "subheadline": "We plan and style events from the first idea to the last dance, so that you can be a guest at your own party.",
-        "primaryButton": { "label": "Start planning", "target": "#contact" },
-        "secondaryButton": { "label": "First call to last dance", "target": "#process" }
+        "eyebrow": "Weddings and corporate events, Toronto",
+        "headline": "Your day, hour by hour.",
+        "subheadline": "We plan weddings and corporate events for up to two hundred guests, and run them to the minute. On the day, you are a guest.",
+        "primaryButton": { "label": "Book a first call", "target": "#contact" },
+        "secondaryButton": { "label": "One day, hour by hour", "target": "#process" },
+        "photo": {
+          "sample": "creative-events-19",
+          "alt": "A long table under string lights on a veranda at dusk, two guests standing at its end",
+          "focus": { "x": 50, "y": 52 }
+        }
       },
       "process": {
-        "heading": "From first call to last dance",
-        "intro": "We look after every detail, so you do not have to.",
+        "heading": "One wedding, hour by hour",
+        "intro": "A September wedding for 140 guests at an inn in Niagara-on-the-Lake. This is the running order every supplier worked from.",
         "steps": [
           {
-            "title": "We dream it up",
-            "text": "An informal chat about what you have in mind and your budget.",
-            "icon": "sparkles",
-            "photo": { "sample": "creative-events-5", "alt": "A hand ticking items off a checklist in a notebook" }
+            "title": "09:00 The flowers arrive",
+            "text": "Every stem is checked against the list. Two buttonholes are missing, and are back by ten."
           },
           {
-            "title": "We plan it out",
-            "text": "Venues, suppliers, timings and a plan you can read in one page.",
-            "icon": "briefcase",
-            "photo": { "sample": "creative-events-3", "alt": "A long table laid for dinner with flowers and candles" }
+            "title": "11:00 The room is dressed",
+            "text": "Tables, linen, candles and place names, set as the plan says. I walk it once with the venue manager."
           },
           {
-            "title": "We run the day",
-            "text": "We are there from the first delivery to the last song.",
-            "icon": "heart",
-            "photo": { "sample": "creative-events-4", "alt": "A long dining table set with plates and glasses by candlelight" }
+            "title": "14:00 The ceremony",
+            "text": "Guests are seated by five to. The quartet starts as the mothers sit down. We begin on time."
+          },
+          {
+            "title": "16:00 Drinks on the terrace",
+            "text": "The couple is away for photographs. The rain plan stays in its folder, unneeded."
+          },
+          {
+            "title": "18:30 Dinner is served",
+            "text": "Three courses in ninety minutes. The speeches follow the card at every seat, in the order agreed."
+          },
+          {
+            "title": "23:00 The last dance",
+            "text": "The cars are waiting and the gifts are in one place. The couple leave, and we are the last to go."
           }
         ],
-        "cta": { "label": "Start planning", "target": "#contact" }
+        "cta": { "label": "Book a first call", "target": "#contact" }
       },
-      "about": {
-        "heading": "How we came to plan parties",
-        "paragraphs": [
-          "We began by organising a friend's wedding in a field, with a marquee that nearly blew away. We were hooked, and we have been arranging celebrations ever since.",
-          "We are calm in a crisis, obsessive about timings and firm with suppliers on your behalf. Most of all, we love watching people enjoy a day we have quietly built around them."
-        ],
-        "pullQuote": { "text": "A great party looks effortless. That is the hard part." },
-        "values": [
-          { "title": "Calm under pressure", "text": "Whatever happens, you will be the last to know." },
-          { "title": "Every detail", "text": "From the place names to the last taxi home." },
-          { "title": "Your day, your way", "text": "We plan around the things that matter to you." }
+      "gallery": {
+        "heading": "Events we have run",
+        "photos": [
+          {
+            "sample": "creative-events-18",
+            "alt": "A bride and groom from behind under a floral arch of white flowers, with the officiant facing them",
+            "focus": { "x": 50, "y": 46 }
+          },
+          {
+            "sample": "creative-events-16",
+            "alt": "A long white-clothed table with a runner of greenery and roses and lit candles, at dusk",
+            "focus": { "x": 50, "y": 58 }
+          },
+          {
+            "sample": "creative-events-4",
+            "alt": "A long dining table set with plates and glasses by candlelight",
+            "focus": { "x": 50, "y": 50 }
+          },
+          {
+            "sample": "creative-events-17",
+            "alt": "A wooden table laid with white plates and black cutlery under a runner of eucalyptus and candles",
+            "focus": { "x": 50, "y": 50 }
+          }
         ]
       },
+      "pricing": {
+        "heading": "What we do, and what it costs",
+        "intro": "A fixed fee, agreed in writing before you sign. Suppliers are paid by you and never marked up.",
+        "note": "Fees are in Canadian dollars. The first call is free, and you get a fee in writing before you sign anything.",
+        "plans": [
+          {
+            "text": "From the first call to the last dance: venue, suppliers, budget, running order and the day.",
+            "highlighted": true,
+            "cta": { "label": "Ask about full planning", "target": "#contact" }
+          },
+          {
+            "text": "You have planned it. Four weeks out we take it over, and we run the day.",
+            "cta": { "label": "Ask about the month", "target": "#contact" }
+          },
+          {
+            "text": "We run the day you have planned, from the first delivery to the last song.",
+            "cta": { "label": "Ask about the day", "target": "#contact" }
+          }
+        ]
+      },
+      "about": {
+        "heading": "How we work together",
+        "paragraphs": [
+          "We have planned 214 events in and around Toronto since 2018, and not one ceremony has started more than five minutes late. That is not luck. Every supplier works from one running order, and every risk has a plan B written before the day.",
+          "You will not be taken over. We ask, you decide, and it goes into one document you can open at any hour. On the day, find us by the clipboard: you will hear from us only when something needs your yes."
+        ],
+        "values": [
+          {
+            "title": "A first call",
+            "text": "Thirty minutes on the phone. You give the date and the number of guests; we say honestly if we can help."
+          },
+          {
+            "title": "One document",
+            "text": "Budget, suppliers, decisions and the running order, in one place you can open at any hour."
+          },
+          {
+            "title": "Nothing without your yes",
+            "text": "No venue, no supplier and no deposit is booked until you have said so in writing."
+          },
+          {
+            "title": "A plan B for everything",
+            "text": "Rain, a late cake, a band in traffic: each has its backup, written before it happens."
+          }
+        ],
+        "photo": {
+          "sample": "creative-events-25",
+          "alt": "A smiling woman in a pale pink blouse writing at a table, with flowers behind her",
+          "focus": { "x": 55, "y": 38 }
+        }
+      },
+      "faq": {
+        "heading": "What people ask before they book",
+        "items": []
+      },
       "cta": {
-        "heading": "Let us start with a coffee.",
-        "text": "Tell us what you are celebrating and when. The rest is our job.",
-        "button": { "label": "Start planning", "target": "#contact" },
-        "secondaryButton": { "label": "About us", "target": "#about" }
+        "heading": "\u201cWe were guests at our own wedding.\u201d",
+        "text": "What a bride wrote the week after her September wedding in Niagara-on-the-Lake.",
+        "button": { "label": "Book a first call", "target": "#contact" },
+        "secondaryButton": { "label": "One day, hour by hour", "target": "#process" }
       },
       "contact": {
-        "heading": "Start planning",
-        "intro": "Tell us about your event and we will arrange a chat.",
+        "heading": "Book a first call",
+        "intro": "Thirty minutes on the phone, this week. Give us the date and the number of guests, and we will say if we can help.",
         "fields": { "phone": true, "service": false, "date": true, "time": false, "partySize": true, "message": true },
         "steps": [
-          { "title": "Your occasion", "text": "A wedding, a birthday or something else entirely." },
-          { "title": "The details", "text": "The date, the numbers and the feel you are after." },
-          { "title": "We reply", "text": "With ideas, and a time to meet for a proper chat." }
+          { "title": "You write", "text": "The date, the guests and what you are planning. Two minutes." },
+          { "title": "We call", "text": "Within one working day, for thirty minutes. No pitch: we answer your questions." },
+          { "title": "You decide", "text": "You get a fee in writing. If you say nothing, there is no follow-up call." }
         ],
-        "successText": "Wonderful. We love a new celebration and will be in touch very soon."
+        "successText": "Got it. We will call you within one working day."
       },
-      "footer": { "tagline": "A beautiful day, without the stress." }
+      "footer": {
+        "tagline": "Planned to the minute. Run with a calm hand.",
+        "links": [
+          { "label": "One day", "target": "#process" },
+          { "label": "Past events", "target": "#gallery" },
+          { "label": "Fees", "target": "#pricing" },
+          { "label": "Questions", "target": "#faq" }
+        ]
+      }
     }
   }
 }
