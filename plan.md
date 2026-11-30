@@ -5947,16 +5947,27 @@ git commit -m "Task 2.2: layout <type>-<n>"
 
 A starting design is a finished design plus the example wording for its marketing lines and interface text. A visitor changes it instead of starting cold.
 
+From issue #350 a starting design also carries sample photographs, so that it looks finished: in its `examples`, a photo slot may hold a `SampleRef` (B.1), which names a photograph of the library's sample set (`src/site/starters/samples/`: for each industry at least six, free of rights, kept as WebP at most 1200 pixels wide and 120 KB each, with a manifest that says what each shows). Each design has one in its hero where its hero draws a photograph, and in every other slot its layouts draw; a slot left empty stays empty and keeps its mark in the builder. When a visitor chooses the design, the builder gives each sample an id of its own, keeps the file in the visitor's photo store by the path of a draft's photographs, and nothing of the set is loaded before that choice.
+
 ```ts
-import type { Content } from '../spec/content';
+import type { Content, PhotoRef, SampleRef } from '../spec/content';
 import type { Design } from '../spec/design';
+
+/**
+ * The examples of a starting design: the content format, in which every slot that wants a photograph may hold a
+ * sample photograph of the library's sample set (`SampleRef`, issue #350) in place of a photo of the visitor.
+ * `applyStarter` gives each one an id of its own, so the wording the builder holds is a `Content`.
+ */
+export type Examples = WithSamples<Content>;
+type WithSamples<T> = T extends PhotoRef ? PhotoRef | SampleRef : T extends object ? { [K in keyof T]: WithSamples<T[K]> } : T;
 
 export interface Starter {
   id: string;             // "<industry>/<n>", for example "food/1"
   industry: string;
   name: string;           // shown to the visitor, for example "Café with a menu"
   design: Design;
-  examples: Content;      // marketing lines and interface text only. Every fact is empty
+  /** Marketing lines and interface text only. Every fact is empty. A photo slot may hold a sample photograph of the set; one left empty stays empty. */
+  examples: Examples;
 }
 ```
 
@@ -5964,6 +5975,7 @@ export interface Starter {
 
 ```ts
 import { describe, expect, it } from 'vitest';
+import { applyStarter } from '../../src/builder/state/actions';
 import { INDUSTRIES, STARTERS } from '../../src/site/starters';
 import { validateDesign } from '../../src/site/spec/design';
 import { catalog } from '../../src/site/contract/catalog';
@@ -5992,8 +6004,10 @@ describe('the starting designs', () => {
       if (field) return field.kind === 'fact';
       return !fields.some((x) => x.path.startsWith(`${issuePath}.`) && x.kind !== 'fact');
     };
+    // (Issue #350.) The wording is read as the builder holds it once the design is chosen: the examples may name a
+    // sample photograph of the library's set in a photo slot, and `applyStarter` makes each a photo of the wording.
     for (const starter of STARTERS) {
-      for (const issue of validateContent(starter.examples, starter.design)) {
+      for (const issue of validateContent(applyStarter(starter).content, starter.design)) {
         expect(aboutAFact(starter, issue.path, issue.sectionId), `${starter.id} ${issue.sectionId}:${issue.path}`).toBe(true);
       }
     }
@@ -6037,6 +6051,7 @@ Rules for the example wording:
 - It holds marketing lines and interface text only. Prices, hours, addresses, reviews, credentials and guarantees are empty. They are the client's to type.
 - No business name that could be mistaken for a real one. The business name is a fact, so the starting design leaves it empty and the wording step asks for it.
 - Each industry's two starting designs differ in theme and in at least four layouts.
+- (Issue #350.) A photograph is the client's too, so a starting design never holds one by an id of a visitor's own: in a photo slot it may hold a `SampleRef` alone, which names a photograph of the library's sample set of its own industry, with the set's description of it. Such a sample is no fact: it is the library's, the builder keeps it as a photo the visitor may replace, and in a download `HANDOFF.md` names it under one line while `check-site.mjs` does not list it, because it is a licensed photograph and not a placeholder (B.1).
 
 - [ ] **Step 4: Run and see it pass**
 
@@ -20008,6 +20023,8 @@ Six optional names were added by issue #217, each for a layout whose row of Appe
 
 Two optional names were added by issue #303, for two layouts whose row of Appendix L asks for a photograph and whose section the format gave none: `photo` on a contact section, of the type `PhotoRef`, drawn by contact-7 ("Photo backdrop") alone, and `photo` on a footer section, of the type `PhotoRef`, drawn by footer-9 ("Photo strip") alone. Each is left out or blank when the client gave nothing. A blank means what it means for a slot that is part of the shape of its layout (hero-1, about-1, cta-4): the builder marks the slot "Photo: add yours", and a download carries the plan's grey placeholder until the owner fills it. Before the issue both layouts drew nothing in the slot, in the builder and in every download, and the sheets the owner signs showed a photograph put there by hand.
 
+One name was added by issue #350, `SampleRef`, and it changes nothing for a client's wording: the wording of a design holds a `PhotoRef` where it wants a photograph, as before, and `validateContent` reads it as before. A `SampleRef` stands in the examples of a starting design alone, in any slot the content gives a photograph (`photo`, `logo`, `photos`, `team[].photo`), and names a photograph of the library's sample set (`src/site/starters/samples/`), which is free of rights and kept in the repository. When a visitor chooses the design, `applyStarter` gives each one an id of its own, the builder keeps the file in the visitor's photo store as a photo the visitor added, and from there the preview, a save, a send, the private link, the review page, the admin and the download treat it like any other photograph. A slot a design leaves empty stays empty, and keeps its mark in the builder. The files of the set are loaded only when a design that uses them is chosen, never on the first screen. In a download a sample photograph is a photograph of the design: `HANDOFF.md` lists them under one line, and `check-site.mjs` does not list them, because they are licensed photographs and not placeholders; the client still confirms that they may be used (`confirmPhotos`, as for every photograph).
+
 ```ts
 // The content format: what the client types. This file is public API.
 
@@ -20022,6 +20039,21 @@ export type Price =
 export interface PhotoRef {
   photoId: string;
   /** Says what the photo shows, for people who cannot see it. */
+  alt: string;
+  /** The point that stays in frame, as percentages from the left and from the top. 50 and 50 when left out. */
+  focus?: { x: number; y: number };
+}
+
+/**
+ * A sample photograph of the library's sample set (issue #350), as the examples of a starting design name it in a
+ * photo slot, wherever the content wants a photograph: `photo`, `logo`, `photos` and `team[].photo`. It stands in the
+ * examples alone: when a visitor chooses the design, the builder gives it an id of its own and keeps it as a photo the
+ * visitor added, so the wording of a design always holds a `PhotoRef`.
+ */
+export interface SampleRef {
+  /** The photograph's name in the sample set: "<industry>-<n>", for example "home-services-1". */
+  sample: string;
+  /** Says what the photograph shows, for people who cannot see it. */
   alt: string;
   /** The point that stays in frame, as percentages from the left and from the top. 50 and 50 when left out. */
   focus?: { x: number; y: number };

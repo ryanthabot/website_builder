@@ -29,7 +29,12 @@
         "headline": "Out all day? We will take the dog out.",
         "subheadline": "Daily walks, home visits and overnight stays with someone your pet already knows. Updates and photos with every visit.",
         "primaryButton": { "label": "Meet for a walk", "target": "#contact" },
-        "secondaryButton": { "label": "How it works", "target": "#process" }
+        "secondaryButton": { "label": "How it works", "target": "#process" },
+        "photo": {
+          "sample": "pets-2",
+          "alt": "A dog walker on a park path in low sun",
+          "focus": { "x": 45, "y": 50 }
+        }
       },
       "about": {
         "heading": "A note from your dog's new best friend",
@@ -42,7 +47,12 @@
           { "title": "Their own routine", "text": "Same times, same routes and the same familiar face." },
           { "title": "A photo every visit", "text": "So you can see them happy while you are out." },
           { "title": "Cats too", "text": "Feeding, litter and a lap for every kind of pet." }
-        ]
+        ],
+        "photo": {
+          "sample": "pets-8",
+          "alt": "A woman walking a small dog through long grass",
+          "focus": { "x": 50, "y": 40 }
+        }
       },
       "process": {
         "heading": "How it works",
@@ -63,7 +73,8 @@
           { "title": "What you need", "text": "Walks, drop-ins or someone to stay the night." },
           { "title": "Anything else", "text": "The vet, the food and where the leads live." }
         ],
-        "successText": "Lovely to hear from you. I have your message and will be in touch to arrange a meeting."
+        "successText": "Lovely to hear from you. I have your message and will be in touch to arrange a meeting.",
+        "photo": { "sample": "pets-1", "alt": "A dog walker taking a dog down a lane between bare trees" }
       },
       "cta": {
         "heading": "Off out? Leave the worry to me.",

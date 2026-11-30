@@ -29,7 +29,12 @@
         "headline": "A garden you want to sit in.",
         "subheadline": "From a one-off tidy to a full rework, we keep beds, hedges and lawns looking cared for all year.",
         "primaryButton": { "label": "Ask for a quote", "target": "#contact" },
-        "secondaryButton": { "label": "How a garden job runs", "target": "#process" }
+        "secondaryButton": { "label": "How a garden job runs", "target": "#process" },
+        "photo": {
+          "sample": "home-services-1",
+          "alt": "A gardener in green overalls wheeling a barrow across a lawn",
+          "focus": { "x": 45, "y": 50 }
+        }
       },
       "process": {
         "heading": "How a garden job runs",
