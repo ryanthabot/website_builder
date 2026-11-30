@@ -26025,7 +26025,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 
 | # | Name | Band | What it is |
 |---|---|---|---|
-| 1 | Team over a tint block | page | At the left a tinted block with what the section is given standing over it: the people of the team, each with a portrait, a name, a role and a line (two side by side on a phone, three from 640px, and a last one alone in the middle of its row); or, where there is no team, the one portrait of the section. At the right the heading, the story, a line a client said set large over a hairline, and the figures (issue #360) |
+| 1 | Portrait over tint block | page | A tinted block at the left with what the section is given standing over it: the portraits of the team, each over the column of its name, its role and its line (two side by side on a phone, three from 640px, and a last one alone in the middle of its row); or, where there is no team, the one portrait of the section. At the right the heading, the story, a line a client said set large over a hairline, and the figures (issue #360) |
 | 2 | Story columns | surface | The story in two columns, with a quotation pulled out |
 | 3 | Compact band | page | A small portrait, a short story and the badges in one row |
 | 4 | Split with values | page | The story on one side and the values with icons on the other |

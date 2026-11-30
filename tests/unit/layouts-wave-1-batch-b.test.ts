@@ -105,11 +105,11 @@ function metaFaults(meta: LayoutMeta, brief: Brief | undefined): string[] {
  * other: the reading refuses an entry that names no side for a rule, so a field added later cannot slip by.
  */
 const DRAWS: Record<Key, { draws: string[]; leaves: string[] }> = {
-  // The portrait, the story and the figures: no quotation, values, team or badges, and since issue #217 neither the
-  // dates of the story's moments nor the name of its owner, which only about-5 and about-8 draw.
+  // The portrait, the story, the figures, and since issue #360 a line a client said and the team over the tinted block beside it: no values
+  // or badges, and since issue #217 neither the dates of the story's moments nor the name of its owner, which only about-5 and about-8 draw.
   'about-1': {
-    draws: ['heading', 'paragraphs.*', 'photo', 'figures.*.value', 'figures.*.label'],
-    leaves: ['dates.*', 'ownerName', 'pullQuote.text', 'pullQuote.attribution', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
+    draws: ['heading', 'paragraphs.*', 'photo', 'figures.*.value', 'figures.*.label', 'pullQuote.text', 'pullQuote.attribution', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo'],
+    leaves: ['dates.*', 'ownerName', 'values.*.title', 'values.*.text', 'badges.*'],
   },
   // The story and the quotation: no photo, figures, values, team or badges.
   'about-2': {

@@ -15,39 +15,48 @@ export default function About1({ section, content, ctx }: LayoutProps) {
     <Section section={section} meta={meta}>
       <Container class="s-about-1-grid">
         {/*
-          Over the tinted block stands what the section is given: the people of the team, each with a portrait, a name, a
-          role and a line; or, where there is no team, the one portrait of the section. A person with no photo keeps the
-          marked placeholder, for the owner to fill.
+          Over the tinted block stands what the section is given: the portraits of the team, each over the column of its name, its role and
+          its line, which stand in a row under the block (the block is drawn behind a box that holds no text, as the audit of the sweep
+          reads it); or, where there is no team, the one portrait of the section. A person with no photo keeps the marked placeholder, for
+          the owner to fill.
         */}
         <div class="s-about-1-media" data-reveal="">
           <div class="s-about-1-frame">
             {team.length > 0 ? (
               <ul class="s-about-1-team">
-                {team.map((person, index) => {
-                  const role = shown(person.role);
-                  const bio = shown(person.bio);
-                  return (
-                    <li class="s-about-1-person" key={index}>
-                      <Photo ctx={ctx} photo={person.photo} slot={meta.slots[0]} class="s-about-1-portrait" />
-                      <h3 class="s-about-1-name">{person.name}</h3>
-                      {role ? <p class="s-about-1-role">{role}</p> : null}
-                      {bio ? (
-                        <p class="s-about-1-bio" {...isSample(ctx, section.id, `team.${index}.bio`, bio)}>
-                          {bio}
-                        </p>
-                      ) : null}
-                    </li>
-                  );
-                })}
+                {team.map((person, index) => (
+                  <li class="s-about-1-person" key={index}>
+                    <Photo ctx={ctx} photo={person.photo} slot={meta.slots[0]} class="s-about-1-portrait" />
+                  </li>
+                ))}
               </ul>
             ) : (
               <Photo ctx={ctx} photo={about.photo} slot={meta.slots[0]} />
             )}
           </div>
+          {team.length > 0 ? (
+            <ul class="s-about-1-people">
+              {team.map((person, index) => {
+                const role = shown(person.role);
+                const bio = shown(person.bio);
+                return (
+                  <li class="s-about-1-person" key={index}>
+                    <h3 class="s-about-1-name">{person.name}</h3>
+                    {role ? <p class="s-about-1-role">{role}</p> : null}
+                    {bio ? (
+                      <p class="s-about-1-bio" {...isSample(ctx, section.id, `team.${index}.bio`, bio)}>
+                        {bio}
+                      </p>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
         </div>
         <div class="s-about-1-text" data-reveal="">
           {/* With a team, the portrait of the section is a small round mark over the heading, so every photograph the section holds is drawn. */}
-          {team.length > 0 ? <Photo ctx={ctx} photo={about.photo} slot={meta.slots[0]} class="s-about-1-mark" /> : null}
+          {team.length > 0 ? <Photo ctx={ctx} photo={about.photo} slot={meta.slots[0]} class="s-about-1-seal" /> : null}
           <SectionHeading id={section.id} section={section} ctx={ctx} heading={about.heading} />
           <div class="s-about-1-story">
             {paragraphs.map((paragraph, index) => (

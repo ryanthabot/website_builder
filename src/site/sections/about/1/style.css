@@ -22,12 +22,13 @@
   box-shadow: var(--shadow-md);
 }
 /*
- * The team: a row of portraits standing over the tinted block, as photographs lie on a table. Each is cropped to 4 by 5,
- * with its name under it, then its role and its line. The row closes around the people it is given (issue #269, decision A):
- * two stand side by side on a phone and three from 640px; a last one alone under a full row stands in the middle of the
- * row, as wide as the others, so no half or third of the row stands empty beside it.
+ * The team: a row of portraits standing over the tinted block, as photographs lie on a table, each cropped to 4 by 5; and under the block, on
+ * the same columns, a row of names, each with its role and its line. The two rows close around the people they are given (issue #269,
+ * decision A): two stand side by side on a phone and three from 640px; a last one alone under a full row stands in the middle of the row, as
+ * wide as the others, so no half or third of the row stands empty beside it.
  */
-.s-about-1-team { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
+.s-about-1-team, .s-about-1-people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
+.s-about-1-people { margin-block-start: var(--space-gap); }
 .s-about-1-person { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
 .s-about-1-portrait { aspect-ratio: 4 / 5; border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
 .s-about-1-name { font-size: var(--text-base); line-height: var(--leading-snug); overflow-wrap: anywhere; }
@@ -36,10 +37,10 @@
 /* In two: the third, the fifth, each alone under a full row. */
 .s-about-1-person:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--space-gap)) / 2); }
 /* One person alone takes the row at the width of a portrait, in the middle: a photograph that took the whole row would be twice the size of the others. */
-.s-about-1-person:only-child { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--space-gap)) / 2); }.s-about-1-text { display: grid; gap: var(--space-content); }
-/* The portrait of the section, as a small round mark over the heading where the team stands over the tinted block. A slot left empty keeps its mark, as a square. */
-.s-about-1-mark { justify-self: start; width: 4.5rem; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--radius-pill); }
-.s-about-1-mark.ui-photo-placeholder { aspect-ratio: auto; border-radius: var(--radius-md); }
+.s-about-1-person:only-child { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--space-gap)) / 2); }
+.s-about-1-text { display: grid; gap: var(--space-content); }
+/* The portrait of the section, as a small round seal over the heading where the team stands over the tinted block. */
+.s-about-1-seal { justify-self: start; width: 4.5rem; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--radius-pill); }
 .s-about-1-story { display: grid; gap: var(--pad-item); }
 .s-about-1-para { max-width: 55ch; }
 /* The one line a client said, set large over a hairline. */
@@ -70,7 +71,7 @@
 @media (min-width: 640px) {
   .s-about-1-frame > .ui-photo { aspect-ratio: 4 / 5; object-position: 50% 50%; }
   /* Three from 640px, and four where the frame is wide enough for four; the row closes around fewer. */
-  .s-about-1-team { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.75rem), 1fr)); }
+  .s-about-1-team, .s-about-1-people { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.75rem), 1fr)); }
   /* The rule of two gives way: in three the third fills its row. */
   .s-about-1-person:last-child:nth-child(odd):not(:only-child) { grid-column: auto; justify-self: stretch; width: auto; }
   /* In three: the fourth, the seventh, each alone under a full row, in the middle and as wide as the others. */
