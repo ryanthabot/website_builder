@@ -70,9 +70,12 @@
       "gallery": {
         "heading": "Out of the chair",
         "photos": [
-          { "sample": "beauty-4", "alt": "A barber blow-drying a client's hair", "focus": { "x": 45, "y": 55 } },
-          { "sample": "beauty-6", "alt": "A stylist putting a cape over a laughing client in a salon", "focus": { "x": 55, "y": 40 } },
-          { "sample": "beauty-8", "alt": "A barber trimming the hair at a client's neck with clippers", "focus": { "x": 55, "y": 60 } }
+          { "sample": "beauty-14", "alt": "The back of a man's head with a freshly cut crop and a faded nape", "focus": { "x": 50, "y": 32 } },
+          { "sample": "beauty-15", "alt": "A man in profile with a spiked-up crop, a skin fade and a thick beard", "focus": { "x": 50, "y": 40 } },
+          { "sample": "beauty-16", "alt": "A man in profile with a swept-up crop, a skin fade and a long shaped beard", "focus": { "x": 50, "y": 40 } },
+          { "sample": "beauty-22", "alt": "A barber trimming a man's hair with scissors in a dark barbershop", "focus": { "x": 30, "y": 42 } },
+          { "sample": "beauty-18", "alt": "A barber's tattooed hands edging a man's sideburn with a razor", "focus": { "x": 50, "y": 45 } },
+          { "sample": "beauty-19", "alt": "A barber trimming the hair above a man's ear with clippers and a comb", "focus": { "x": 55, "y": 45 } }
         ]
       },
       "about": {
@@ -93,9 +96,9 @@
           { "bio": "Curly, coarse and kids. Cuts dry, so you see the shape as it comes off." }
         ],
         "photo": {
-          "sample": "beauty-6",
-          "alt": "A stylist putting a cape over a laughing client in a salon",
-          "focus": { "x": 62, "y": 35 }
+          "sample": "beauty-21",
+          "alt": "A man in an orange and black checked shirt standing in a barbershop",
+          "focus": { "x": 50, "y": 22 }
         }
       },
       "faq": {

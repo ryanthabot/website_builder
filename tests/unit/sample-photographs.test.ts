@@ -233,9 +233,6 @@ describe('applyStarter', () => {
       expect(applied.samples, starter.id).toHaveLength(named.length);
       // Each use names the sample of its slot, under an id no other slot has; the wording and the examples hold the photograph under that id, with its description; its point in frame is kept.
       expect(useFaults(starter, applied), starter.id).toEqual([]);
-      // The barbershop names one photograph in two slots (issue #357): beauty-8 opens the page and closes its gallery, and the two are two photos.
-      const shop = applyStarter(one('beauty/2'));
-      expect(shop.samples.filter((use) => use.sample === 'beauty-8')).toHaveLength(2);
       // No sample is left in the wording, and where the rules want a photograph the wording is complete.
       expect(JSON.stringify(applied.content), starter.id).not.toContain('"sample"');
       expect(validateContent(applied.content, applied.design).filter((issue) => ruleOf(starter, issue.sectionId, issue.path)?.type === 'photo'), starter.id).toEqual([]);
@@ -247,6 +244,11 @@ describe('applyStarter', () => {
     expect(JSON.stringify(applied.content).includes(`"photoId":"${photoId}"`)).toBe(true);
     // Known-bad: two uses under one id, a use that names another photograph, and a use whose photograph the wording does not hold.
     const shop = applyStarter(one('beauty/2'));
+    // A photograph may stand in two slots of one design, and its two uses are two photos with an id each (issue #357): the hero's photograph, named again at the end of the gallery in memory, is said nothing of.
+    const doubled = withExamples(one('beauty/2'), (sections) => void (sections.gallery!.photos = [...(sections.gallery!.photos as unknown as object[]), { sample: 'beauty-8', alt: "A barber trimming the hair at a client's neck with clippers" }]));
+    const twice = applyStarter(doubled);
+    expect(twice.samples.filter((use) => use.sample === 'beauty-8')).toHaveLength(2);
+    expect(useFaults(doubled, twice)).toEqual([]);
     const first = shop.samples[0]!.photoId;
     const second = shop.samples[1]!.photoId;
     // Known-bad: two uses under one id, in the list and in the wording both, as a builder that gave one photograph's id to two slots would.
