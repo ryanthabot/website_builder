@@ -1,4 +1,8 @@
-/* The photo opens the section at its very top, with no room above it. */
+/*
+ * The photograph opens the section at its very top, from edge to edge, with no room above it. It is a band and never the
+ * whole first screen: at 390px it is four parts of three, a third of the first screen of 390 by 844, so the headline and
+ * the first button stand under it inside that screen (issue #357).
+ */
 .s-hero-8 { padding-block-start: 0; }
 /*
  * The photo comes at two shapes, so it is a picture that holds the image. The crop is written on the image, which is
@@ -6,30 +10,45 @@
  */
 .s-hero-8-photo { display: block; }
 .s-hero-8-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
-.s-hero-8-inner { display: grid; gap: var(--space-content); }
-.s-hero-8-text { display: grid; gap: var(--space-gap); padding-block-start: var(--space-gap); }
-.s-hero-8-title { max-width: 18ch; }
+.s-hero-8-inner { display: grid; gap: var(--space-gap); padding-block-start: var(--space-gap); }
+.s-hero-8-text { display: grid; gap: var(--space-gap); }
+/* The headline is the one large thing of the page. A line takes the width it is given before it breaks, so a headline made of short sentences keeps each one whole on a line of its own. */
+.s-hero-8-title { max-width: none; text-wrap: wrap; }
 .s-hero-8-lede { max-width: 55ch; font-size: var(--text-lg); color: var(--body); }
-/* On a phone each button takes the whole width, one under the other. */
+/* On a phone each button takes the whole width, one under the other: the first is inside the first screen. */
 .s-hero-8-actions { display: grid; gap: var(--space-gap); }
 .s-hero-8-actions .ui-btn { width: 100%; }
-/* The figures close the stack, behind a hairline. */
+/* The figures close the hero, the three of them on one row behind a hairline, their numbers in the figures of the display face. */
 .s-hero-8-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-gap);
+  margin-block-start: var(--space-gap);
   padding-block-start: var(--space-content);
   border-block-start: var(--border-w) var(--border-style) var(--line);
 }
+.s-hero-8-facts .ui-figure-value { font-variant-numeric: tabular-nums; }
 
-@media (min-width: 481px) {
-  .s-hero-8-actions { display: flex; flex-wrap: wrap; }
-  .s-hero-8-actions .ui-btn { width: auto; }
+/* From 600px the band widens, so that it is never half of a first screen. */
+@media (min-width: 600px) {
+  .s-hero-8-photo img { aspect-ratio: 16 / 9; }
 }
 
 @media (min-width: 880px) {
-  .s-hero-8-photo img { aspect-ratio: 21 / 9; }
-  /* From 880px the stack is a column at the left, and the rest of the width stays empty. */
-  .s-hero-8-text { max-width: 44rem; }
-  .s-hero-8-facts { max-width: 44rem; }
+  .s-hero-8-photo img { aspect-ratio: 32 / 9; }
+  /* From 880px the label and the headline take the whole width, so each sentence of the headline keeps a line of its own; the sentence stands at the left under them and the buttons at the right, and the figures across the whole width. */
+  .s-hero-8-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'text text'
+      'lede actions'
+      'facts facts';
+    column-gap: var(--space-content);
+    padding-block-start: var(--space-content);
+  }
+  .s-hero-8-text { grid-area: text; }
+  .s-hero-8-actions { grid-area: actions; display: flex; flex-wrap: wrap; justify-content: flex-end; justify-self: end; align-self: start; }
+  .s-hero-8-actions .ui-btn { width: auto; }
+  .s-hero-8-lede { grid-area: lede; max-width: 52ch; }
+  .s-hero-8-facts { grid-area: facts; grid-template-columns: none; grid-auto-flow: column; justify-content: start; gap: var(--space-section); margin-block-start: 0; }
 }
