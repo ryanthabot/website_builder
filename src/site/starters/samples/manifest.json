@@ -1359,6 +1359,105 @@
     "source": "https://unsplash.com/photos/unfinished-cars-indoors-pu-bYLy6YtY"
   },
   {
+    "name": "auto-9",
+    "alt": "A black car with its hood open in a cluttered garage beside a blue lift",
+    "width": 1200,
+    "height": 800,
+    "bytes": 43086,
+    "sha256": "44ba12ece64da1732855b661051b7aa52d87504d7e0ca4e1eb14a3e73fccb9d5",
+    "source": "https://unsplash.com/photos/mechanic-working-on-car-in-shop-cl1M5WBCF8c"
+  },
+  {
+    "name": "auto-10",
+    "alt": "A mechanic looking up at the underside of a raised car, strip lights above",
+    "width": 960,
+    "height": 1440,
+    "bytes": 85744,
+    "sha256": "36f7f14cc849dd447bababc22e999e5efffa8656fa52e9a05b12a28992d58fa3",
+    "source": "https://unsplash.com/photos/a-man-looking-down-PhCWjF_IEtI"
+  },
+  {
+    "name": "auto-11",
+    "alt": "A green ute raised on a two-post lift in a cluttered workshop",
+    "width": 960,
+    "height": 1297,
+    "bytes": 115586,
+    "sha256": "9aa45436adac5eccb4b37d74f71989474ba40939d376c59b3bfca8a1d29a9663",
+    "source": "https://unsplash.com/photos/a-car-that-is-sitting-on-top-of-a-lift-Hv_gKPOXmwE"
+  },
+  {
+    "name": "auto-12",
+    "alt": "A silver car with its hood open on a lift in a plain white workshop",
+    "width": 1200,
+    "height": 800,
+    "bytes": 62040,
+    "sha256": "c6b3ab8d020e841a1c93cf2cdf0506fc4224695de74e4297ed927b98f5c0226b",
+    "source": "https://unsplash.com/photos/silver-car-on-hydraulic-lift-PwI7BA_J06k"
+  },
+  {
+    "name": "auto-13",
+    "alt": "A mechanic's hands at work on a small part on a workbench, a disc in the foreground",
+    "width": 960,
+    "height": 640,
+    "bytes": 26808,
+    "sha256": "745de96afe589934e07c0e3f970706b5fdf306041a42d2d7b676779d91eb5e7d",
+    "source": "https://unsplash.com/photos/man-in-black-t-shirt-holding-black-metal-tool-wUn5gdqhLNU"
+  },
+  {
+    "name": "auto-14",
+    "alt": "A mechanic's dirty hands holding a worn brake shoe",
+    "width": 960,
+    "height": 640,
+    "bytes": 28882,
+    "sha256": "d174a115f9e22ce56274a45ae1ccc9957b69986c8eea6e071a9740154624f99b",
+    "source": "https://unsplash.com/photos/a-man-working-on-a-cars-engine-with-a-wrench-nwSGKWYE9cM"
+  },
+  {
+    "name": "auto-15",
+    "alt": "A workshop with white cars, a lift and strip lights",
+    "width": 960,
+    "height": 1280,
+    "bytes": 113614,
+    "sha256": "b81a20bce142da72b530974ffc899abb8db1498bdd6d919d8930db8cca1e69c1",
+    "source": "https://unsplash.com/photos/white-suvs-in-automotive-repair-shop-KniwPJzmgz8"
+  },
+  {
+    "name": "auto-16",
+    "alt": "A mechanic at a workbench with a laptop in a bright repair shop, two cars with their hoods open",
+    "width": 1200,
+    "height": 800,
+    "bytes": 91312,
+    "sha256": "04653120f719165dd3110ecabb430f5668f5f1b9bd19682a17bb7367bdf1711e",
+    "source": "https://unsplash.com/photos/mechanic-using-laptop-in-repair-shop-wmiNQQ9mj6c"
+  },
+  {
+    "name": "auto-17",
+    "alt": "A smiling woman mechanic with a gloved hand raised, in a bright workshop",
+    "width": 960,
+    "height": 1200,
+    "bytes": 74740,
+    "sha256": "976101d04d98f79784b9b84f9311ec797c7707783eec1b8c4cde609f33053f0a",
+    "source": "https://unsplash.com/photos/a-woman-holding-a-wrench-in-a-garage-iY0GFYADmU0"
+  },
+  {
+    "name": "auto-18",
+    "alt": "A young mechanic in red overalls leaning on a toolbox with its drawers open",
+    "width": 960,
+    "height": 1200,
+    "bytes": 59592,
+    "sha256": "ada9428aeefcfb51939f93e4fd54413454198acc383e0ad1d219776f98dc9350",
+    "source": "https://unsplash.com/photos/a-man-standing-next-to-a-toolbox-in-a-garage-ylfZM6-ok1U"
+  },
+  {
+    "name": "auto-19",
+    "alt": "A smiling mechanic in a cap working under a van's dashboard",
+    "width": 960,
+    "height": 640,
+    "bytes": 42000,
+    "sha256": "86a4b8422c0fbc9182feaf1af9166720b29c271cea2516fec0e1734a7d012151",
+    "source": "https://unsplash.com/photos/man-in-black-crew-neck-t-shirt-holding-black-car-steering-wheel-qcF-19BvViE"
+  },
+  {
     "name": "teaching-1",
     "alt": "A teacher pointing at a child's workbook at a classroom table",
     "width": 1200,
