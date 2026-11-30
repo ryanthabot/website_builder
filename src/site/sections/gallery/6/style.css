@@ -1,17 +1,28 @@
+/*
+ * One large photograph and two small ones (issue #366). The large one is the one large thing of the section: it runs
+ * off the left edge of the window, square, and the two small ones stand one over the other at its right, ending at the
+ * right edge of the column of the page. Nothing rounds a corner that meets an edge of the window: the theme's radius
+ * rounds the corners that stand inside the page alone.
+ */
 .s-gallery-6-inner { display: grid; gap: var(--space-content); }
+
 .s-gallery-6-sets { display: grid; gap: var(--space-content); }
-/* On a phone a set is a stack: the large photo across, then the two small ones side by side. */
-.s-gallery-6-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-gap); }
+/* On a phone a set is a stack: the large photo across, from edge to edge, then the two small ones side by side inside the gutters. */
+.s-gallery-6-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-gap); row-gap: var(--space-gap); padding-inline: var(--gutter); }
 .s-gallery-6-set li { min-width: 0; }
-.s-gallery-6-large { grid-column: 1 / -1; }
-/* The crop is set where the photo is. The large photo comes at two shapes, so it is a <picture> around an <img> with
-   no class of its own: the crop set on the <picture> alone sized the box and left the photograph inside it at its own
-   shape (issue #264). So the rule names both. */
+.s-gallery-6-large { grid-column: 1 / -1; margin-inline: calc(var(--gutter) * -1); }
+/* The crop is set where the photo is. A photo that comes at two shapes is a <picture> around an <img> with no class of
+   its own, so the rule names both: the crop set on the picture alone sized the box and left the photograph inside it at
+   its own shape (issue #264). */
 .s-gallery-6-set .ui-photo,
-.s-gallery-6-set .ui-photo > img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
+.s-gallery-6-set .ui-photo > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.s-gallery-6-large .ui-photo,
+.s-gallery-6-large .ui-photo > img { aspect-ratio: 4 / 3; }
+.s-gallery-6-small .ui-photo,
+.s-gallery-6-small .ui-photo > img { aspect-ratio: 4 / 3; border-radius: var(--radius-md); }
 
 /* The rest of the sets, behind a box a visitor opens and closes. It works with no script. */
-.s-gallery-6-more { display: grid; justify-items: center; }
+.s-gallery-6-more { display: grid; justify-items: center; margin-block-start: var(--space-content); }
 .s-gallery-6-toggle {
   display: inline-flex;
   align-items: center;
@@ -32,15 +43,12 @@
 .s-gallery-6-more[open] > .s-gallery-6-toggle { margin-block-end: var(--space-content); }
 .s-gallery-6-more[open] > .s-gallery-6-toggle .s-gallery-6-more-icon { rotate: 45deg; }
 
-@media (min-width: 640px) {
-  /* From 640px the large photo stands at the left, as tall as the two small ones together. */
-  .s-gallery-6-set { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: repeat(2, 1fr); }
-  .s-gallery-6-large { grid-column: auto; grid-row: 1 / span 2; }
+@media (min-width: 880px) {
+  /* From 880px the large photograph stands at the left, square and as tall as the two small ones together, and runs off the left edge of the window. The small ones take the rest of the row and end at the right edge of the column. */
+  .s-gallery-6-set { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); padding-inline: 0 max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter))); }
+  .s-gallery-6-large { grid-column: 1; grid-row: 1 / span 2; margin-inline: 0; }
   .s-gallery-6-large .ui-photo,
-  .s-gallery-6-large .ui-photo > img { height: 100%; aspect-ratio: auto; }
-}
-
-@media (min-width: 1024px) {
+  .s-gallery-6-large .ui-photo > img { aspect-ratio: auto; height: 100%; }
   /* Two sets on a row, and with one set the row closes around it: no half of the section stands empty (issue #264). */
-  .s-gallery-6-sets { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--space-content) var(--space-gap); }
+  .s-gallery-6-sets { grid-template-columns: repeat(auto-fit, minmax(min(100%, 40rem), 1fr)); gap: var(--space-content) var(--space-gap); }
 }

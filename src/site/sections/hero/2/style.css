@@ -1,33 +1,53 @@
 /*
- * The photo fills the whole hero, from edge to edge, and the veil lies over it. Both are only the backdrop of the plate,
- * and take no pointer. The photo opens the section at its very top: no header lies over a hero (header-4 stands in the
- * flow above it, since issue #192), so the room a section keeps above its content would only stand as an empty dark
- * band over the photo (issue #263). The plate keeps the room under it, inside the photo.
+ * The photograph is the page (issue #366). It fills the whole hero, from edge to edge, unveiled, and takes no pointer.
+ * The words stand on the plinth alone: opaque, in the surface colour, so the audit measures every word on it, and no
+ * word stands over the photograph. The hero opens at the very top of the section: the room a section keeps above its
+ * content would only stand as an empty band over the photograph, so the plinth keeps it under the words.
  */
 .s-hero-2 { padding-block: 0; }
-.s-hero-2-stage { position: relative; isolation: isolate; display: grid; }
-.s-hero-2-photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
-.s-hero-2-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.s-hero-2-veil { position: absolute; inset: 0; background: var(--scrim-30); pointer-events: none; }
+.s-hero-2-stage { position: relative; isolation: isolate; display: grid; align-items: end; }
+/* The photograph comes at two shapes, so it is a picture that holds the image. The crop is written on the image, which
+   is what a browser crops: on the picture it would only size the box around the image. */
+.s-hero-2-photo { display: block; width: 100%; }
+.s-hero-2-photo > img { display: block; width: 100%; height: auto; aspect-ratio: 14 / 9; object-fit: cover; }
 /*
- * The plate is the shared card: opaque, in the surface colour, so the audit measures every word on it. It stands over
- * the photo, in the middle, with the photo showing above it, beside it and under it. Every word of it is over the photo,
- * so no line of it straddles the edge of the photo.
+ * The plinth. On a phone the photograph stands on top, across the full width, under a third of the first screen, and
+ * the plinth stands under it, as wide again: the headline and the first button are inside the first screen. Every
+ * button takes the whole width, one under the other.
  */
-.s-hero-2-plate {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  width: min(100% - 2 * var(--gutter), 60rem);
-  margin-block: clamp(6rem, 22vw, 12rem) var(--space-section);
-  margin-inline: auto;
-  padding-block: var(--space-content);
-  text-align: center;
-}
-.s-hero-2-inner { display: grid; justify-items: center; gap: var(--space-gap); width: 100%; }
-.s-hero-2-title { max-width: 22ch; }
-.s-hero-2-lede { max-width: 48ch; font-size: var(--text-lg); color: var(--body); text-wrap: balance; }
-.s-hero-2-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-gap); }
+.s-hero-2-plate { display: grid; gap: var(--space-gap); align-content: start; padding: var(--space-content) var(--gutter); background: var(--surface); color: var(--body); }
+/*
+ * The headline is the one large thing of the plinth, in a narrow column: about ten capitals a line. It is never broken
+   inside a word: the base lets a heading break anywhere, and in a column this narrow that cut a word in two.
+ */
+.s-hero-2-title { font-size: clamp(1.85rem, 1.3rem + 1.3vw, 2.1rem); overflow-wrap: normal; word-break: normal; }
+.s-hero-2-lede { max-width: 34ch; font-size: var(--text-lg); color: var(--body); text-wrap: pretty; }
+.s-hero-2-actions { display: grid; gap: var(--space-gap); }
+.s-hero-2-actions .ui-btn { width: 100%; }
 
-/* A veil and what stands on it lie over the photo: the line of a slot left empty would be covered, so the builder shows the slot without it (issue #235). */
+@media (min-width: 880px) {
+  /* From 880px the photograph stands still behind everything, from edge to edge, and the plinth rises from its foot at the left. */
+  .s-hero-2-stage { min-height: clamp(34rem, 52vw, 44rem); }
+  .s-hero-2-photo { position: absolute; inset: 0; height: 100%; pointer-events: none; }
+  .s-hero-2-photo > img { height: 100%; aspect-ratio: auto; }
+  /*
+   * The plinth is a little over a third of the window at most, and leaves the upper quarter of the photograph whole.
+   * Its words begin where the column of the page begins, so they stand in line with the headings under them. The room
+   * the section keeps under it is kept inside the plinth, under its last button.
+   */
+  .s-hero-2-plate { position: relative; justify-self: start; align-self: end; width: min(100%, clamp(17rem, 36vw, 26rem)); padding: var(--space-content) var(--pad-card) var(--space-section) max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter))); }
+}
+
+/*
+ * The plinth's ground is one colour on every band: the rhythm of E.2 may give this hero the page band, and a theme may
+ * draw the dark band elsewhere. So what the plinth holds keeps the colours of the page bands there, written to outweigh
+ * the colours the dark band gives to its own texts.
+ */
+.s-hero-2 .s-hero-2-title { color: var(--ink); }
+.s-hero-2 .s-hero-2-plate .ui-eyebrow { color: var(--eyebrow-color); }
+.s-hero-2 .s-hero-2-plate .ui-btn-secondary { color: var(--ink); border-color: var(--input-border); }
+.s-hero-2 .s-hero-2-plate .ui-btn-secondary:hover { background: var(--ink-08); }
+.s-hero-2 .s-hero-2-plate :focus-visible { outline-color: var(--ink); }
+
+/* A photograph and a plinth lie over a slot: the line of a slot left empty would be covered, so the builder shows the slot without it (issue #235). */
 .s-hero-2-photo.ui-photo-placeholder::after { content: none; }

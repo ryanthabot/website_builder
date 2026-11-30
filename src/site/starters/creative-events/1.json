@@ -5,14 +5,17 @@
   "design": {
     "v": 1,
     "theme": "creative",
-    "colours": { "preset": "plum" },
+    "colours": { "preset": "copper" },
     "sections": [
-      { "id": "header", "type": "header", "layout": 6 },
+      { "id": "header", "type": "header", "layout": 2 },
       { "id": "hero", "type": "hero", "layout": 2 },
-      { "id": "about", "type": "about", "layout": 10, "navLabel": "About me" },
-      { "id": "cta", "type": "cta", "layout": 3 },
-      { "id": "process", "type": "process", "layout": 6, "navLabel": "A shoot" },
-      { "id": "contact", "type": "contact", "layout": 10 },
+      { "id": "gallery", "type": "gallery", "layout": 6, "navLabel": "The work" },
+      { "id": "pricing", "type": "pricing", "layout": 4, "navLabel": "Packages" },
+      { "id": "process", "type": "process", "layout": 6, "navLabel": "How a shoot goes" },
+      { "id": "about", "type": "about", "layout": 2, "navLabel": "About me" },
+      { "id": "faq", "type": "faq", "layout": 6, "navLabel": "Questions" },
+      { "id": "cta", "type": "cta", "layout": 4 },
+      { "id": "contact", "type": "contact", "layout": 5, "navLabel": "Check your date" },
       { "id": "footer", "type": "footer", "layout": 9 }
     ]
   },
@@ -20,64 +23,123 @@
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Now booking autumn family sessions",
-        "button": { "label": "Check a date", "target": "#contact" },
+        "announcement": "Now booking 2027 weddings",
+        "button": { "label": "Check your date", "target": "#contact" },
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Portraits, weddings and brand",
-        "headline": "Photos you will be proud to hang.",
-        "subheadline": "Natural light, real moments and a relaxed hour in front of the camera. No stiff poses and no awkward smiles.",
-        "primaryButton": { "label": "Check a date", "target": "#contact" },
-        "secondaryButton": { "label": "How a shoot works", "target": "#process" },
-        "photo": { "sample": "creative-events-1", "alt": "A photographer holding a camera up to his eye" }
+        "eyebrow": "Halifax wedding and family photographer",
+        "headline": "You forget the camera. I keep the day.",
+        "subheadline": "Weddings and families, photographed as they happen. Your gallery arrives in three weeks.",
+        "primaryButton": { "label": "Check your date", "target": "#contact" },
+        "secondaryButton": { "label": "See the packages", "target": "#pricing" },
+        "photo": {
+          "sample": "creative-events-10",
+          "alt": "A photographer photographing a woman in a long white dress on a riverbank",
+          "focus": { "x": 10, "y": 50 }
+        }
       },
-      "about": {
-        "heading": "Behind the camera",
-        "paragraphs": [
-          "I have photographed weddings in barns, families on beaches and bakers covered in flour. What they have in common is that nobody felt like they were being photographed.",
-          "My job is to make the hour go quickly, so that you forget the camera and I catch you as you really are."
-        ],
-        "pullQuote": { "text": "The best photograph is the one where you forgot I was there." },
-        "values": [
-          { "title": "Natural light", "text": "Outdoors or by a window, wherever you look most yourself." },
-          { "title": "Unposed", "text": "I direct the day, never your face." },
-          { "title": "Ready to print", "text": "Edited images delivered in sizes for frames and albums." }
+      "gallery": {
+        "heading": "Recent work",
+        "photos": [
+          {
+            "sample": "creative-events-14",
+            "alt": "A family of four with their arms around each other on a beach",
+            "focus": { "x": 50, "y": 68 }
+          },
+          {
+            "sample": "creative-events-13",
+            "alt": "A family walking hand in hand through long grass, the father carrying a baby",
+            "focus": { "x": 62, "y": 48 }
+          },
+          {
+            "sample": "creative-events-12",
+            "alt": "A camera on a polished wooden table in warm light",
+            "focus": { "x": 50, "y": 62 }
+          }
         ]
       },
-      "cta": {
-        "heading": "Let us make something together.",
-        "text": "Tell me about your day and I will tell you how I would photograph it.",
-        "button": { "label": "Check a date", "target": "#contact" },
-        "secondaryButton": { "label": "About me", "target": "#about" }
+      "pricing": {
+        "heading": "What it costs",
+        "intro": "Three ways to book me. Every price includes the editing, and a gallery you can share.",
+        "note": "Prices are in Canadian dollars and include tax. Travel beyond an hour of Halifax is quoted before you book.",
+        "plans": [
+          {
+            "text": "Eight hours and two photographers, from the first coffee to the last dance.",
+            "highlighted": true,
+            "cta": { "label": "Ask about a wedding", "target": "#contact" }
+          },
+          {
+            "text": "An hour outdoors or at home, with the children leading.",
+            "cta": { "label": "Ask about a session", "target": "#contact" }
+          },
+          {
+            "text": "A day at your venue or workshop, for photographs you can use everywhere.",
+            "cta": { "label": "Ask about a day", "target": "#contact" }
+          }
+        ]
       },
       "process": {
-        "heading": "How a shoot works",
-        "intro": "Simple from start to finish.",
+        "heading": "How a shoot goes",
+        "intro": "Four moments, and the third is a wait.",
         "steps": [
-          { "title": "We chat", "text": "A short call about what you want from the photographs.", "icon": "phone" },
-          { "title": "We shoot", "text": "A relaxed hour or two, at a place that means something to you.", "icon": "camera" },
-          { "title": "You get the pictures", "text": "A curated gallery of edited images, ready to print and share.", "icon": "sparkles" }
+          {
+            "title": "You write",
+            "text": "Tell me the date and what you have in mind. I reply the same day, and we talk for twenty minutes.",
+            "icon": "mail"
+          },
+          {
+            "title": "We meet",
+            "text": "A coffee or a call. You see whole galleries, not highlights, and you get the full price in writing.",
+            "icon": "users"
+          },
+          {
+            "title": "The day",
+            "text": "I come early, you forget the camera, and the day goes as it would have anyway.",
+            "icon": "camera"
+          },
+          {
+            "title": "Three weeks later",
+            "text": "Your gallery arrives by email: every good photograph, edited by hand, ready to print.",
+            "icon": "clock"
+          }
         ],
-        "cta": { "label": "Check a date", "target": "#contact" }
+        "cta": { "label": "Check your date", "target": "#contact" }
+      },
+      "about": {
+        "heading": "The one behind the camera",
+        "paragraphs": [
+          "I have photographed weddings and families around Halifax since 2015. Before that I printed for a portrait studio, where I learned that a face is at its best when it is not trying.",
+          "I work alone, with a second photographer on wedding days. I answer my own phone, I edit every photograph myself, and I tell you the price before you ask twice."
+        ],
+        "pullQuote": { "text": "The best photograph is the one where you forgot I was there." }
+      },
+      "faq": {
+        "heading": "Questions people ask",
+        "items": []
+      },
+      "cta": {
+        "heading": "\u201cWe looked at the gallery for an hour and forgot to eat.\u201d",
+        "text": "A line from the card a couple left after their September wedding.",
+        "button": { "label": "Check your date", "target": "#contact" },
+        "photo": {
+          "sample": "creative-events-15",
+          "alt": "An open album of black-and-white photographs with loose prints beside it, in warm light",
+          "focus": { "x": 50, "y": 58 }
+        }
       },
       "contact": {
-        "heading": "Check a date",
-        "intro": "Tell me about your shoot and the date you have in mind.",
+        "heading": "Check your date",
+        "intro": "Tell me the date and what you are planning. I reply the same day, and by ten the next morning at the latest.",
         "fields": { "phone": true, "service": false, "date": true, "time": false, "partySize": false, "message": true },
-        "steps": [
-          { "title": "Who you are", "text": "Your name and how to reach you." },
-          { "title": "Your day", "text": "A wedding, a family, a business and the date." },
-          { "title": "Anything more", "text": "The place, the people and what matters to you." }
-        ],
-        "successText": "Thank you for writing. Your message is on its way to my inbox and I will reply soon."
+        "successText": "Thank you. Your date is in my inbox and I will reply today, or by ten tomorrow morning."
       },
       "footer": {
-        "tagline": "Photographs you will want on the wall.",
+        "tagline": "Photographs of the day you actually had.",
         "photo": {
-          "sample": "creative-events-6",
-          "alt": "A photographer lying on a hillside to take a picture of the mountains",
-          "focus": { "x": 70, "y": 50 }
+          "sample": "creative-events-9",
+          "alt": "A photographer holding a camera to his eye in a garden",
+          "focus": { "x": 50, "y": 44 }
         }
       }
     }

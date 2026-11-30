@@ -1,4 +1,4 @@
-import { Button, Card, Photo, Section, isSample, shown } from '../../../parts';
+import { Button, Photo, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { Button as ButtonContent, ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -22,27 +22,24 @@ export default function Hero2({ section, content, ctx }: LayoutProps) {
   return (
     <Section section={section} meta={meta}>
       <div class="s-hero-2-stage">
-        {/* The photo runs from edge to edge, and the veil lies over it. No text stands on either. */}
+        {/* The photograph fills the whole hero, from edge to edge, unveiled, and takes no pointer. No word stands on it. */}
         <Photo ctx={ctx} photo={hero.photo} slot={meta.slots[0]} class="s-hero-2-photo" />
-        <div class="s-hero-2-veil" aria-hidden="true" />
-        {/* The plate: the shared card, opaque in the surface colour, raised over the lower part of the photo. */}
-        <Card class="s-hero-2-plate">
-          <div class="s-hero-2-inner">
-            {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
-            <h1 id={section.id + '-heading'} class="s-hero-2-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
-              {hero.headline}
-            </h1>
-            {subheadline ? (
-              <p class="s-hero-2-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
-            ) : null}
-            {primary || secondary ? (
-              <div class="s-hero-2-actions" data-action-watch="button">
-                {primary ? <Button href={address(ctx, primary.target)}>{primary.label}</Button> : null}
-                {secondary ? <Button variant="secondary" href={address(ctx, secondary.target)}>{secondary.label}</Button> : null}
-              </div>
-            ) : null}
-          </div>
-        </Card>
+        {/* The plinth: opaque, in the surface colour, so the audit measures every word on it. From 880px it rises from the foot of the photograph at the left, and the photograph shows above it and beside it. */}
+        <div class="s-hero-2-plate">
+          {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
+          <h1 id={section.id + '-heading'} class="s-hero-2-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
+            {hero.headline}
+          </h1>
+          {subheadline ? (
+            <p class="s-hero-2-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
+          ) : null}
+          {primary || secondary ? (
+            <div class="s-hero-2-actions" data-action-watch="button">
+              {primary ? <Button href={address(ctx, primary.target)}>{primary.label}</Button> : null}
+              {secondary ? <Button variant="secondary" href={address(ctx, secondary.target)}>{secondary.label}</Button> : null}
+            </div>
+          ) : null}
+        </div>
       </div>
     </Section>
   );

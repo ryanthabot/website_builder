@@ -23,7 +23,7 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.s-pricing-4-amount { font-size: var(--text-2xl); overflow-wrap: break-word; }
+.s-pricing-4-amount { font-size: var(--text-xl); overflow-wrap: break-word; }
 .s-pricing-4-period {
   font-family: var(--font-body);
   font-size: var(--text-sm);
@@ -32,9 +32,12 @@
   color: var(--muted);
 }
 /* The one thing the highlight colour marks in this layout: the price of the plan that is marked, as the kit marks the
-   figure in a form. The mark follows the words when they wrap, and has room above and below the words, which stand
-   taller than their line: 0.3em, for a display font that stands 1.59em for a line of 1.1 (Baloo 2, under playful), where
-   0.2em left the words outside the mark and the audit could not read them. */
+   figure in a form. That price is the one large thing of the ledger, and its row has the most room. The mark follows
+   the words when they wrap, and has room above and below the words, which stand taller than their line: 0.3em, for a
+   display font that stands 1.59em for a line of 1.1 (Baloo 2, under playful), where 0.2em left the words outside the
+   mark and the audit could not read them. */
+.s-pricing-4-marked { padding-block: var(--space-section); }
+.s-pricing-4-marked .s-pricing-4-amount { font-size: var(--text-2xl); }
 .s-pricing-4-marked .s-pricing-4-amount {
   padding-block: 0.3em;
   padding-inline: 0.4rem;
@@ -45,13 +48,18 @@
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+.s-pricing-4-marked .s-pricing-4-period { margin-inline-start: 0.4rem; }
 
 .s-pricing-4-text { grid-area: text; display: grid; justify-items: start; gap: var(--space-gap); min-width: 0; }
+.s-pricing-4-name { font-size: var(--text-xl); }
 /* A second button stands on its own here, with no fill, so it keeps the line of a button under every theme. */
 .s-pricing-4-btn.ui-btn-secondary { border-width: var(--border-w); }
-.s-pricing-4-name { font-size: var(--text-xl); }
 .s-pricing-4-line { color: var(--body); max-width: 60ch; }
+/* What a plan includes: chips in the quiet rows, and a ticked list in the row that is marked. */
 .s-pricing-4-includes { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+.s-pricing-4-marked .s-pricing-4-includes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.5rem var(--space-content); width: 100%; }
+.s-pricing-4-marked .s-pricing-4-includes li { display: flex; align-items: start; gap: 0.5rem; color: var(--body); }
+.s-pricing-4-marked .s-pricing-4-includes .ui-icon { flex: none; margin-block-start: 0.2em; color: var(--action-text); }
 
 .s-pricing-4-note { font-size: var(--text-sm); color: var(--muted); }
 
@@ -66,5 +74,6 @@
     column-gap: var(--space-content);
     padding-block: var(--space-gap);
   }
+  .s-pricing-4-marked { padding-block: var(--space-content); }
   .s-pricing-4-price { justify-items: end; text-align: end; padding-block-start: 0.25rem; }
 }

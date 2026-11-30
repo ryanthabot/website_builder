@@ -4,15 +4,15 @@ export const meta: LayoutMeta = {
   type: 'hero',
   layout: 2,
   name: 'Full-bleed image',
-  description: 'A photo from edge to edge under a veil, the headline and the sentence on a plate over it.',
+  description: 'A photo from edge to edge, unveiled. The words stand on a plinth rising from its foot.',
   band: 'dark',
   behaviours: ['action-bar'],
   slots: [
     {
       name: 'photo',
       shapes: [
-        { shape: 'hero-tall', media: '(max-width: 879px)', sizes: '100vw' },
-        { shape: 'card', sizes: '100vw' },
+        { shape: 'hero-phone', media: '(max-width: 879px)', sizes: '100vw' },
+        { shape: 'wide', sizes: '100vw' },
       ],
     },
   ],

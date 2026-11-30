@@ -4,7 +4,7 @@ export const meta: LayoutMeta = {
   type: 'pricing',
   layout: 4,
   name: 'Price list rows',
-  description: 'A row per plan, led by its price, with its name, its line, what it includes and a button.',
+  description: 'A row per plan, led by its price. The marked plan is set large, and the rest stay quiet.',
   band: 'surface',
   behaviours: [],
   slots: [],

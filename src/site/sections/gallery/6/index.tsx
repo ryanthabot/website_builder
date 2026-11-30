@@ -31,20 +31,23 @@ export default function Gallery6({ section, content, ctx }: LayoutProps) {
   );
   return (
     <Section section={section} meta={meta}>
-      <Container class="s-gallery-6-inner">
-        {heading ? <SectionHeading id={section.id} section={section} ctx={ctx} heading={heading} /> : null}
-        {sets(photos.slice(0, OPEN))}
-        {rest.length > 0 ? (
-          // The rest of the sets, behind a box a visitor opens and closes. It works with no script.
-          <details class="s-gallery-6-more">
-            <summary class="s-gallery-6-toggle">
-              <span>Show more</span>
-              <Icon name="plus" class="s-gallery-6-more-icon" />
-            </summary>
-            {sets(rest)}
-          </details>
-        ) : null}
-      </Container>
+      {/* The heading stands in the column of the page. The photographs do not: the large one of a set runs off the left edge of the window, and the two small ones end at the right edge of the column. */}
+      {heading ? (
+        <Container class="s-gallery-6-inner">
+          <SectionHeading id={section.id} section={section} ctx={ctx} heading={heading} />
+        </Container>
+      ) : null}
+      {sets(photos.slice(0, OPEN))}
+      {rest.length > 0 ? (
+        // The rest of the sets, behind a box a visitor opens and closes. It works with no script.
+        <details class="s-gallery-6-more">
+          <summary class="s-gallery-6-toggle">
+            <span>Show more</span>
+            <Icon name="plus" class="s-gallery-6-more-icon" />
+          </summary>
+          {sets(rest)}
+        </details>
+      ) : null}
     </Section>
   );
 }
