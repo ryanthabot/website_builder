@@ -54,11 +54,19 @@ export interface Probe {
    * serves it through `built`.
    */
   built?: boolean;
+  /** The reading on the built page is taken at the top of the page, which is not scrolled (issue #330: a header that grows moves what is under it only there). */
+  still?: boolean;
   /**
    * The reading is taken on the sheet's look of the page (issue #265): the layout as the builder draws it, with the marks of
    * what a slot leaves empty (issue #314, item 37). The gallery serves it at `<size>-sheet.html`.
    */
   sheet?: boolean;
+  /**
+   * An edited copy of the page the reading must report, by name (issue #330): a stylesheet written over the page once the reading of
+   * the page as it is stood right, and what `faults` must then say, one pattern for each fault. The patterns are read under every theme,
+   * so they say no number.
+   */
+  edited?: { name: string; css: string; faults: RegExp[] };
 }
 
 /** Waits for the fonts and the images of the page. Runs in the page. */
@@ -113,7 +121,7 @@ export function menuShut(layout: string): Numbers {
   return { open: menu.open ? 1 : 0, width: Math.round(box.width * 2) / 2, height: Math.round(box.height * 2) / 2 };
 }
 
-/** The panel of the menu of a header once opened with no script, against the row of the bar. Runs in the page. */
+/** The panel of the menu of a header once opened with no script, against the row of the bar: its sides, and its top edge against the row of the menu button and the end of the bar. Runs in the page. */
 export function menuOpen(layout: string): Numbers {
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const menu = root.querySelector(`.s-${layout}-menu`) as HTMLDetailsElement;
@@ -122,10 +130,53 @@ export function menuOpen(layout: string): Numbers {
   const bar = root.querySelector(`.s-${layout}-bar`)!;
   const row = bar.getBoundingClientRect();
   const style = getComputedStyle(bar);
+  const round = (value: number): number => Math.round(value * 2) / 2;
   const left = Math.round((row.left + parseFloat(style.paddingLeft)) * 2) / 2;
   const right = Math.round((row.right - parseFloat(style.paddingRight)) * 2) / 2;
-  return { panelLeft: Math.round(panel.left * 2) / 2, panelRight: Math.round(panel.right * 2) / 2, rowLeft: left, rowRight: right };
+  return {
+    panelLeft: round(panel.left), panelRight: round(panel.right), rowLeft: left, rowRight: right,
+    panelTop: round(panel.top), buttonBottom: round(menu.querySelector('summary')!.getBoundingClientRect().bottom), barBottom: round(row.bottom),
+  };
 }
+
+/**
+ * Issue #330, item 17 of #245: the open menu of a header on a BUILT page, with the script, at the width of a phone, where the
+ * menu is the button's own panel: where the panel's top edge stands against the end of the header (its bar is its last row),
+ * and whether the panel lies over the page or stands in it. The first thing of the first section is read with the menu shut
+ * and then open; a panel in the flow moves it. Runs in the page.
+ */
+export function menuHangs(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const content = (): number => document.querySelector('main > section')!.querySelector('.ui-container > *')!.getBoundingClientRect().top;
+  // The menu is shut first, so that a page read once more (an edited copy) opens it, and does not shut it.
+  const menu = root.querySelector('details') as HTMLDetailsElement | null;
+  const button = root.querySelector('[data-nav-toggle]') as HTMLElement | null;
+  if (menu?.open) menu.open = false;
+  else if (!menu && root.classList.contains('ui-nav-open')) button!.click();
+  const before = content();
+  if (menu) menu.open = true;
+  else button!.click();
+  const panel = root.querySelector('details[open] > div, [data-nav-panel]')!.getBoundingClientRect();
+  // What the theme itself draws at the end of the band is let through, as `bandFaults` lets it (issue #304): Retro & Nostalgic gives every band a border below, 2px wide, and the panel hangs from the end of the header's own room, over that line.
+  const border = parseFloat(getComputedStyle(root).borderBottomWidth);
+  return { panelTop: round(panel.top), panelHeight: round(panel.height), barBottom: round(root.getBoundingClientRect().bottom), border, pushed: round(content() - before) };
+}
+
+/** What is wrong with the open menu of a header on a built page: a panel with no box, one whose top edge is not at the end of the bar (under its own line, as the theme draws it), and one that stands in the flow. */
+const hangFaults =
+  ({ panelTop, panelHeight, barBottom, border, pushed }: Numbers): string[] => {
+    const end = (barBottom as number) - Number(border ?? 0);
+    return [
+      ...((panelHeight as number) === 0 ? ['the open panel has no box (0px tall): 0 was read'] : []),
+      ...((panelHeight as number) > 0 && (panelTop as number) < end - 1 ? [`the open panel\u2019s top edge stands at ${panelTop}px, above the end of the bar at ${barBottom}px${Number(border ?? 0) > 0 ? ` (${border}px of it the theme\u2019s own line below)` : ''}: it opens inside the bar`] : []),
+      ...((panelHeight as number) > 0 && (panelTop as number) > end + 1 ? [`the open panel\u2019s top edge stands at ${panelTop}px, ${Math.round((Number(panelTop) - end) * 10) / 10}px under the end of the bar at ${barBottom}px, with a gap`] : []),
+      ...((pushed as number) > 1 ? [`the open panel stands in the flow: it pushes the first section down by ${pushed}px, instead of lying over the page`] : []),
+    ];
+  };
+
+/** What `menuHangs` gives for a panel that opens in the flow inside the bar: planted, with the faults it must say (2). */
+const KNOWN_BAD_HANGS: Numbers = { panelTop: 120, panelHeight: 210, barBottom: 156, border: 0, pushed: 210 };
 
 /** Where the last thing of the bar of header-2 ends against the end of the bar's own row. Runs in the page. */
 export function lastThingOf(layout: string): Numbers {
@@ -146,13 +197,43 @@ export function lastThingOf(layout: string): Numbers {
   return { lastRight: Math.round(right * 2) / 2, rowRight: Math.round((bar.getBoundingClientRect().right - parseFloat(style.paddingRight)) * 2) / 2 };
 }
 
-/** The rows of the hours of header-3 against the icon they stand beside: where each row begins. Runs in the page. */
+/**
+ * The rows of the hours of header-3 against the icon they stand beside: where each row begins; and, for each row after the
+ * first, the dot that leads it (issue #330, item 16 of #245): where the dot stands, where the first word of its row stands, and
+ * how far that word stands under the dot (0 on one line). Before the fix of issue #263 a row that wrapped began under the icon
+ * with its dot, and the reading read the row's box alone: the dot was never named. Runs in the page.
+ */
 export function hoursOf(layout: string): Numbers {
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const hours = root.querySelector(`.s-${layout}-hours`)!;
-  const iconRight = hours.querySelector('svg')!.getBoundingClientRect().right;
-  const lefts = [...hours.querySelectorAll(`.s-${layout}-slot`)].map((slot) => Math.round(slot.getBoundingClientRect().left * 2) / 2);
-  return { iconRight: Math.round(iconRight * 2) / 2, lefts };
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const iconRight = round(hours.querySelector('svg')!.getBoundingClientRect().right);
+  const slots = [...hours.querySelectorAll(`.s-${layout}-slot`)];
+  const lefts = slots.map((slot) => round(slot.getBoundingClientRect().left));
+  const dots: number[] = [];
+  const words: number[] = [];
+  const wrapped: number[] = [];
+  for (const slot of slots) {
+    const dot = slot.querySelector(`.s-${layout}-dot`);
+    if (!dot) continue;
+    const box = dot.getBoundingClientRect();
+    // The first word of the row: the first character after the dot that has a box.
+    const walker = document.createTreeWalker(slot, NodeFilter.SHOW_TEXT);
+    let first: DOMRect | undefined;
+    for (let node = walker.nextNode(); node && !first; node = walker.nextNode()) {
+      if (node.parentElement!.closest(`.s-${layout}-dot`) || node.textContent!.trim() === '') continue;
+      const range = document.createRange();
+      const at = node.textContent!.search(/\S/);
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      const rect = range.getBoundingClientRect();
+      if (rect.width > 0 || rect.height > 0) first = rect;
+    }
+    dots.push(round(box.left));
+    words.push(first ? round(first.left) : round(box.right));
+    wrapped.push(first ? round(first.top - box.top) : 0);
+  }
+  return { iconRight, lefts, dots, words, wrapped };
 }
 
 /**
@@ -892,13 +973,23 @@ export const PROBES: Probe[] = [
     knownBad: { numbers: { open: 0, width: number === 2 ? 210.5 : 34, height: number === 2 ? 77 : 104.5 }, faults: 1 },
   })),
   ...[2, 3, 4].map((number): Probe => ({
-    layout: `header-${number}`, width: 390, title: 'with no script the open menu takes the whole row of the bar', probe: menuOpen,
-    faults: ({ panelLeft, panelRight, rowLeft, rowRight }) =>
-      Math.abs((panelLeft as number) - (rowLeft as number)) > 1 || Math.abs((panelRight as number) - (rowRight as number)) > 1
+    layout: `header-${number}`, width: 390, title: 'with no script the open menu takes the whole row of the bar, and its top edge stands under the row of the button, inside the bar', probe: menuOpen,
+    faults: ({ panelLeft, panelRight, rowLeft, rowRight, panelTop, buttonBottom, barBottom }) => [
+      ...(Math.abs((panelLeft as number) - (rowLeft as number)) > 1 || Math.abs((panelRight as number) - (rowRight as number)) > 1
         ? [`the open panel stands from ${panelLeft}px to ${panelRight}px, and the row of the bar from ${rowLeft}px to ${rowRight}px`]
-        : [],
+        : []),
+      // Issue #330, item 18 of #245: the top edge, read from the numbers of the fix of issue #263 on. Before it the panel was a box in the row of the button, and that reading was not written.
+      ...((panelTop as number | undefined) !== undefined && (panelTop as number) < (buttonBottom as number) - 1 ? [`the open panel\u2019s top edge stands at ${panelTop}px, over the row of the menu button, which ends at ${buttonBottom}px`] : []),
+      ...((panelTop as number | undefined) !== undefined && (panelTop as number) > (barBottom as number) + 1 ? [`the open panel\u2019s top edge stands at ${panelTop}px, ${Number(panelTop) - Number(barBottom)}px under the end of the bar at ${barBottom}px: it opens under the bar, not in it`] : []),
+    ],
     // Before the fix the open panel takes 210px of the row in header-2 and 127px in header-3 and header-4: the browser's own box is the item, and the panel's basis reaches nothing.
     knownBad: { numbers: number === 2 ? { panelLeft: 20, panelRight: 230.5, rowLeft: 20, rowRight: 370 } : { panelLeft: 243, panelRight: 370, rowLeft: 20, rowRight: 370 }, faults: 1 },
+    // The known-bad of the top edge, planted: the panel is drawn 3rem higher, over the row of the menu button.
+    edited: {
+      name: 'the panel drawn over the row of the menu button',
+      css: `html:not(.js) .s-header-${number}-panel { margin-block-start: -3rem; }`,
+      faults: [/^the open panel\u2019s top edge stands at [\d.]+px, over the row of the menu button, which ends at [\d.]+px$/],
+    },
   })),
   {
     layout: 'header-2', width: 1280, title: 'the last thing of the bar ends at the end of the bar\u2019s row', probe: lastThingOf,
@@ -906,10 +997,16 @@ export const PROBES: Probe[] = [
     knownBad: { numbers: { lastRight: 752.5, rowRight: 1190 }, faults: 1 },
   },
   {
-    layout: 'header-3', width: 390, title: 'every row of the hours begins at one place, beside the icon', probe: hoursOf,
-    faults: ({ iconRight, lefts }) => [
+    layout: 'header-3', width: 390, title: 'every row of the hours begins at one place, beside the icon, and the dot that leads a row begins there too', probe: hoursOf,
+    faults: ({ iconRight, lefts, dots, words, wrapped }) => [
       ...(spread(lefts as number[]) > 1 ? [`the rows of the hours do not begin at one place: ${list(lefts as number[])}`] : []),
       ...((lefts as number[]).some((left) => left < (iconRight as number)) ? [`a row of the hours begins under its icon (the icon ends at ${iconRight}px)`] : []),
+      // Issue #330, item 16 of #245: the dot is named. A dot under the icon, or on a line of its own, and dots that do not lead their rows at one place.
+      ...((dots as number[] | undefined) ?? []).flatMap((dot, at) => [
+        ...(dot < (iconRight as number) ? [`the dot that leads row ${at + 2} of the hours stands at ${dot}px, under the icon that ends at ${iconRight}px`] : []),
+        ...((wrapped as number[])[at]! > 4 ? [`the dot that leads row ${at + 2} of the hours stands on a line of its own: the first word of the row stands ${(wrapped as number[])[at]}px under it, at ${(words as number[])[at]}px`] : []),
+      ]),
+      ...(((dots as number[] | undefined)?.length ?? 0) > 1 && spread(dots as number[]) > 1 ? [`the dots of the hours do not lead their rows at one place: ${list(dots as number[])}`] : []),
     ],
     knownBad: [
       { numbers: { iconRight: 37, lefts: [42, 20, 20] }, faults: 2 },
@@ -918,6 +1015,20 @@ export const PROBES: Probe[] = [
       { theme: 'bold', numbers: { iconRight: 33, lefts: [39.5, 201, 39.5] }, faults: 1 },
       { theme: 'corporate', numbers: { iconRight: 36.5, lefts: [43, 203.5, 43] }, faults: 1 },
     ],
+    /*
+     * Issue #330, item 16 of #245: the known-bad of the dot, planted as the page looked before the fix of issue #263 for the rows that wrapped: every row
+     * takes the whole line of the hours, so each begins under the icon, led by its dot. The rows begin at one place there, so the reading of the
+     * place alone holds nothing: the dot is what it names.
+     */
+    edited: {
+      name: 'every row of the hours under the icon, led by its dot',
+      css: '.s-header-3-rows { display: contents; } .s-header-3-hours { flex-wrap: wrap; } .s-header-3-slot { flex-basis: 100%; }',
+      faults: [
+        /^a row of the hours begins under its icon \(the icon ends at [\d.]+px\)$/,
+        /^the dot that leads row 2 of the hours stands at [\d.]+px, under the icon that ends at [\d.]+px$/,
+        /^the dot that leads row 3 of the hours stands at [\d.]+px, under the icon that ends at [\d.]+px$/,
+      ],
+    },
   },
   ...[['header-3'], ['header-6'], ['header-8']].map(([layout]): Probe => ({
     layout: layout!, width: 1280, title: 'the icon of the phone stands beside its words', probe: phoneOf,
@@ -1790,6 +1901,32 @@ const LOOK_314: Probe[] = [
 PROBES.push(...LOOK_314);
 
 /*
+ * Issue #330, item 17 of #245: a phone reading for the open menu of a header. `menuOpen` reads the panel on the gallery's page, which runs no script,
+ * where the header stands in the flow and the panel is a card in its bar. With the script, on a page a download writes, the menu is the button's own
+ * panel: it hangs from the end of the bar, over the page, and nothing of the page moves when it opens. That was read by no look reading at 390px, where
+ * the menu exists (from 880px the links stand in the bar). So the panel's top edge is read on the BUILT page for every header, under the ten themes.
+ * On main (f9ba8b8) it stood right under each: the reading held nothing to fix, and its known-bad is planted, with an edited copy that sets the
+ * panel back in the flow.
+ */
+const LOOK_330: Probe[] = [
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((number): Probe => ({
+    layout: `header-${number}`, width: 390, built: true, still: true, issue: 330,
+    title: 'with the script on a phone the open menu hangs from the end of the bar, over the page: its top edge is the bar\u2019s end, and it pushes nothing',
+    probe: menuHangs, faults: hangFaults,
+    knownBad: { numbers: KNOWN_BAD_HANGS, faults: 2 },
+    edited: {
+      name: 'the panel set in the flow, inside the bar',
+      css: `.s-header-${number}-panel { position: static !important; }`,
+      faults: [
+        /^the open panel\u2019s top edge stands at [\d.]+px, above the end of the bar at [\d.]+px( \(\d+px of it the theme\u2019s own line below\))?: it opens inside the bar$/,
+        /^the open panel stands in the flow: it pushes the first section down by [\d.]+px, instead of lying over the page$/,
+      ],
+    },
+  })),
+];
+PROBES.push(...LOOK_330);
+
+/*
  * Issue #314, item 27 of #245: the quiet button (`.ui-btn-ghost`, whose side room is half a button's) stood 39px wide with a label of two
  * letters, and PR #289 gave cta-1 and cta-6 a least width of their own. On main (349d9a3) only three layouts draw that button: cta-1
  * and cta-6, 44px to 45.5px, and hero-9, whose two quiet buttons carry an arrow and stand 62.7px to 73.1px under the ten themes; no
@@ -1834,6 +1971,61 @@ export const targetFaults =
 /** What `targetSize` gave for header-8 on main before the fix, at 390px under Sunlit: the link of the logo alone, 32px square. */
 export const KNOWN_BAD_TARGETS: Numbers = { targets: 9, narrowest: 32, shortest: 32 };
 
+/*
+ * Issue #330, items 22 and 23 of #245: the bar's press. A floating bar of a section takes the pointer only while it is shown (PR #282, issue #279), and
+ * a bar is shown while the pointer rests on its section or on the bar. The rule was pinned by the text of the stylesheet (`tests/unit/section-bar-pointer.test.ts`),
+ * which holds the rule and not its effect; and the end-to-end test presses the menu button with the pointer already on it. So the effect is read
+ * here, on the tool's own page as a run of Playwright builds it (the builder with the server and the bot check doubled, as tests/e2e opens it), with the
+ * preview at the width of a phone, where the menu button stands in the bar of the header: with the pointer away from the frame, a press at the centre of the
+ * menu button reaches the button; with the pointer resting on the header, the bar of the header is shown and takes it. The title names no layout, so the
+ * test runs in the group `rest` of the sweep.
+ */
+
+/**
+ * On the tool's page, with the preview at the width of a phone: whether the floating bar of the header's section is shown, and what a press would hit in
+ * the page of the tool at two places: the centre of the menu button (the bar, 1; the frame under it, 0; anything else, -1) and the centre of the bar
+ * itself. The centre of the button is given in the pixels of the page, so that a press can be sent there. Runs in the page.
+ */
+export function pressAtMenu(): Numbers {
+  const frame = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!;
+  const box = frame.getBoundingClientRect();
+  const toggle = frame.contentWindow!.document.querySelector('header [data-nav-toggle], header details > summary')!.getBoundingClientRect();
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const x = box.left + frame.clientLeft + toggle.left + toggle.width / 2;
+  const y = box.top + frame.clientTop + toggle.top + toggle.height / 2;
+  const bar = document.querySelector('.b-preview .b-sec-float[data-section-id="header"]')!;
+  const own = bar.getBoundingClientRect();
+  const what = (at: number, to: number): number => {
+    const hit = document.elementFromPoint(at, to);
+    return hit === frame ? 0 : hit && bar.contains(hit) ? 1 : -1;
+  };
+  return { x: round(x), y: round(y), shown: bar.classList.contains('is-hover') ? 1 : 0, atButton: what(x, y), atBar: what(own.left + own.width / 2, own.top + own.height / 2) };
+}
+
+/**
+ * What is wrong with the bar's press, for where the pointer is. With the pointer away from the frame the bar is not shown and takes no press: neither at the
+ * centre of the menu button, which a visitor's press reaches, nor at its own centre. With the pointer resting on the header the bar is shown, and a press at
+ * its centre is its own.
+ */
+export const pressFaults =
+  (pointer: 'away from the frame' | 'resting on the header') =>
+  ({ x, y, shown, atButton, atBar }: Numbers): string[] => {
+    const away = pointer === 'away from the frame';
+    const wrong: string[] = [];
+    const where = `with the pointer ${away ? 'away from the frame' : 'resting on the header'}`;
+    if (away && shown === 1) wrong.push(`${where}, the bar of the header is shown (1), and a bar is shown only while the pointer rests on its section`);
+    if (!away && shown === 0) wrong.push(`${where}, the bar of the header is not shown (0)`);
+    if (away && atButton !== 0) wrong.push(`${where}, a press at the centre of the menu button (${x}px, ${y}px) would ${atButton === 1 ? 'hit the bar of the header, which is not shown' : 'hit neither the bar of the header nor the frame under it'} (0 is the frame)`);
+    if (away && atBar !== 0) wrong.push(`${where}, a press at the centre of the bar of the header would ${atBar === 1 ? 'hit it' : 'hit neither it nor the frame under it'} (0 is the frame): the bar takes the pointer while it is not shown`);
+    if (!away && atBar !== 1) wrong.push(`${where}, a press at the centre of the bar of the header would ${atBar === 0 ? 'reach the frame under it' : 'hit neither it nor the frame under it'} (1 is the bar): the bar takes no pointer while it is shown`);
+    return wrong;
+  };
+
+/** What `pressAtMenu` would give with the rule of the stylesheet taken away, as before PR #282: the bar takes the press, at its centre and over the button, while it is not shown. Planted. */
+export const KNOWN_BAD_PRESS_AWAY: Numbers = { x: 340.5, y: 44, shown: 0, atButton: 1, atBar: 1 };
+/** The same with the pointer resting on the header and a bar that is shown but takes no press. */
+export const KNOWN_BAD_PRESS_ON: Numbers = { x: 340.5, y: 44, shown: 1, atButton: 0, atBar: 0 };
+
 /**
  * Prepares the built page of a reading that needs one (issue #314): serves the project of the fixture with the layout of the
  * probe in the place of its type, under the theme, and opens it. Given by `look.spec.ts`, which loads the generator through Vite.
@@ -1846,8 +2038,9 @@ export async function read(page: Page, probe: Probe, theme: string, built?: Buil
   if (probe.built) {
     await built!(page, probe.layout, theme);
     await page.evaluate(settle);
-    // The page is scrolled until the heading of the contact section lies under the bar, and the page is given two frames to draw: the script of a header marks it as scrolled on the scroll event, which comes with the next frame.
-    await page.evaluate(
+    // The page is scrolled until the heading of the contact section lies under the bar, and the page is given two frames to draw: the script of a header marks it as scrolled on the scroll event, which comes with the next frame. A reading of the page at its top (`still`) is taken before the scroll: a browser keeps what it shows in place while something above it grows (scroll anchoring), so a header that pushes its page is read only at the top.
+    if (!probe.still)
+      await page.evaluate(
       () =>
         new Promise<void>((done) => {
           const heading = document.querySelector('main > section:nth-of-type(3) h2')!;

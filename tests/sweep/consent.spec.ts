@@ -469,6 +469,43 @@ test('known-bad, the two choices (#271): a Reject made half as wide is reported,
   }
 });
 
+/*
+ * Issue #330, item 19 of #245: a known-bad for each other check of the reading above. It held that the two choices are of one height and one width, on
+ * one line, in one font size, no smaller than the least target, and that "Accept" is filled; only the edge of "Reject" had a page known to be reported.
+ * Each rule below is written over the page, the reading runs, and must say its fault alone: so each check is seen to fail. The page is the one the
+ * known-bad above reads, under Sunlit at 390px, where the two choices are of one height and share one line.
+ */
+test('known-bad, the other checks of the two choices (#330): a Reject of another height, on another line, in another font size, two choices under the least target in height and in width, and an Accept not filled are each reported, and alone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await siteWithTool(page);
+  await expect(page.getByRole('region', BANNER)).toBeVisible();
+  expect(await oneControlDrawnTwice(page)).toEqual([]);
+  const any = '[\\d.]+';
+  const knownBads: [fault: string, css: string, reported: RegExp[]][] = [
+    // "Reject" is given the height of two targets (4rem), and the two no longer stretch to one height.
+    ['a Reject of another height', '.ui-consent-actions { align-items: flex-start; } .ui-consent .ui-consent-reject { min-block-size: 4rem; }', [new RegExp(`^"Reject" is 64px high and "Accept" ${any}px$`)]],
+    // The choices stand one under the other: as wide as before, on two lines.
+    ['two choices on two lines', '.ui-consent-actions { flex-direction: column; }', [/^"Reject" does not sit on the line of "Accept"$/]],
+    // "Reject" is written larger; its label still fits in its half of the line, so the widths are one.
+    ['a Reject in another font size', '.ui-consent .ui-consent-reject { font-size: 1.25rem; }', [new RegExp(`^"Reject" is written in ${any}px and "Accept" in ${any}px$`)]],
+    // Both choices lose their room: as high as one line of their words, under the least target.
+    ['two choices under the least target in height', '.ui-consent button { min-block-size: 24px; padding-block: 0; }', [new RegExp(`^"Accept" is ${any}px high, under the least target of ${any}px$`), new RegExp(`^"Reject" is ${any}px high, under the least target of ${any}px$`)]],
+    // Both choices are 2rem wide, and their labels are cut by the box.
+    ['two choices under the least target in width', '.ui-consent button { flex: 0 0 2rem; min-inline-size: 0; padding-inline: 0; overflow: hidden; }', [new RegExp(`^"Accept" is 32px wide, under the least target of ${any}px$`), new RegExp(`^"Reject" is 32px wide, under the least target of ${any}px$`)]],
+    // "Accept" loses its fill: it is a line of words, as "Reject" was on main (#271).
+    ['an Accept not filled', '.ui-consent .ui-consent-accept { background: transparent; }', [/^"Accept" is not filled$/]],
+  ];
+  for (const [fault, css, reported] of knownBads) {
+    const style = await page.addStyleTag({ content: css });
+    const found = await oneControlDrawnTwice(page);
+    await style.evaluate((node) => node.parentNode?.removeChild(node));
+    expect(found, `${fault}: the reading let it pass`).toHaveLength(reported.length);
+    found.forEach((one, at) => expect(one, `${fault}: fault ${at + 1}`).toMatch(reported[at]!));
+    // The rule is off the page again: the reading stands right, so the next fault is asked alone.
+    expect(await oneControlDrawnTwice(page), `${fault}: its rule stayed on the page`).toEqual([]);
+  }
+});
+
 /**
  * What the keyboard can do with the box of the table, as a report: it is focusable by its markup, it takes the focus,
  * and the right arrow scrolls it; or which of the three fails. (Chromium alone makes a scroller reachable without a

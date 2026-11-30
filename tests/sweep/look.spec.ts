@@ -14,8 +14,9 @@ const { THEMES, getTheme } = await library<Themes>('/src/site/themes/index.ts');
 const { generateProject } = await library<Project>('/src/site/generator/project.ts');
 const { projectInput } = await library<Input>('/tests/fixtures/input.ts');
 // The readings of the look of the header and hero layouts (issue #263), of the location and contact layouts (issue #268), of the gallery, pricing and reviews layouts (issue #264), of the trust, offers and features layouts (issue #266), of the rows that close by a count (issue #283, the review of the carry of PR #280), of the about, process, FAQ and call to action layouts (issue #269), of the footer layouts (issue #267), of hero-1's crop (issue #287) and of the small holes the look issues left (issue #314), each inside the root of its layout alone, and for issue #314 on the page its note names: a built page, or the sheet's look.
-const { PROBES, read, settle, targetSize, narrowOnes, targetFaults, KNOWN_BAD_TARGETS } = await library<Look>('/tests/sweep/look.ts');
+const { PROBES, read, settle, targetSize, narrowOnes, targetFaults, KNOWN_BAD_TARGETS, KNOWN_BAD_PRESS_AWAY, KNOWN_BAD_PRESS_ON, pressAtMenu, pressFaults } = await library<Look>('/tests/sweep/look.ts');
 const { LAYOUTS } = await library<Catalog>('/src/site/contract/catalog.ts');
+const { openBuilder, bringSection } = await library<typeof import('../helpers/builder')>('/tests/helpers/builder.ts');
 
 /**
  * The built page of a reading that needs one (issue #314): the project of the fixture, with the layout of the probe in the place
@@ -69,6 +70,16 @@ for (const probe of PROBES) {
       expect(faults, `${place} under ${theme.name}: ${faults.join('; ')}`).toEqual([]);
       // And the reading read something: every number is a number.
       for (const value of Object.values(numbers)) for (const one of typeof value === 'number' ? [value] : value) expect(Number.isFinite(one), `${place} under ${theme.name}: read ${JSON.stringify(numbers)}`).toBe(true);
+      // Issue #330: an edited copy of the page, which the reading must report by name, so that a check is seen to fail.
+      const edited = probe.edited;
+      if (edited) {
+        const copy = `${place} under ${theme.name}, the edited copy (${edited.name})`;
+        const style = await page.addStyleTag({ content: edited.css });
+        const found = probe.faults((await page.evaluate(probe.probe, probe.layout)) as import('./look').Reading['numbers']);
+        await style.evaluate((node) => node.parentNode?.removeChild(node));
+        expect(found, `${copy}: the reading let it pass`).toHaveLength(edited.faults.length);
+        found.forEach((one, at) => expect(one, `${copy}: fault ${at + 1}`).toMatch(edited.faults[at]!));
+      }
     });
   }
 }
@@ -111,6 +122,58 @@ for (const theme of THEMES) {
     expect(faults, `under ${theme.name}:\n${faults.join('\n')}`).toEqual([]);
   });
 }
+
+/*
+ * Issue #330, items 22 and 23 of #245: the bar's press, read on the tool's own page as a run of Playwright builds it. The title names no layout, so the
+ * test runs in the group `rest` of the sweep. `pressAtMenu` and `pressFaults` are in look.ts, with the note of the reading.
+ */
+test('the bar of a section takes the pointer only while it is shown: on the tool\u2019s page, with the pointer away a press at the centre of the menu button reaches the button, and with the pointer on the header the bar takes it (issue #330)', async ({ page }) => {
+  // The reading reports the fault it was written for, from numbers planted: the rule taken away, on either side.
+  for (const [where, bad, faults] of [['away from the frame', KNOWN_BAD_PRESS_AWAY, 2], ['resting on the header', KNOWN_BAD_PRESS_ON, 1]] as const) {
+    const planted = pressFaults(where)(bad);
+    expect(planted, `the reading does not report the numbers of a bar that fails with the pointer ${where}`).toHaveLength(faults);
+    for (const one of planted) expect(one, 'a fault is said with its numbers').toMatch(/\d/);
+  }
+  await openBuilder(page);
+  await page.getByRole('radio', { name: 'Phone' }).check();
+  const frame = page.frameLocator('iframe[name="preview"]');
+  const toggle = frame.locator('header [data-nav-toggle], header details > summary');
+  await expect(toggle).toBeVisible();
+  // With the pointer away from the frame: the bar of the header is not shown, and a press at the centre of the menu button reaches the button.
+  await page.mouse.move(2, 2);
+  const away = (await page.evaluate(pressAtMenu)) as import('./look').Reading['numbers'];
+  // What was read is said, so that a report can quote it.
+  console.log(`the bar\u2019s press on the tool\u2019s page, the pointer away, read: ${JSON.stringify(away)}`);
+  expect(pressFaults('away from the frame')(away), 'with the pointer away from the frame').toEqual([]);
+  // And the press opens the menu, as a visitor's does.
+  await page.mouse.click(away.x as number, away.y as number);
+  expect(await toggle.evaluate((el) => el.closest('details')?.hasAttribute('open') ?? el.getAttribute('aria-expanded') === 'true'), 'with the pointer away: the press at the centre of the menu button did not open the menu').toBe(true);
+  // The menu is shut again, and the pointer rests on the header: its bar is shown, and takes a press at the centre of the menu button.
+  await toggle.press('Escape');
+  await bringSection(page, 'header');
+  const on = (await page.evaluate(pressAtMenu)) as import('./look').Reading['numbers'];
+  console.log(`the bar\u2019s press on the tool\u2019s page, the pointer on the header, read: ${JSON.stringify(on)}`);
+  expect(pressFaults('resting on the header')(on), 'with the pointer resting on the header').toEqual([]);
+  // The known-bads, as edited copies of the page: the rule taken away on either side, read back from the page. No press is sent into a bar that is
+  // shown but not looked at: its buttons would take it.
+  for (const [where, css] of [
+    ['away from the frame', '.b-sec-float { pointer-events: auto !important; }'],
+    ['resting on the header', '.b-sec-float.is-hover, .b-sec-float:focus-within { pointer-events: none !important; }'],
+  ] as const) {
+    if (where === 'away from the frame') await page.mouse.move(2, 2);
+    else await bringSection(page, 'header');
+    const style = await page.addStyleTag({ content: css });
+    const found = pressFaults(where)((await page.evaluate(pressAtMenu)) as import('./look').Reading['numbers']);
+    await style.evaluate((node) => node.parentNode?.removeChild(node));
+    if (where === 'away from the frame') {
+      // The bar takes a press at its own centre; whether it also stands over the centre of the menu button is the page's geometry (the width of the bar), and is not held.
+      expect(found, 'the edited copy, a bar that is not shown takes the pointer: the reading let it pass').toContainEqual(expect.stringMatching(/^with the pointer away from the frame, a press at the centre of the bar of the header would hit it \(0 is the frame\): the bar takes the pointer while it is not shown$/));
+      expect(found).toHaveLength(found.filter((one) => /^with the pointer away from the frame, a press at the centre of the (bar of the header|menu button)/.test(one)).length);
+    } else {
+      expect(found, 'the edited copy, a bar that is shown takes no pointer: the reading let it pass').toEqual([expect.stringMatching(/^with the pointer resting on the header, a press at the centre of the bar of the header would reach the frame under it \(1 is the bar\): the bar takes no pointer while it is shown$/)]);
+    }
+  }
+});
 
 test('the gallery\u2019s page runs no script, as the readings of the menu suppose (issue #263)', async ({ page }) => {
   await serveGallery(page);
