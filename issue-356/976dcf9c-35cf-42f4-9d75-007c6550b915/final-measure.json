@@ -1,0 +1,95 @@
+{
+  "firstScreen": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "header": {
+      "top": 0,
+      "bottom": 113,
+      "left": 0,
+      "right": 390,
+      "width": 390,
+      "height": 113
+    },
+    "photo": {
+      "top": 113,
+      "bottom": 485,
+      "left": 0,
+      "right": 390,
+      "width": 390,
+      "height": 371
+    },
+    "photoShareOfFirstScreen": 44.1,
+    "headline": {
+      "top": 532,
+      "bottom": 633,
+      "left": 24,
+      "right": 298,
+      "width": 274,
+      "height": 101
+    },
+    "headlineInsidePhoto": false,
+    "firstButton": {
+      "top": 736,
+      "bottom": 796,
+      "left": 24,
+      "right": 213,
+      "width": 189,
+      "height": 60
+    },
+    "firstButtonText": "Book a table",
+    "firstButtonInsidePhoto": false,
+    "firstButtonInFirstScreen": true,
+    "sideways": 0,
+    "pageHeight": 8701
+  },
+  "shortScreen": {
+    "viewport": {
+      "width": 390,
+      "height": 667
+    },
+    "header": {
+      "top": 0,
+      "bottom": 113,
+      "left": 0,
+      "right": 390,
+      "width": 390,
+      "height": 113
+    },
+    "photo": {
+      "top": 113,
+      "bottom": 340,
+      "left": 0,
+      "right": 390,
+      "width": 390,
+      "height": 227
+    },
+    "photoShareOfFirstScreen": 34,
+    "headline": {
+      "top": 388,
+      "bottom": 488,
+      "left": 24,
+      "right": 298,
+      "width": 274,
+      "height": 101
+    },
+    "headlineInsidePhoto": false,
+    "firstButton": {
+      "top": 592,
+      "bottom": 652,
+      "left": 24,
+      "right": 213,
+      "width": 189,
+      "height": 60
+    },
+    "firstButtonText": "Book a table",
+    "firstButtonInsidePhoto": false,
+    "firstButtonInFirstScreen": true,
+    "sideways": 0,
+    "pageHeight": 8557
+  },
+  "deskHeight": 8514,
+  "phoneHeight": 8701,
+  "errors": []
+}
