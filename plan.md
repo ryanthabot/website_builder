@@ -25981,7 +25981,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | # | Name | Band | What it is |
 |---|---|---|---|
 | 1 | Text beside a photo | page | Two columns. The small label, the headline, the sentence, two buttons and three figures on the left. The photo on the right. Built in Stage 1 |
-| 2 | Full-bleed image | dark | A photo across the whole width with a scrim, and the headline in the middle |
+| 2 | Full-bleed image | dark | A photo from edge to edge, unveiled. On a phone it stands on top, under a third of the first screen, with the words under it. From 1024px the words stand on an opaque plinth rising from the foot of the photo at the left, and the photo shows whole above it and beside it (issue #366) |
 | 3 | Giant headline | page | A very large headline over a row of figures. No photo |
 | 4 | Split colour block | page | One half in the tint colour holding the text. The other half a photo from edge to edge |
 | 5 | Centred stack | page | The small label, the headline, the sentence and two buttons in the middle, then a wide photo |
@@ -26075,7 +26075,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 3 | Carousel | page | few | Photos in a row that moves with arrows |
 | 4 | Before and after | surface | few | Pairs of photos side by side, each pair labelled |
 | 5 | Full-width strip | dark | few | A row of wide photos from edge to edge |
-| 6 | One large, two small | page | few | One large photo and two smaller ones |
+| 6 | One large, two small | page | few | One large photo, square from 880px, running off the left edge of the window, beside two small ones that end at the right edge of the column. The rest behind "Show more" (issue #366) |
 | 7 | Slideshow | dark | few | One wide photo at a time, cross-fading |
 | 8 | Tilted cards | tint | few | Photos in slightly tilted cards with captions |
 | 9 | By group | page | many | Photos grouped under small headings |
@@ -26088,7 +26088,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 1 | Three plan cards | page | many | A card per plan, with the middle one highlighted |
 | 2 | Comparison table | surface | many | A row per feature and a column per plan. It scrolls inside itself on a phone |
 | 3 | Two cards | page | many | Two plans side by side |
-| 4 | Price list rows | surface | many | A row per item with its name, its description and its price |
+| 4 | Price list rows | surface | many | A row per plan, led by its price. The plan that is marked is set large, with what it includes as a ticked list; the others stay quiet, with chips. A name, a price or a line left empty is left out (issue #366) |
 | 5 | Offer band | page | many | A block in the highlight colour with a large numeral, one line and a button |
 | 6 | Monthly and one-time | page | many | Two buttons switch the prices between two periods |
 | 7 | Simple rows | page | many | Each plan as a row with a price and a button |
