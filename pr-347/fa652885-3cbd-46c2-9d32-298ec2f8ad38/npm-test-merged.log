@@ -1,0 +1,35 @@
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/fa652885
+
+ Γ¥» tests/unit/one-time-link-address.test.tsx (16 tests | 1 failed) 19876ms
+   Γ¥» the page of an invitation takes the token out of the address as soon as it has read it (4)
+     ├ù the address, the history and the markup hold no token once the page has asked the server 6301ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 1 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/one-time-link-address.test.tsx > the page of an invitation takes the token out of the address as soon as it has read it > the address, the history and the markup hold no token once the page has asked the server
+TimeoutError: page.goto: Timeout 5000ms exceeded.
+Call log:
+  - navigating to "http://127.0.0.1:64574/admin/accept?token=TOKEN_nobody-can-guess_0123456789_-", waiting until "load"
+
+ Γ¥» open tests/unit/one-time-link-address.test.tsx:116:14
+    114|   await page.route(`${origin}/admin`, (route) => route.fulfill({ conteΓÇª
+    115|   await page.route((url) => url.origin === origin && url.pathname === ΓÇª
+    116|   await page.goto(`${origin}${path}${query}`);
+       |              ^
+    117|   return { page, calls, errors };
+    118| }
+ Γ¥» tests/unit/one-time-link-address.test.tsx:129:29
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/1]ΓÄ»
+
+
+ Test Files  1 failed | 134 passed (135)
+      Tests  1 failed | 4142 passed | 14 skipped (4157)
+   Start at  22:42:15
+   Duration  249.55s (tests 85%, import 13%, transform 2%)
+
