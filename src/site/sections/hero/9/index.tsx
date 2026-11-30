@@ -48,14 +48,18 @@ export default function Hero9({ section, content, ctx }: LayoutProps) {
             <Photo ctx={ctx} photo={hero.photo} slot={meta.slots[0]} class="s-hero-9-photo" />
           </div>
         </div>
-        {facts.length > 0 ? (
+        {facts.some((fact) => shown(fact.value)) ? (
           // The figures, one to a ruled row: the figure at the left and its label beside it. The label is the marketing line, so the mark goes on it (E.4).
+          // A figure that is blank takes no row: a label alone on the card of the picker reads as a line that lost its figure. In the builder the marks of an empty slot give each its words, so every row is drawn there.
           <ul class="s-hero-9-facts">
-            {facts.map((fact, index) => (
-              <li class="s-hero-9-fact" key={index}>
-                <Figure value={fact.value} label={fact.label} {...isSample(ctx, section.id, 'facts.' + index + '.label', fact.label)} />
-              </li>
-            ))}
+            {facts.map((fact, index) => {
+              const value = shown(fact.value);
+              return value ? (
+                <li class="s-hero-9-fact" key={index}>
+                  <Figure value={value} label={fact.label} {...isSample(ctx, section.id, 'facts.' + index + '.label', fact.label)} />
+                </li>
+              ) : null;
+            })}
           </ul>
         ) : null}
       </Container>
