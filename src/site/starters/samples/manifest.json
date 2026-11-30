@@ -1710,6 +1710,69 @@
     "source": "https://unsplash.com/photos/man-in-black-crew-neck-t-shirt-holding-black-car-steering-wheel-qcF-19BvViE"
   },
   {
+    "name": "auto-20",
+    "alt": "A detailer with a machine polisher on a white car by its open door",
+    "width": 960,
+    "height": 1440,
+    "bytes": 107018,
+    "sha256": "e4e81ad6b838867e3cb7dd7f7c99b16df7a1a6c18cd8c090727a142129f5dcf9",
+    "source": "https://unsplash.com/photos/a-man-sanding-a-car-with-a-power-sander-yeMjSP7UGlo"
+  },
+  {
+    "name": "auto-21",
+    "alt": "Hands with a machine polisher on a white car under studio lights",
+    "width": 960,
+    "height": 1440,
+    "bytes": 75884,
+    "sha256": "973c9556eaff35cdd041aef2e6b47451fb1e5f45b97e6cf870ed1afbb51d11b0",
+    "source": "https://unsplash.com/photos/a-person-sanding-a-car-with-a-sander-RnqhjxG9hMM"
+  },
+  {
+    "name": "auto-22",
+    "alt": "A white sports car being rinsed with a pressure washer by a brick wall",
+    "width": 1200,
+    "height": 800,
+    "bytes": 93520,
+    "sha256": "2d2408bb500901a6e320342c3b3c2c0fdf765f880de34a3b90fb440db0a3f54e",
+    "source": "https://unsplash.com/photos/white-car-being-washed-with-foam-and-covered-in-foam-f0UG8TQS2SM"
+  },
+  {
+    "name": "auto-23",
+    "alt": "An orange supercar covered in soap suds on a runway",
+    "width": 960,
+    "height": 1441,
+    "bytes": 109712,
+    "sha256": "a5270788ae9411a36889bd49e6e4b8397695688b692c7df8155959386de6eb78",
+    "source": "https://unsplash.com/photos/orange-sports-car-on-airport-runway-IJeOEc3zCQ0"
+  },
+  {
+    "name": "auto-24",
+    "alt": "A clean interior with a black dashboard and beige leather seats",
+    "width": 960,
+    "height": 640,
+    "bytes": 59460,
+    "sha256": "255080445641e104c9cfda2db9276c04d51e5605c574d04eba2bf47353f2e2cd",
+    "source": "https://unsplash.com/photos/car-interior-with-leather-seats-Z_8T7CH4OGk"
+  },
+  {
+    "name": "auto-25",
+    "alt": "A pale leather driver’s seat in sunlight, the door open onto gravel",
+    "width": 960,
+    "height": 640,
+    "bytes": 61970,
+    "sha256": "15d0085d9e42485398f359b9c0aa63a8d05bbefe3b015519a68aae17251a3585",
+    "source": "https://unsplash.com/photos/interior-view-of-a-modern-cars-driver-seat-and-door-KA3_RCsSVTA"
+  },
+  {
+    "name": "auto-26",
+    "alt": "A white van with its side door open on a fitted interior, a person standing in the doorway",
+    "width": 1200,
+    "height": 878,
+    "bytes": 114250,
+    "sha256": "6743a23c09d7230b97dc1b3a595301e37cab3cca201feac1caa75946fcdf506c",
+    "source": "https://unsplash.com/photos/a-man-standing-in-the-doorway-of-a-van-tCN67bNh0JY"
+  },
+  {
     "name": "teaching-1",
     "alt": "A teacher pointing at a child's workbook at a classroom table",
     "width": 1200,
