@@ -43,7 +43,8 @@
           { "title": "No frills", "text": "A great cut and a straight answer, nothing else." },
           { "title": "Take your time", "text": "We book fewer cuts so yours is never rushed." },
           { "title": "Know your hair", "text": "Advice on what to ask for next time you sit down." }
-        ]
+        ],
+        "photo": { "sample": "beauty-3", "alt": "A hair salon with black chairs and round mirrors" }
       },
       "cta-2": {
         "heading": "First time in the shop?",
@@ -78,7 +79,14 @@
         ],
         "successText": "Cheers. Your booking is in and we will confirm it shortly."
       },
-      "footer": { "tagline": "Traditional and modern cuts." }
+      "footer": {
+        "tagline": "Traditional and modern cuts.",
+        "photo": {
+          "sample": "beauty-8",
+          "alt": "A barber trimming the hair at a client's neck with clippers",
+          "focus": { "x": 50, "y": 45 }
+        }
+      }
     }
   }
 }

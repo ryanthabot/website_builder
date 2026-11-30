@@ -35,9 +35,24 @@
         "heading": "From first call to last dance",
         "intro": "We look after every detail, so you do not have to.",
         "steps": [
-          { "title": "We dream it up", "text": "An informal chat about what you have in mind and your budget.", "icon": "sparkles" },
-          { "title": "We plan it out", "text": "Venues, suppliers, timings and a plan you can read in one page.", "icon": "briefcase" },
-          { "title": "We run the day", "text": "We are there from the first delivery to the last song.", "icon": "heart" }
+          {
+            "title": "We dream it up",
+            "text": "An informal chat about what you have in mind and your budget.",
+            "icon": "sparkles",
+            "photo": { "sample": "creative-events-5", "alt": "A hand ticking items off a checklist in a notebook" }
+          },
+          {
+            "title": "We plan it out",
+            "text": "Venues, suppliers, timings and a plan you can read in one page.",
+            "icon": "briefcase",
+            "photo": { "sample": "creative-events-3", "alt": "A long table laid for dinner with flowers and candles" }
+          },
+          {
+            "title": "We run the day",
+            "text": "We are there from the first delivery to the last song.",
+            "icon": "heart",
+            "photo": { "sample": "creative-events-4", "alt": "A long dining table set with plates and glasses by candlelight" }
+          }
         ],
         "cta": { "label": "Start planning", "target": "#contact" }
       },

@@ -29,7 +29,12 @@
         "headline": "Your numbers, made sense of.",
         "subheadline": "Bookkeeping, payroll, tax returns and plain advice for small businesses and the people who run them.",
         "primaryButton": { "label": "Book a call", "target": "#contact" },
-        "secondaryButton": { "label": "Working with us", "target": "#process" }
+        "secondaryButton": { "label": "Working with us", "target": "#process" },
+        "photo": {
+          "sample": "professional-1",
+          "alt": "A woman working at a laptop at a bright office desk",
+          "focus": { "x": 40, "y": 50 }
+        }
       },
       "cta": {
         "heading": "Dreading the tax deadline?",
@@ -48,7 +53,8 @@
           { "title": "Plain language", "text": "We explain your figures without a glossary." },
           { "title": "A real person", "text": "The same accountant answers when you call." },
           { "title": "No surprises", "text": "You know what we do and what it costs." }
-        ]
+        ],
+        "photo": { "sample": "professional-3", "alt": "Hands reviewing a tax return beside a calculator and a laptop" }
       },
       "process": {
         "heading": "Working with us",

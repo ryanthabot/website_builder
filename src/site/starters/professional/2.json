@@ -29,7 +29,8 @@
         "headline": "Clear advice when it matters most.",
         "subheadline": "A calm, confidential space to talk through a separation, a property purchase or a will, with a lawyer who explains every step.",
         "primaryButton": { "label": "Request a consultation", "target": "#contact" },
-        "secondaryButton": { "label": "How a matter proceeds", "target": "#process" }
+        "secondaryButton": { "label": "How a matter proceeds", "target": "#process" },
+        "photo": { "sample": "professional-5", "alt": "An empty meeting room with a long table and chairs" }
       },
       "about": {
         "heading": "A practice built on listening",
@@ -58,7 +59,8 @@
         "heading": "Talk to someone who can explain it.",
         "text": "The first conversation is without obligation.",
         "button": { "label": "Request a consultation", "target": "#contact" },
-        "secondaryButton": { "label": "About the practice", "target": "#about" }
+        "secondaryButton": { "label": "About the practice", "target": "#about" },
+        "photo": { "sample": "professional-7", "alt": "A laptop with charts on a desk by a sunny window" }
       },
       "contact": {
         "heading": "Request a consultation",
@@ -69,7 +71,8 @@
           { "title": "We reply in confidence", "text": "We suggest a time to talk, by phone or in person." },
           { "title": "We take it from there", "text": "Clear advice on your options and the next steps." }
         ],
-        "successText": "Received. It is held in confidence and we will reply shortly."
+        "successText": "Received. It is held in confidence and we will reply shortly.",
+        "photo": { "sample": "professional-4", "alt": "A group talking around a table in a bright office" }
       },
       "footer": { "tagline": "Clear advice when it matters most." }
     }

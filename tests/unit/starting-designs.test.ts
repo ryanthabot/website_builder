@@ -122,11 +122,12 @@ const withHero = (starter: Starter, layout: number): Starter =>
   });
 
 /**
- * The shape of a hero's first screen as the picture on the card of the picker shows it, which is with no photograph:
- * a starting design has none, and an empty slot is a quiet tinted panel (issue #235). Read from pictures of the ten
- * under the default theme (issue #297). Two layouts that put the same things in slightly different places are one
- * shape: with no photo, hero-2 and hero-6 are both a card on a dark field, and hero-7 and hero-8 both a panel over
- * the words.
+ * The shape of a hero's first screen as the picture on the card of the picker shows it. Read from pictures of the ten
+ * under the default theme (issue #297), when no starting design carried a photograph and an empty slot was a quiet tinted
+ * panel (issue #235); from issue #350 the panel is a photograph wherever the design has one, and the shape is the same:
+ * it says where the photograph stands beside the words, which is what tells two cards apart in a row. Two layouts that
+ * put the same things in slightly different places are one shape: hero-2 and hero-6 are both a card on a dark field,
+ * and hero-7 and hero-8 both a panel over the words.
  */
 const SHAPE_OF: Record<number, string> = {
   1: 'words at the left and a panel at the right',
@@ -144,8 +145,8 @@ const shapeOf = (starter: Starter): string | undefined => SHAPE_OF[layoutOf(star
 
 /**
  * How many cards stand in a row of the picker at each of its layouts, from the widest window to the narrowest, as its
- * stylesheet says them (src/builder/starters/starters.css): four on a desk, three where the window narrows, two on a
- * phone. Nothing is read when the stylesheet no longer says.
+ * stylesheet says them (src/builder/starters/starters.css): three on a desk (issue #350), two on a phone. Nothing is
+ * read when the stylesheet no longer says.
  */
 const PICKER_COLUMNS: number[] = [
   ...readFileSync(join(process.cwd(), 'src', 'builder', 'starters', 'starters.css'), 'utf8').matchAll(/\.b-pick-grid\s*\{[^}]*?grid-template-columns:\s*repeat\((\d+),/g),
@@ -178,24 +179,18 @@ const twins = (starters: Starter[]): string[] => {
 
 const empty = (value: unknown): boolean => value === undefined || value === null || value === '';
 
-/**
- * A photograph of the library's sample set, as the examples of a starting design name it in a photo slot (issue #350): `{ sample, alt, focus? }`.
- * It is no fact of the client's: the builder gives it an id of its own when the design is chosen, and it stands in for a photograph
- * the client has not added. So a photo slot that holds one is still empty of a fact (issue #353).
- */
-const isSamplePhoto = (value: unknown): boolean =>
-  typeof value === 'object' && value !== null && !Array.isArray(value) && typeof (value as { sample?: unknown }).sample === 'string' && Object.keys(value).every((key) => ['sample', 'alt', 'focus'].includes(key));
+/** A sample photograph of the library's set (`SampleRef`, issue #350): the library's own, which the builder keeps as a photo the visitor may replace. It is no fact of the client's. */
+const isSample = (value: unknown): boolean => typeof value === 'object' && value !== null && !Array.isArray(value) && typeof (value as { sample?: unknown }).sample === 'string';
 
-/** Every place a rule says a fact is, where something is written. An item in a list of only facts is one. */
+/** Every place a rule says a fact is, where something is written. An item in a list of only facts is one. A sample photograph of the library is not written there: it is not the client's. */
 const filledFacts = (starters: Starter[]): string[] => {
   const problems: string[] = [];
   const read = (starter: Starter, where: string, root: unknown, rules: FieldRule[]): void => {
     for (const field of rules) {
       if (field.kind !== 'fact') continue;
       for (const place of expand(root, field.path)) {
-        // A sample photograph stands in a photo slot alone: in a slot of any other kind it is something written where a fact goes.
-        if (field.type === 'photo' && isSamplePhoto(place.value)) continue;
-        if (!empty(place.value)) problems.push(`${starter.id} ${where}:${place.where || field.path} holds ${JSON.stringify(place.value)}`);
+        // A sample photograph stands in a photo slot alone (issue #353): in a slot of any other kind it is something written where a fact goes.
+        if (!empty(place.value) && !(field.type === 'photo' && isSample(place.value))) problems.push(`${starter.id} ${where}:${place.where || field.path} holds ${JSON.stringify(place.value)}`);
       }
     }
   };
@@ -342,23 +337,24 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
   });
 
   it('no two designs of one row of the picker show the same shape of hero, at every layout of the picker', () => {
-    // The rows are read from the picker's own stylesheet, so that the reading follows it: four, three and two in a row.
-    expect(PICKER_COLUMNS).toEqual([4, 3, 2]);
-    // Twenty designs make five rows of four, seven of three and ten of two: the reading looks at each.
+    // The rows are read from the picker's own stylesheet, so that the reading follows it: three and two in a row (issue #350: three on a desk, where it was four).
+    expect(PICKER_COLUMNS).toEqual([3, 2]);
+    // Twenty designs make seven rows of three and ten of two: the reading looks at each.
     const rows = PICKER_COLUMNS.reduce((sum, count) => sum + Math.ceil(STARTERS.length / count), 0);
-    expect(rows).toBe(22);
+    expect(rows).toBe(17);
     expect(twins(STARTERS)).toEqual([]);
-    // Known-bad: the hair salon given the florist's hero. They stand in one row of four, and in no row of three or of two.
-    expect(twins(instead(withHero(one('beauty/1'), layoutOf(one('retail/1'), 'hero')!)))).toEqual([
-      'retail/1 and beauty/1 stand in one row of the picker, four in a row, and both show a block in the highlight colour at the left (hero-10 and hero-10)',
-    ]);
-    // Known-bad: the bike shop given the restaurant's hero. They stand in one row of three only (a window between a desk and a phone).
+    // Known-bad: the bike shop given the restaurant's hero. They stand in one row of three only (the restaurant, the florist and the bike shop), and in no row of two.
     expect(twins(instead(withHero(one('retail/2'), layoutOf(one('food/2'), 'hero')!)))).toEqual([
       'food/2 and retail/2 stand in one row of the picker, three in a row, and both show a card on a dark field (hero-6 and hero-6)',
     ]);
-    // Known-bad: a shape and not a number. The accountant given hero-2 stands beside the physiotherapy clinic's hero-6, which is another number and the same shape.
-    expect(twins(instead(withHero(one('professional/1'), 2)))).toEqual([
-      'health/1 and professional/1 stand in one row of the picker, four in a row, and both show a card on a dark field (hero-6 and hero-2)',
+    // Known-bad: the event planner given the photographer's shape under another number. The two stand in one row of two, and in one row of three with the dog groomer.
+    expect(twins(instead(withHero(one('creative-events/2'), 6)))).toEqual([
+      'creative-events/1 and creative-events/2 stand in one row of the picker, three in a row, and both show a card on a dark field (hero-2 and hero-6)',
+      'creative-events/1 and creative-events/2 stand in one row of the picker, two in a row, and both show a card on a dark field (hero-2 and hero-6)',
+    ]);
+    // Known-bad: the hair salon and the barber in one row of three with the physiotherapy clinic: the salon given the clinic's hero.
+    expect(twins(instead(withHero(one('beauty/1'), layoutOf(one('health/1'), 'hero')!)))).toEqual([
+      'beauty/1 and health/1 stand in one row of the picker, three in a row, and both show a card on a dark field (hero-6 and hero-6)',
     ]);
     // Known-bad for the reading itself: a hero whose shape is not known is said so, and is never passed over.
     const unknown = withDesign(one('beauty/2'), (design) => {
@@ -378,7 +374,12 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
       sectionOf<'hero'>(examples, 'hero').facts = [{ value: '12', label: 'Years in business' }];
     });
     expect(filledFacts(instead(figured))).toEqual(['home-services/1 hero:facts.0.value holds "12"']);
-    // A sample photograph of the set stands in a photo slot and is no fact (issues #350 and #353): the hair salon names eleven, and nothing is said of them.
+    // Known-bad (issue #350): a photograph of a visitor's own, by its id, is a fact the design invents; a sample of the library's set is not.
+    const photographed = withExamples(one('home-services/2'), (examples) => {
+      (sectionOf<'hero'>(examples, 'hero') as unknown as Record<string, unknown>).photo = { photoId: 'p-1', alt: 'A garden' };
+    });
+    expect(filledFacts(instead(photographed))).toEqual(['home-services/2 hero:photo holds {"photoId":"p-1","alt":"A garden"}']);
+    // A sample photograph of the set stands in a photo slot and is no fact (issues #350 and #353): the hair salon names sixteen, and nothing is said of them.
     expect(filledFacts(instead(one('beauty/1')))).toEqual([]);
     // Known-bad: a photograph the client added, in a photo slot; and a sample photograph written where a text is a fact.
     const added = withExamples(one('beauty/1'), (examples) => {

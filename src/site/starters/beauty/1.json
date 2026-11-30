@@ -28,14 +28,14 @@
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Five stylists. One calm room.",
+        "eyebrow": "Four stylists. One calm room.",
         "headline": "Hair you can actually do at home.",
         "subheadline": "Cuts, colour and blow-dries that suit a Tuesday, not just a night out. We listen first, then we pick up the scissors, and we show you the finish before you leave.",
         "primaryButton": { "label": "Book a time", "target": "#contact" },
         "secondaryButton": { "label": "See the prices", "target": "#offers" },
         "photo": {
           "sample": "beauty-1",
-          "alt": "A stylist blow-drying a client's honey-blonde hair with a round brush",
+          "alt": "A hairdresser drying a client's hair with a round brush",
           "focus": { "x": 62, "y": 42 }
         }
       },
@@ -58,12 +58,9 @@
       "gallery": {
         "heading": "Fresh from the chair",
         "photos": [
-          { "sample": "beauty-2", "alt": "A hairdresser cutting a client's hair with scissors", "focus": { "x": 55, "y": 60 } },
-          { "sample": "beauty-3", "alt": "A hair salon with black chairs and round mirrors", "focus": { "x": 45, "y": 55 } },
-          { "sample": "beauty-5", "alt": "A hairdresser curling a client's hair", "focus": { "x": 50, "y": 45 } },
-          { "sample": "beauty-6", "alt": "A stylist draping a cape over a laughing client in a salon", "focus": { "x": 45, "y": 35 } },
-          { "sample": "beauty-7", "alt": "A hairdresser pinning up a client's hair by an arched mirror", "focus": { "x": 50, "y": 40 } },
-          { "sample": "beauty-8", "alt": "A hairdresser trimming the hair at a client's neck", "focus": { "x": 55, "y": 50 } }
+          { "sample": "beauty-11", "alt": "A hair stylist combing a client's curls", "focus": { "x": 47, "y": 30 } },
+          { "sample": "beauty-6", "alt": "A stylist putting a cape over a laughing client in a salon", "focus": { "x": 45, "y": 35 } },
+          { "sample": "beauty-8", "alt": "A barber trimming the hair at a client's neck with clippers", "focus": { "x": 55, "y": 50 } }
         ]
       },
       "process": {
@@ -74,7 +71,7 @@
             "title": "We talk, hair down",
             "text": "Ten minutes by the window before the cape goes on. You talk. We look at how it falls and ask what you really do with it each morning.",
             "icon": "heart",
-            "photo": { "sample": "beauty-7", "alt": "A hairdresser pinning up a client's hair by an arched mirror", "focus": { "x": 35, "y": 38 } }
+            "photo": { "sample": "beauty-7", "alt": "A hairdresser pinning up a client's hair", "focus": { "x": 35, "y": 38 } }
           },
           {
             "title": "We cut and colour",
@@ -86,7 +83,7 @@
             "title": "We finish at the mirror",
             "text": "You style it and we coach. By the end you can find your part and rough-dry it into shape in five minutes, with what is in your own bathroom.",
             "icon": "sparkles",
-            "photo": { "sample": "beauty-1", "alt": "A stylist blow-drying a client's honey-blonde hair with a round brush", "focus": { "x": 62, "y": 42 } }
+            "photo": { "sample": "beauty-5", "alt": "A hairdresser curling a client's hair", "focus": { "x": 50, "y": 45 } }
           }
         ],
         "cta": { "label": "Book a time", "target": "#contact" }
@@ -104,11 +101,22 @@
           { "label": "Colours at once" }
         ],
         "team": [
-          { "bio": "Cuts that grow out well and go into shape in five minutes. Ask for a fringe and she will talk you out of it, kindly, if it will not suit your morning." },
-          { "bio": "Colour. Balayage that grows out softly, and a patch test before anything touches your scalp." },
-          { "bio": "Curls and texture. A dry cut first, so you both see the shape before anything comes off." },
-          { "bio": "Scissor cuts for men and a straight neckline with a hot towel. The Saturday walk-in chair." },
-          { "bio": "Finishes. Waves that last until Wednesday, and a lesson with every blow-dry." }
+          {
+            "bio": "Cuts that grow out well and go into shape in five minutes. Ask for a fringe and she will talk you out of it, kindly, if it will not suit your morning.",
+            "photo": { "sample": "beauty-12", "alt": "A smiling woman in a grey jumper seated on a salon chair", "focus": { "x": 68, "y": 38 } }
+          },
+          {
+            "bio": "Colour. Balayage that grows out softly, and a patch test before anything touches your scalp.",
+            "photo": { "sample": "beauty-9", "alt": "A smiling woman with long blonde hair seated on a teal salon chair", "focus": { "x": 50, "y": 24 } }
+          },
+          {
+            "bio": "Curls and texture. A dry cut first, so you both see the shape before anything comes off.",
+            "photo": { "sample": "beauty-13", "alt": "A smiling woman with glasses and a headband in her curly hair, in a salon", "focus": { "x": 50, "y": 42 } }
+          },
+          {
+            "bio": "Finishes, and the men's cuts on Saturdays: a straight neckline with a hot towel, and waves that last until Wednesday.",
+            "photo": { "sample": "beauty-10", "alt": "A smiling woman with long dark hair in a dark salon, its lights blurred behind her", "focus": { "x": 50, "y": 40 } }
+          }
         ]
       },
       "faq": {
