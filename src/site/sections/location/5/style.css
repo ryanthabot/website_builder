@@ -10,30 +10,31 @@
   color: var(--muted);
 }
 .s-location-5-value { display: grid; gap: var(--space-gap); min-width: 0; }
-/* The address is the lead of the band: the display font at the size of a heading. */
+/* The address is the lead of the band: the display font, at the size of a line rather than of a heading, so that it stands level with the hours (issue #356). */
 .s-location-5-lines {
   display: grid;
   gap: 0.2rem;
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   font-weight: var(--weight-display);
   line-height: var(--leading-snug);
   letter-spacing: var(--tracking-heading);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-/* The link is a target of its own: no shorter than a touch target, its words centred in that height. */
+/* The link is a target of its own: no shorter than a touch target, its words centred in that height. The number is set as a number is read, in the body font and in figures of one width. */
 .s-location-5-phone {
   display: inline-flex;
   align-items: center;
   justify-self: start;
   min-height: var(--tap-min);
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-display);
-  line-height: var(--leading-snug);
-  letter-spacing: var(--tracking-heading);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
   color: var(--action-text);
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-w);
+  text-underline-offset: 0.25em;
   overflow-wrap: anywhere;
 }
 .s-location-5-hours { display: grid; gap: 0.35rem; }

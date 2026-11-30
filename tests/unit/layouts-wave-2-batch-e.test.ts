@@ -164,12 +164,12 @@ const CONTACT = ofType('contact');
 const LISTED = {
   // Each category is a list of its items: no photograph.
   'offers-5': { draws: [...but(OFFERS_ALL, 'items.*.photo'), 'items.*.group'], leaves: ['items.*.photo'] },
-  // The item in the large card alone has its photograph, its line and its tags; the rows have the name and the price. No category.
+  // The item on the large plate alone has its photograph and its tags; it and every row have their line, since issue #356. No category.
   'offers-6': {
-    draws: ['heading', 'intro', 'items.*.name', 'items.*.price', 'items.*.highlighted', 'footnote', 'cta'],
+    draws: ['heading', 'intro', 'items.*.name', 'items.*.description', 'items.*.price', 'items.*.highlighted', 'footnote', 'cta'],
     leaves: ['items.*.group'],
     first: ['items.*.photo'],
-    once: { 'items.*.description': 's-offers-6-line', 'items.*.tags.*': 's-offers-6-tags' },
+    once: { 'items.*.tags.*': 's-offers-6-tags' },
   },
   // A grid of photographs with the name and the price: no line, no tags, no category.
   'offers-7': { draws: ['heading', 'intro', 'items.*.name', 'items.*.price', 'items.*.photo', 'items.*.highlighted', 'footnote', 'cta'], leaves: ['items.*.description', 'items.*.tags.*', 'items.*.group'] },

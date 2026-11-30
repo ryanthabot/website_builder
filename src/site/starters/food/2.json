@@ -9,10 +9,12 @@
     "sections": [
       { "id": "header", "type": "header", "layout": 5 },
       { "id": "hero", "type": "hero", "layout": 6 },
-      { "id": "about", "type": "about", "layout": 9, "navLabel": "The kitchen" },
-      { "id": "cta-2", "type": "cta", "layout": 8 },
-      { "id": "process", "type": "process", "layout": 4, "navLabel": "Your evening" },
-      { "id": "cta", "type": "cta", "layout": 4 },
+      { "id": "menu", "type": "offers", "layout": 6, "navLabel": "Menu" },
+      { "id": "about", "type": "about", "layout": 9, "navLabel": "The chef" },
+      { "id": "gallery", "type": "gallery", "layout": 5, "navLabel": "Plates" },
+      { "id": "cta", "type": "cta", "layout": 8 },
+      { "id": "location", "type": "location", "layout": 5, "navLabel": "Hours" },
+      { "id": "faq", "type": "faq", "layout": 9, "navLabel": "Questions" },
       { "id": "contact", "type": "contact", "layout": 5, "navLabel": "Book" },
       { "id": "footer", "type": "footer", "layout": 3 }
     ]
@@ -21,72 +23,88 @@
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "The menu changes with the market",
+        "announcement": "The menu is written each morning",
         "button": { "label": "Book a table", "target": "#contact" },
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Dinners, slowly cooked",
-        "headline": "An evening worth sitting down for.",
-        "subheadline": "A small dining room, a short menu and a kitchen that would rather do six things beautifully than sixty well enough.",
+        "eyebrow": "A small room, an open kitchen",
+        "headline": "The plate comes first.",
+        "subheadline": "A short menu, written each morning after the market. Nothing out of season.",
         "primaryButton": { "label": "Book a table", "target": "#contact" },
-        "secondaryButton": { "label": "How an evening goes", "target": "#process" },
+        "secondaryButton": { "label": "See the menu", "target": "#menu" },
         "photo": {
-          "sample": "food-1",
-          "alt": "Wine glasses, cutlery and menus on a restaurant table in warm evening light",
-          "focus": { "x": 50, "y": 60 }
+          "sample": "food-4",
+          "alt": "A chef pouring sauce over a plated steak",
+          "focus": { "x": 50, "y": 52 }
         }
       },
-      "about": {
-        "heading": "The kitchen",
-        "paragraphs": [
-          "We cook with what is at its best that week and write the menu around it, so no two visits are quite the same.",
-          "Everything that can be made here is: the bread, the pasta, the ice cream and the stock that starts half the dishes. It takes longer. It tastes of more."
+      "menu": {
+        "heading": "Tonight's menu",
+        "intro": "Copied out by hand after the market, so it is never quite the same twice.",
+        "items": [
+          { "description": "Six oysters, shucked to order. We add a sharp little sauce and nothing else: the oysters are the point." },
+          { "description": "Line-caught haddock, steamed over mussels in local cider and finished with a spoonful of sorrel." },
+          { "description": "A thick cut from the rib, rested properly, with a potato cake cooked in butter and a jus we reduce for a day." },
+          {
+            "description": "Whatever greens are best that morning, cooked hard in a pan, with a poached egg and rye from yesterday's loaf.",
+            "photo": { "sample": "food-5", "alt": "A cook plating a dish at the kitchen pass", "focus": { "x": 50, "y": 45 } },
+            "highlighted": true
+          },
+          { "description": "Field mushrooms, ale and thyme under a cheddar crust. The dish that never leaves the menu in winter." },
+          { "description": "A thin, almost burnt tart with cr\u00e8me fra\u00eeche. We make it each morning and it is gone by nine." }
         ],
-        "pullQuote": { "text": "Good food is mostly good produce and a little patience." },
-        "values": [
-          { "title": "A short menu", "text": "Fewer dishes, each one given proper attention." },
-          { "title": "Made in the room", "text": "Bread, pasta and ice cream from our own hands." },
-          { "title": "Unhurried", "text": "The table is yours for the whole evening." }
-        ],
-        "photo": { "sample": "food-6", "alt": "Laid tables and bentwood chairs in a dim dining room" }
-      },
-      "cta-2": {
-        "heading": "Curious how an evening runs?",
-        "text": "From the coat on the hook to the last glass.",
-        "button": { "label": "How an evening goes", "target": "#process" },
-        "secondaryButton": { "label": "Meet the kitchen", "target": "#about" }
-      },
-      "process": {
-        "heading": "How an evening goes",
-        "intro": "Leave the evening to us. Here is what to expect.",
-        "steps": [
-          { "title": "Book ahead", "text": "Tell us the evening and how many of you there are.", "icon": "calendar" },
-          { "title": "Arrive and settle in", "text": "We take your coats, pour you something and talk you through the menu.", "icon": "utensils" },
-          { "title": "Eat at your own pace", "text": "Courses come out when the kitchen is ready for them, never rushed.", "icon": "clock" },
-          { "title": "Linger over pudding", "text": "Cheese, something sweet or a last glass. There is no hurry.", "icon": "heart" }
-        ],
+        "footnote": "The menu changes with the market. Tell us about allergies when you book, and we will make you a plate of your own.",
         "cta": { "label": "Book a table", "target": "#contact" }
       },
+      "about": {
+        "heading": "The chef and the room",
+        "paragraphs": [
+          "I cooked in Montreal and London for twelve years, then came home to cook the way my grandmother did: one bag from the market, one menu, written the morning it is eaten.",
+          "We opened with forty seats, a four-burner range and a menu that fit on one card. Six years on, it still does. The bread is baked each afternoon and the stock is made from yesterday's trim.",
+          "The room is small on purpose. We would rather cook nine things well than thirty well enough, and we would rather you stayed for the evening than turned your table."
+        ],
+        "pullQuote": { "text": "Buy the best thing at the market. Then stay out of its way." },
+        "photo": { "sample": "food-7", "alt": "A cook with a small saucepan at the kitchen pass", "focus": { "x": 40, "y": 30 } }
+      },
+      "gallery": {
+        "heading": "From the pass",
+        "photos": [
+          { "sample": "food-8", "alt": "A laid table with glasses, a wine bottle and a napkin in a dim restaurant", "focus": { "x": 50, "y": 55 } },
+          { "sample": "food-2", "alt": "A dining room with lamps lit over laid tables", "focus": { "x": 50, "y": 60 } },
+          { "sample": "food-6", "alt": "Laid tables and bentwood chairs in a dim dining room", "focus": { "x": 50, "y": 55 } }
+        ]
+      },
       "cta": {
-        "heading": "Save your seat for the weekend.",
-        "text": "The room is small and fills quickly, so booking ahead is wise.",
+        "heading": "Saturdays fill by Wednesday.",
+        "text": "The book opens three weeks ahead, and four seats at the counter are kept for walk-ins.",
         "button": { "label": "Book a table", "target": "#contact" },
-        "secondaryButton": { "label": "About the kitchen", "target": "#about" },
-        "photo": { "sample": "food-3", "alt": "A bar and dining room with plants in a dim restaurant" }
+        "secondaryButton": { "label": "Questions people ask", "target": "#faq" }
+      },
+      "location": {
+        "heading": "Where we are, and when",
+        "showAddress": true,
+        "showHours": true,
+        "note": "Street parking is free after six, the door is step-free, and a bus stops at the corner."
+      },
+      "faq": {
+        "heading": "Before you book",
+        "items": []
       },
       "contact": {
         "heading": "Book a table",
-        "intro": "Choose a date and we will confirm by email.",
-        "fields": { "phone": true, "service": false, "date": true, "time": true, "partySize": true, "message": true },
-        "steps": [
-          { "title": "Pick a date and time", "text": "Tell us when you would like to come." },
-          { "title": "Tell us who is coming", "text": "Numbers, and any allergies or dislikes we should know about." },
-          { "title": "We confirm", "text": "You will hear from us to say your table is waiting." }
-        ],
-        "successText": "Thank you. Your request is with us and we will confirm your table shortly."
+        "intro": "Tell us the night and how many of you. We confirm by email the same day, and by noon the day after at the latest.",
+        "fields": { "phone": false, "service": false, "date": true, "time": true, "partySize": true, "message": true },
+        "successText": "Thank you. Your request is in the book and we will confirm by email before the day."
       },
-      "footer": { "tagline": "Dinners, slowly cooked." }
+      "footer": {
+        "tagline": "Dinner from five. Written each morning.",
+        "links": [
+          { "label": "Menu", "target": "#menu" },
+          { "label": "The chef", "target": "#about" },
+          { "label": "Hours", "target": "#location" }
+        ]
+      }
     }
   }
 }

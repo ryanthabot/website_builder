@@ -18,9 +18,9 @@
 .s-cta-8-text { max-width: 46ch; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; text-wrap: balance; }
 .s-cta-8-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-gap); }
 
-/* On a phone the heading is as wide as the box: there the box is closed, and nothing breaks its top edge. */
+/* On a phone the heading is as wide as the box: there the box is closed, and nothing breaks its top edge. The box keeps less room at its sides, so that a heading of four words stands on two lines and not three (issue #356). */
 @media (max-width: 559px) {
-  .s-cta-8-box { border-top: var(--border-w) var(--border-style) var(--line-strong); border-radius: var(--radius-md); }
+  .s-cta-8-box { padding-inline: var(--space-content); border-top: var(--border-w) var(--border-style) var(--line-strong); border-radius: var(--radius-md); }
   .s-cta-8-head { padding-block-start: var(--space-content); }
   .s-cta-8-head::before, .s-cta-8-head::after { display: none; }
   .s-cta-8-heading { max-width: 100%; }

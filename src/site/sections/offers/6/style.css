@@ -1,22 +1,33 @@
 .s-offers-6-inner { display: grid; gap: var(--space-content); }
 
-/* On a phone the large card stands over its rows; from 880px the rows stand beside it. */
-.s-offers-6-main { display: grid; gap: var(--space-gap); align-items: start; }
+/* On a phone the plate stands over the rows; from 880px the rows stand beside it. */
+.s-offers-6-main { display: grid; gap: var(--space-content); align-items: start; }
 
-.s-offers-6-card {
-  display: grid;
-  gap: var(--space-gap);
-  min-width: 0;
-  padding: var(--pad-card);
-  background: var(--card-bg);
-  border: var(--border-w) var(--border-style) var(--card-border);
-  border-radius: var(--card-radius);
-  box-shadow: var(--shadow-card);
+/*
+ * The side of the plate (issue #356): the heading over the photograph, so that the words of the section stand with the one
+ * item that is large and the list stands quiet beside them. It keeps its own height.
+ */
+.s-offers-6-side { display: grid; gap: var(--space-content); align-content: start; min-width: 0; }
+
+/* The plate: the photograph with no frame around it, and the name, a line and the price under it. Nothing stands between the photograph and the band. */
+.s-offers-6-card { display: grid; gap: var(--space-gap); min-width: 0; }
+/* On a phone the photograph runs from edge to edge of the page. */
+.s-offers-6-photo {
+  display: block;
+  width: calc(100% + 2 * var(--gutter));
+  margin-inline: calc(0px - var(--gutter));
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
 }
-/* The photo is drawn in the shape its slot asks for, the kit's card of 4:3: the crop is on the image itself. */
-.s-offers-6-photo { aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
-.s-offers-6-asked { border-color: var(--line-strong); box-shadow: var(--shadow-md); }
-.s-offers-6-name { font-size: var(--text-xl); }
+/* When the client asked for this item, a short rule over its name says so. */
+.s-offers-6-asked .s-offers-6-name::before {
+  content: "";
+  display: block;
+  width: 3rem;
+  margin-block-end: 0.6rem;
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+}
+.s-offers-6-name { font-size: var(--text-2xl); overflow-wrap: anywhere; }
 .s-offers-6-line { color: var(--body); }
 .s-offers-6-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: var(--text-sm); color: var(--muted); }
 .s-offers-6-tags li { display: inline-flex; align-items: center; gap: 0.6rem; }
@@ -29,7 +40,7 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-/* The one thing the highlight colour marks in this layout: the price of the item in the large card. The mark has room
+/* The one thing the highlight colour marks in this layout: the price of the item on the large plate. The mark has room
    above and below the words, which stand taller than their line under a display font. */
 .s-offers-6-amount {
   display: inline-flex;
@@ -42,22 +53,22 @@
   color: var(--on-highlight);
 }
 
-/* The rows: the name and the price on one line, a hairline between rows. */
+/* The rows of the list: the name and the price on one line, a line of the client's own under the name, a hairline between two rows. */
 .s-offers-6-list { display: grid; min-width: 0; }
 .s-offers-6-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  column-gap: var(--space-content);
   align-items: baseline;
-  justify-content: space-between;
-  gap: 0 var(--space-gap);
   padding-block: var(--pad-item);
 }
 .s-offers-6-row + .s-offers-6-row { border-block-start: var(--border-w) var(--border-style) var(--line); }
-.s-offers-6-row-name { flex: 1 1 10rem; font-size: var(--text-lg); overflow-wrap: anywhere; }
+.s-offers-6-row-body { display: grid; gap: 0.3rem; min-width: 0; }
+.s-offers-6-row-name { font-size: var(--text-xl); overflow-wrap: anywhere; }
+.s-offers-6-row-line { font-size: var(--text-sm); color: var(--muted); }
 .s-offers-6-row-price {
-  flex: none;
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   font-weight: var(--weight-display);
   line-height: var(--leading-tight);
   color: var(--ink);
@@ -91,13 +102,14 @@
 .s-offers-6-note { font-size: var(--text-sm); color: var(--muted); }
 
 @media (min-width: 880px) {
-  .s-offers-6-main { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: var(--space-content); align-items: stretch; }
+  .s-offers-6-photo { width: 100%; margin-inline: 0; }
+  .s-offers-6-main { grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); column-gap: var(--space-content); align-items: stretch; }
   /*
-   * The list beside the large card takes the height of the row, and its rows share it: standing at the top with two rows
-   * 103px tall beside a card 652px tall, 549px of their column stood empty (issue #266, decision A). The card keeps its own
+   * The list beside the plate takes the height of the row, and its rows share it: standing at the top with two rows
+   * 103px tall beside a card 652px tall, 549px of their column stood empty (issue #266, decision A). The plate keeps its own
    * height, for the day the list is the taller one.
    */
-  .s-offers-6-card { align-self: start; }
+  .s-offers-6-side { align-self: start; }
   .s-offers-6-main .s-offers-6-list { grid-auto-rows: 1fr; }
   .s-offers-6-main .s-offers-6-row { align-items: center; }
 }

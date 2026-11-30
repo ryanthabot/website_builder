@@ -1,4 +1,4 @@
-import { Button, Card, Container, Photo, Section, isSample, shown } from '../../../parts';
+import { Button, Photo, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { Button as ButtonContent, ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -21,28 +21,25 @@ export default function Hero6({ section, content, ctx }: LayoutProps) {
   const secondary = ready(hero.secondaryButton) ? hero.secondaryButton : undefined;
   return (
     <Section section={section} meta={meta}>
-      {/* The photo runs from edge to edge, and the veil lies over it. No text stands on either: both take no pointer. */}
+      {/* One stage holds the photograph and the words. The photograph stands first, in the flow of the page: nothing lies over it, so it takes its own pointer and no veil stands over it. */}
       <div class="s-hero-6-stage">
         <Photo ctx={ctx} photo={hero.photo} slot={meta.slots[0]} class="s-hero-6-photo" />
-        <div class="s-hero-6-veil" aria-hidden="true" />
-        {/* The card: the shared one, opaque in the surface colour, standing over the photo at the left. Every word is on it. */}
-        <Container class="s-hero-6-wrap">
-          <Card class="s-hero-6-card">
-            {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
-            <h1 id={section.id + '-heading'} class="s-hero-6-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
-              {hero.headline}
-            </h1>
-            {subheadline ? (
-              <p class="s-hero-6-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
-            ) : null}
-            {primary || secondary ? (
-              <div class="s-hero-6-actions" data-action-watch="button">
-                {primary ? <Button href={address(ctx, primary.target)}>{primary.label}</Button> : null}
-                {secondary ? <Button variant="secondary" href={address(ctx, secondary.target)}>{secondary.label}</Button> : null}
-              </div>
-            ) : null}
-          </Card>
-        </Container>
+        {/* The words beside the photograph from 880px, and under it on a phone: never over it. Every word stands on the band, where its contrast is read, and the subject of the photograph stands where the words do not fall. */}
+        <div class="s-hero-6-words">
+          {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
+          <h1 id={section.id + '-heading'} class="s-hero-6-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
+            {hero.headline}
+          </h1>
+          {subheadline ? (
+            <p class="s-hero-6-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
+          ) : null}
+          {primary || secondary ? (
+            <div class="s-hero-6-actions" data-action-watch="button">
+              {primary ? <Button href={address(ctx, primary.target)}>{primary.label}</Button> : null}
+              {secondary ? <Button variant="secondary" href={address(ctx, secondary.target)}>{secondary.label}</Button> : null}
+            </div>
+          ) : null}
+        </div>
       </div>
     </Section>
   );

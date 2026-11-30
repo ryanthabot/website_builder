@@ -25985,7 +25985,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 3 | Giant headline | page | A very large headline over a row of figures. No photo |
 | 4 | Split colour block | page | One half in the tint colour holding the text. The other half a photo from edge to edge |
 | 5 | Centred stack | page | The small label, the headline, the sentence and two buttons in the middle, then a wide photo |
-| 6 | Card on photo | dark | A photo background with a solid card holding the headline and the buttons to one side |
+| 6 | Photo at the left, words beside | dark | The photograph from the left edge, from the top of the section to its end, and the words beside it on the dark band: never over the photograph. On a phone the photograph is a window of at most 44 per cent of the screen, and the words under it (issue #356) |
 | 7 | Slideshow | dark | Two or three photos that cross-fade, with the text still |
 | 8 | Phone-first stack | page | The photo on top, then the headline, buttons the full width of the screen, and the figures |
 | 9 | Editorial | page | A narrow column of text, a small portrait, and a line in the owner's name. A lot of space |
@@ -26015,7 +26015,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 3 | Menu list | page | many | Two columns of rows with dotted leaders, grouped under their category headings |
 | 4 | Icon tiles | tint | few | A grid of tiles with an icon, the name and a line |
 | 5 | Grouped lists | page | many | Each category is a list that opens and closes |
-| 6 | Featured and list | page | few | One item in a large card, and the rest as a compact list beside it |
+| 6 | Plate and menu | page | few | The heading, then one item large: its photograph with no frame (from edge to edge on a phone), its name, a line and its price. The rest as rows beside it, each with its name, a line and its price (issue #356) |
 | 7 | Image-led grid | surface | few | A grid of square photos with the name and the price |
 | 8 | Alternating rows | page | few | Photo and text, alternating left and right, for up to five items |
 | 9 | Price table | surface | many | A table of name, description and price. It scrolls inside itself on a phone |

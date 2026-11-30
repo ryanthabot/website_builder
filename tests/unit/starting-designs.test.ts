@@ -135,7 +135,8 @@ const SHAPE_OF: Record<number, string> = {
   3: 'giant words and no panel',
   4: 'a tinted half with the words and a panel half',
   5: 'words in the middle and a wide panel under',
-  6: 'a card on a dark field',
+  // Since issue #356 hero-6 is no longer "a card on a dark field", which is hero-2's shape alone: the plate comes first, the photograph runs from the left edge of the section and the words stand beside it at the right.
+  6: 'a photograph from the left edge and the words at the right',
   7: 'a panel over the words',
   8: 'a panel over the words',
   9: 'a narrow column of words',
@@ -314,18 +315,18 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
     const used = layoutsUsed(STARTERS);
     console.log(`The twenty starting designs use ${used.size} different layouts.`);
     expect(used.size).toBeGreaterThanOrEqual(60);
-    // Known-bad: every section on its first layout leaves one layout for each type the twenty use.
+    // Known-bad: every section on its first layout leaves one layout for each type the twenty use. Since the redesign of food/1 (issue #351) the café also carries an offers, a gallery, a location and a FAQ section, and since the redesign of food/2 (issue #356) the restaurant carries them too, so their first layouts stand here as well.
     const flat = STARTERS.map((starter) => withDesign(starter, (design) => design.sections.forEach((section) => (section.layout = 1))));
-    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'footer-1', 'header-1', 'hero-1', 'about-1', 'process-1'].sort());
+    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'faq-1', 'footer-1', 'gallery-1', 'header-1', 'hero-1', 'location-1', 'offers-1', 'about-1', 'process-1'].sort());
   });
 
   it('the two of one industry differ in theme and in at least four layouts', () => {
     expect(alike(STARTERS)).toEqual([]);
-    // Known-bad: the café with the restaurant's layouts and theme.
-    const twin: Starter = { ...laidOutLike(one('food/1'), one('food/2')), design: { ...laidOutLike(one('food/1'), one('food/2')).design, theme: one('food/2').design.theme } };
+    // Known-bad: the café with the restaurant's sections, layouts and theme. Since issues #351 and #356 the two hold different section types, so the whole design is given, not the layouts of the shared sections alone: the reading must still say both faults.
+    const twin: Starter = { ...one('food/1'), design: structuredClone(one('food/2').design) };
     expect(alike(instead(twin))).toEqual([`food: both are in the theme ${one('food/2').design.theme}`, 'food: the two differ in 0 layouts, fewer than four']);
-    // And with the layouts alone: one problem, not two.
-    expect(alike(instead(laidOutLike(one('food/1'), one('food/2'))))).toEqual(['food: the two differ in 0 layouts, fewer than four']);
+    // And with the sections and layouts alone: one problem, not two.
+    expect(alike(instead({ ...twin, design: { ...twin.design, theme: one('food/1').design.theme } }))).toEqual(['food: the two differ in 0 layouts, fewer than four']);
   });
 
   it('no two designs share their header, hero and footer', () => {
@@ -344,16 +345,16 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
     expect(twins(STARTERS)).toEqual([]);
     // Known-bad: the bike shop given the restaurant's hero. They stand in one row of three only (the restaurant, the florist and the bike shop), and in no row of two.
     expect(twins(instead(withHero(one('retail/2'), layoutOf(one('food/2'), 'hero')!)))).toEqual([
-      'food/2 and retail/2 stand in one row of the picker, three in a row, and both show a card on a dark field (hero-6 and hero-6)',
+      'food/2 and retail/2 stand in one row of the picker, three in a row, and both show a photograph from the left edge and the words at the right (hero-6 and hero-6)',
     ]);
-    // Known-bad: the event planner given the photographer's shape under another number. The two stand in one row of two, and in one row of three with the dog groomer.
-    expect(twins(instead(withHero(one('creative-events/2'), 6)))).toEqual([
-      'creative-events/1 and creative-events/2 stand in one row of the picker, three in a row, and both show a card on a dark field (hero-2 and hero-6)',
-      'creative-events/1 and creative-events/2 stand in one row of the picker, two in a row, and both show a card on a dark field (hero-2 and hero-6)',
+    // Known-bad (issue #356: hero-6 is no longer a card on a dark field): the garage given the body shop's shape under another number, the two layouts that are a panel over the words. They stand in one row of two, and in one row of three with the dog groomer.
+    expect(twins(instead(withHero(one('auto/1'), 8), withHero(one('auto/2'), 7)))).toEqual([
+      'auto/1 and auto/2 stand in one row of the picker, three in a row, and both show a panel over the words (hero-8 and hero-7)',
+      'auto/1 and auto/2 stand in one row of the picker, two in a row, and both show a panel over the words (hero-8 and hero-7)',
     ]);
     // Known-bad: the hair salon and the barber in one row of three with the physiotherapy clinic: the salon given the clinic's hero.
     expect(twins(instead(withHero(one('beauty/1'), layoutOf(one('health/1'), 'hero')!)))).toEqual([
-      'beauty/1 and health/1 stand in one row of the picker, three in a row, and both show a card on a dark field (hero-6 and hero-6)',
+      'beauty/1 and health/1 stand in one row of the picker, three in a row, and both show a photograph from the left edge and the words at the right (hero-6 and hero-6)',
     ]);
     // Known-bad for the reading itself: a hero whose shape is not known is said so, and is never passed over.
     const unknown = withDesign(one('beauty/2'), (design) => {

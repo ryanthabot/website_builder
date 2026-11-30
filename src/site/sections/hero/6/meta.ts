@@ -3,8 +3,8 @@ import type { LayoutMeta } from '../../../contract/section';
 export const meta: LayoutMeta = {
   type: 'hero',
   layout: 6,
-  name: 'Card on photo',
-  description: 'A photo from edge to edge, with a solid card at the left for the words and the buttons.',
+  name: 'Photo at the left, words beside',
+  description: 'The photograph from the left edge and the words beside it on the dark band. On a phone the photograph is a short window and the words under it.',
   band: 'dark',
   behaviours: ['action-bar'],
   slots: [

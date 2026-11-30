@@ -7,7 +7,8 @@
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
 }
-.s-gallery-5-item { flex: 0 0 clamp(16rem, 68vw, 36rem); min-width: 0; scroll-snap-align: start; }
+/* On a phone a photograph is a window of most of the screen's width, with the next one peeping at its end: a dish stands large and close, and the peek says the strip moves (issue #356). From a tablet each is the kit's wide card. */
+.s-gallery-5-item { flex: 0 0 clamp(16rem, 86vw, 36rem); min-width: 0; scroll-snap-align: start; }
 .s-gallery-5-strip .ui-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 .s-gallery-5-foot { padding-block-start: var(--space-content); }
 /* The rest of the photos, behind a box a visitor opens and closes. It works with no script. */
