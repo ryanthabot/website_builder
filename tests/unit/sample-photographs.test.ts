@@ -7,7 +7,7 @@ import { WORDS, builderMarks } from '../../src/builder/marks';
 import { photosIn, dropPhoto, draftPhotos, keepSamples, photo, photoUrl } from '../../src/builder/photos/store';
 import { type Encoder, photoOf } from '../../src/builder/photos/process';
 import { cardDocument } from '../../src/builder/starters/card';
-import { applyStarter, withoutPhotos, type SampleUse } from '../../src/builder/state/actions';
+import { applyStarter, withoutPhotos, type AppliedStarter, type SampleUse } from '../../src/builder/state/actions';
 import { content, design, industry, startFromStarter, starterId, step } from '../../src/builder/state';
 import { previewDocument } from '../../src/shared/preview/context';
 import { PHOTO_SHAPES } from '../../src/site/contract/section';
@@ -65,7 +65,7 @@ function samplesIn(examples: unknown): { sectionId: string; path: string; sample
   return out;
 }
 
-/** The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo", and "photos.0" the rule "photos.*", a photograph that is itself an item of a list (issue #356: the gallery of the restaurant). */
+/** The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo", and "photos.0", an item of a list that is a photograph itself, is "photos.*" (issues #356 and #357: the galleries of the restaurant and of the barbershop). */
 function ruleOf(starter: Starter, sectionId: string, path: string): FieldRule | undefined {
   const rules = sectionId === 'site' ? SITE_RULES : SECTION_RULES[starter.design.sections.find((section) => section.id === sectionId)!.type].fields;
   return rules.find((rule) => rule.path === path.replace(/\.\d+(?=\.|$)/g, '.*'));
@@ -181,6 +181,9 @@ describe('the format: a starting design may carry sample photographs (issue #350
     ]);
     // Known-bad: a slot the layout draws, left empty.
     expect(await sampleFaults([withExamples(one('home-services/2'), (sections) => void delete sections.hero!.photo)])).toEqual(['home-services/2 hero:photo: the layout draws a photograph and the design gives none']);
+    // Known-bad (issue #357): a sample as the item of a list that is no list of photographs. A list of photographs, as a gallery's, is read by its item; any other list is not.
+    const inAList = withExamples(one('beauty/2'), (sections) => void (sections.faq!.items = [{ sample: 'beauty-4', alt: "A barber blow-drying a client's hair" }]));
+    expect(await sampleFaults([inAList])).toEqual(['beauty/2 faq:items.0: a sample stands where the rules want no photograph']);
   });
 
   it('changes nothing for a wording that carries no sample: the rules read a photograph by its id as before, and read no sample in a client\'s wording', () => {
@@ -196,6 +199,29 @@ describe('the format: a starting design may carry sample photographs (issue #350
   });
 });
 
+/**
+ * What is wrong with the uses `applyStarter` wrote down for a design. A slot's use is the one at its place: the builder
+ * walks the examples as `samplesIn` does. A photograph may stand in two slots of one design (issue #357: the barbershop
+ * has three barbershop photographs for six slots), and its two uses are two photos, each with an id of its own. Nothing
+ * wrong gives an empty list.
+ */
+function useFaults(starter: Starter, applied: AppliedStarter): string[] {
+  const problems: string[] = [];
+  const named = samplesIn(starter.examples);
+  const slotsOf = new Map<string, number>();
+  applied.samples.forEach((use, at) => {
+    const slot = named[at]?.sample;
+    const name = slot?.sample;
+    if (!name || use.sample !== name || use.alt !== slot.alt) problems.push(`${starter.id}: the use at ${at} does not name the sample of its slot`);
+    const other = slotsOf.get(use.photoId);
+    if (other !== undefined) problems.push(`${starter.id}: the slots ${other} and ${at} share one id`);
+    slotsOf.set(use.photoId, at);
+    if (!JSON.stringify(applied.content).includes(`"photoId":"${use.photoId}","alt":"${use.alt}"`)) problems.push(`${starter.id}: the wording does not hold the photograph of the use at ${at}`);
+    if (slot.focus && JSON.stringify(use.focus) !== JSON.stringify(slot.focus)) problems.push(`${starter.id}: the use at ${at} lost its point in frame`);
+  });
+  return problems;
+}
+
 describe('applyStarter', () => {
   it('gives every sample an id of its own, writes it down for the builder, and makes the wording hold it as any photograph', () => {
     for (const starter of GIVEN) {
@@ -205,17 +231,11 @@ describe('applyStarter', () => {
       expect(JSON.stringify(starter.examples), starter.id).toBe(before);
       const named = samplesIn(starter.examples);
       expect(applied.samples, starter.id).toHaveLength(named.length);
-      const ids = new Set<string>();
-      for (const { sample } of named) {
-        const use = applied.samples.find((candidate) => candidate.sample === sample.sample && candidate.alt === sample.alt)!;
-        expect(use, starter.id).toBeDefined();
-        expect(ids.has(use.photoId), `${starter.id}: two slots share one id`).toBe(false);
-        ids.add(use.photoId);
-        // The wording and the examples hold the photograph under that id, with its description; its point in frame is kept.
-        expect(JSON.stringify(applied.content).includes(`"photoId":"${use.photoId}","alt":"${use.alt}"`), `${starter.id} ${use.sample}`).toBe(true);
-        expect(JSON.stringify(applied.examples).includes(`"photoId":"${use.photoId}"`), `${starter.id} ${use.sample}`).toBe(true);
-        if (sample.focus) expect(use.focus, `${starter.id} ${use.sample}`).toEqual(sample.focus);
-      }
+      // Each use names the sample of its slot, under an id no other slot has; the wording and the examples hold the photograph under that id, with its description; its point in frame is kept.
+      expect(useFaults(starter, applied), starter.id).toEqual([]);
+      // The barbershop names one photograph in two slots (issue #357): beauty-8 opens the page and closes its gallery, and the two are two photos.
+      const shop = applyStarter(one('beauty/2'));
+      expect(shop.samples.filter((use) => use.sample === 'beauty-8')).toHaveLength(2);
       // No sample is left in the wording, and where the rules want a photograph the wording is complete.
       expect(JSON.stringify(applied.content), starter.id).not.toContain('"sample"');
       expect(validateContent(applied.content, applied.design).filter((issue) => ruleOf(starter, issue.sectionId, issue.path)?.type === 'photo'), starter.id).toEqual([]);
@@ -225,6 +245,17 @@ describe('applyStarter', () => {
     const { photoId } = applied.samples[0]!;
     expect(JSON.stringify(withoutPhotos(applied.content, [photoId])).includes(`"photoId":"${photoId}"`)).toBe(false);
     expect(JSON.stringify(applied.content).includes(`"photoId":"${photoId}"`)).toBe(true);
+    // Known-bad: two uses under one id, a use that names another photograph, and a use whose photograph the wording does not hold.
+    const shop = applyStarter(one('beauty/2'));
+    const first = shop.samples[0]!.photoId;
+    const second = shop.samples[1]!.photoId;
+    // Known-bad: two uses under one id, in the list and in the wording both, as a builder that gave one photograph's id to two slots would.
+    const underOneId = { ...shop, samples: shop.samples.map((use, at) => (at === 1 ? { ...use, photoId: first } : use)), content: JSON.parse(JSON.stringify(shop.content).replaceAll(second, first)) as typeof shop.content };
+    expect(useFaults(one('beauty/2'), underOneId)).toEqual(['beauty/2: the slots 0 and 1 share one id']);
+    const another = { ...shop, samples: shop.samples.map((use, at) => (at === 0 ? { ...use, sample: 'beauty-1' } : use)) };
+    expect(useFaults(one('beauty/2'), another)).toEqual(['beauty/2: the use at 0 does not name the sample of its slot']);
+    const unsaid = { ...shop, content: withoutPhotos(shop.content, [shop.samples[0]!.photoId]) };
+    expect(useFaults(one('beauty/2'), unsaid)).toEqual(['beauty/2: the wording does not hold the photograph of the use at 0']);
   });
 
   it('changes nothing for a design that carries no sample', () => {

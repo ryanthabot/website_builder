@@ -29,16 +29,19 @@
   border-block-start: var(--border-w) var(--border-style) var(--line-strong);
 }
 .s-offers-6-name { font-size: var(--text-2xl); overflow-wrap: anywhere; }
-/* The name of the plate and its price on one line, as a row of the list: the price is set as every price of the layout is (its name's own size, the lining figures of one width), and no mark sets it apart (issue #356: a box in the highlight colour read as a glitch beside the plain prices of the rows). */
+/* The name of the plate and its price on one line, as a row of the list: the price is set as every price of the layout is (its name's own size, the lining figures of one width), and a short rule under it is the one mark of the layout (issue #356: a box in the highlight colour read as a glitch beside the plain prices of the rows). */
 .s-offers-6-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-content); }
 .s-offers-6-price {
   flex: none;
+  padding-block-end: 0.4rem;
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: var(--weight-display);
   line-height: var(--leading-tight);
   color: var(--ink);
   font-variant-numeric: lining-nums tabular-nums;
+  /* The one thing the highlight colour marks in this layout: the price of the plate, underlined by a short rule. The mark was a filled box, which read as a glitch beside the plain prices of the rows (issue #356). */
+  background: linear-gradient(var(--highlight), var(--highlight)) left bottom / 1.75rem 0.125rem no-repeat;
 }
 .s-offers-6-line { color: var(--body); }
 .s-offers-6-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: var(--text-sm); color: var(--muted); }

@@ -7,85 +7,126 @@
     "theme": "bold",
     "colours": { "preset": "ember" },
     "sections": [
-      { "id": "header", "type": "header", "layout": 6 },
-      { "id": "hero", "type": "hero", "layout": 3 },
-      { "id": "about", "type": "about", "layout": 3, "navLabel": "The shop" },
-      { "id": "cta-2", "type": "cta", "layout": 3 },
+      { "id": "header", "type": "header", "layout": 2 },
+      { "id": "hero", "type": "hero", "layout": 8 },
+      { "id": "offers", "type": "offers", "layout": 3, "navLabel": "Prices" },
       { "id": "process", "type": "process", "layout": 5, "navLabel": "The chair" },
+      { "id": "gallery", "type": "gallery", "layout": 6, "navLabel": "The cuts" },
+      { "id": "about", "type": "about", "layout": 9, "navLabel": "The barbers" },
+      { "id": "faq", "type": "faq", "layout": 9, "navLabel": "Questions" },
       { "id": "cta", "type": "cta", "layout": 6 },
-      { "id": "contact", "type": "contact", "layout": 9, "navLabel": "Book" },
-      { "id": "footer", "type": "footer", "layout": 9 }
+      { "id": "contact", "type": "contact", "layout": 7, "navLabel": "Book" },
+      { "id": "footer", "type": "footer", "layout": 3 }
     ]
   },
   "examples": {
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Walk-ins when the chair is free",
+        "announcement": "Walk-ins till noon. Booked after.",
         "button": { "label": "Book a chair", "target": "#contact" },
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Traditional and modern cuts",
-        "headline": "A proper cut. A straight razor. No fuss.",
-        "subheadline": "Skin fades, classic scissor cuts and a hot towel finish, in a shop built for people who like to get on with their day.",
+        "eyebrow": "Three chairs. No fuss.",
+        "headline": "The chair. The chat. The cut.",
+        "subheadline": "Walk in before noon and a chair is usually free. Book after, and it is yours. Every price is on the board, and a hot towel ends the cut.",
         "primaryButton": { "label": "Book a chair", "target": "#contact" },
-        "secondaryButton": { "label": "How it works here", "target": "#process" }
-      },
-      "about": {
-        "heading": "A barbershop, the way it should be",
-        "paragraphs": [
-          "Two chairs, good conversation and nobody trying to sell you a ten-step routine. We cut hair well and we tell you the truth about it.",
-          "We learned by cutting hair, lots of it, every single day. Come in with a photo on your phone or just say 'tidy it up'."
-        ],
-        "pullQuote": { "text": "Look sharp. Feel sharper." },
-        "values": [
-          { "title": "No frills", "text": "A great cut and a straight answer, nothing else." },
-          { "title": "Take your time", "text": "We book fewer cuts so yours is never rushed." },
-          { "title": "Know your hair", "text": "Advice on what to ask for next time you sit down." }
-        ],
-        "photo": { "sample": "beauty-3", "alt": "A hair salon with black chairs and round mirrors" }
-      },
-      "cta-2": {
-        "heading": "First time in the shop?",
-        "text": "Here is what to expect from the chair.",
-        "button": { "label": "How it works here", "target": "#process" },
-        "secondaryButton": { "label": "Book a chair", "target": "#contact" }
-      },
-      "process": {
-        "heading": "How it works here",
-        "intro": "In, looked after, out the door feeling good.",
-        "steps": [
-          { "title": "Book or walk in", "text": "Book ahead for a set time, or drop by and see if a chair is free.", "icon": "calendar" },
-          { "title": "Tell us what you want", "text": "One photo or two words is usually enough.", "icon": "scissors" },
-          { "title": "Cut, finish, done", "text": "A hot towel and a straight neckline to finish.", "icon": "check" }
-        ],
-        "cta": { "label": "Book a chair", "target": "#contact" }
-      },
-      "cta": {
-        "heading": "Walk out sharper.",
-        "text": "Book a chair or take your chances walking in.",
-        "button": { "label": "Book a chair", "target": "#contact" },
-        "secondaryButton": { "label": "About the shop", "target": "#about" }
-      },
-      "contact": {
-        "heading": "Book a chair",
-        "intro": "Pick a time and we will see you there.",
-        "fields": { "phone": true, "service": false, "date": true, "time": true, "partySize": false, "message": true },
-        "steps": [
-          { "title": "Choose a time", "text": "Tell us when you would like to come in." },
-          { "title": "Tell us the cut", "text": "Fade, crop, beard trim or just a tidy up." },
-          { "title": "We see you then", "text": "You will get a message to confirm your chair." }
-        ],
-        "successText": "Cheers. Your booking is in and we will confirm it shortly."
-      },
-      "footer": {
-        "tagline": "Traditional and modern cuts.",
+        "secondaryButton": { "label": "See the prices", "target": "#offers" },
         "photo": {
           "sample": "beauty-8",
           "alt": "A barber trimming the hair at a client's neck with clippers",
-          "focus": { "x": 50, "y": 45 }
+          "focus": { "x": 50, "y": 52 }
         }
+      },
+      "offers": {
+        "heading": "The board on the wall",
+        "intro": "Every price is here, as it is on the wall. The board is the price at the chair.",
+        "items": [
+          { "description": "Clipper or scissor, your call. A wash, the cut and a hot towel." },
+          { "description": "Zero to whatever you want, blended by hand. A line-up at the end." },
+          { "description": "Cut dry, so you see the shape as it comes off. Good for thick or curly hair." },
+          { "description": "One guard all over, tidied at the edges. In and out in fifteen minutes." },
+          { "description": "Under twelve. A first haircut comes with patience at no charge." },
+          { "description": "Shaped with clippers and a razor, a hot towel to finish." },
+          { "description": "Any cut and a beard trim in one chair. Twenty minutes longer." },
+          { "description": "Hot lather, a straight razor and two towels. Thirty minutes of doing nothing." },
+          { "description": "A cut, a shave and a beard trim. Book an hour." }
+        ],
+        "footnote": "Long or thick hair can take more time. We say so before we start, never after.",
+        "cta": { "label": "Book a chair", "target": "#contact" }
+      },
+      "process": {
+        "heading": "How a cut goes",
+        "intro": "Four parts, in this order, every time.",
+        "steps": [
+          { "title": "Sit down", "text": "A cape, a quick look at what your hair does, and what you want. A photo on your phone helps. Two words usually do.", "icon": "calendar" },
+          { "title": "We talk, or we don't", "text": "Some people bring the week's news. Some close their eyes. Either is fine.", "icon": "users" },
+          { "title": "The cut", "text": "Clipper or scissor, with a line-up at the end. We show you the back before the cape comes off.", "icon": "scissors" },
+          { "title": "Hot towel, straight edge", "text": "A hot towel and a razor at the neckline. It is why the cut feels right for a day after.", "icon": "sparkles" }
+        ],
+        "cta": { "label": "Book a chair", "target": "#contact" }
+      },
+      "gallery": {
+        "heading": "Out of the chair",
+        "photos": [
+          { "sample": "beauty-4", "alt": "A barber blow-drying a client's hair", "focus": { "x": 45, "y": 55 } },
+          { "sample": "beauty-6", "alt": "A stylist putting a cape over a laughing client in a salon", "focus": { "x": 55, "y": 40 } },
+          { "sample": "beauty-8", "alt": "A barber trimming the hair at a client's neck with clippers", "focus": { "x": 55, "y": 60 } }
+        ]
+      },
+      "about": {
+        "heading": "The people in the chairs",
+        "paragraphs": [
+          "We opened with three chairs, a kettle and a board on the wall. The board still has a line for every cut, and nobody has been sold a ten-step routine in this shop.",
+          "The founder still cuts four days a week. The other two chairs are taken by people who learned here, and who tell you the truth about your hair."
+        ],
+        "pullQuote": { "text": "Same chair for six years. I have followed him through two shops and I would follow him through a third." },
+        "figures": [
+          { "label": "Years on the street" },
+          { "label": "Chairs" },
+          { "label": "Cuts a week" }
+        ],
+        "team": [
+          { "bio": "Skin fades and scissor cuts. Talks hockey, or doesn't. Wednesdays to Saturdays." },
+          { "bio": "Beards and the straight razor. The one to ask for a first hot towel shave." },
+          { "bio": "Curly, coarse and kids. Cuts dry, so you see the shape as it comes off." }
+        ],
+        "photo": {
+          "sample": "beauty-6",
+          "alt": "A stylist putting a cape over a laughing client in a salon",
+          "focus": { "x": 62, "y": 35 }
+        }
+      },
+      "faq": {
+        "heading": "Questions people ask",
+        "items": []
+      },
+      "cta": {
+        "heading": "Walk in before noon.",
+        "text": "Or book a chair and it is yours. Either way, the price is the one on the board.",
+        "button": { "label": "Book a chair", "target": "#contact" },
+        "secondaryButton": { "label": "See the board", "target": "#offers" }
+      },
+      "contact": {
+        "heading": "Book a chair",
+        "intro": "Tell us when suits you and what you want done. We answer between cuts, and always by closing.",
+        "fields": { "phone": true, "service": true, "date": true, "time": true, "partySize": false, "message": true },
+        "successText": "Got it. Your chair is pencilled in and we will confirm by closing.",
+        "photo": {
+          "sample": "beauty-4",
+          "alt": "A barber blow-drying a client's hair",
+          "focus": { "x": 50, "y": 52 }
+        }
+      },
+      "footer": {
+        "tagline": "The chair, the chat, the cut.",
+        "links": [
+          { "label": "The board", "target": "#offers" },
+          { "label": "How a cut goes", "target": "#process" },
+          { "label": "The cuts", "target": "#gallery" },
+          { "label": "Book a chair", "target": "#contact" }
+        ]
       }
     }
   }

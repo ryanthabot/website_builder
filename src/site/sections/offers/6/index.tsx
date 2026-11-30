@@ -71,7 +71,7 @@ export default function Offers6({ section, content, ctx }: LayoutProps) {
               // this item, a short rule over the name says so: the switch is read for every item.
               <div class={`s-offers-6-card${asked !== -1 ? ' s-offers-6-asked' : ''}`} data-reveal="">
                 <Photo ctx={ctx} photo={featured.photo} slot={meta.slots[0]} class="s-offers-6-photo" />
-                {/* The name of the plate and its price on one line, as a row of the list: the price is set as every price of the layout is, and no mark sets it apart (issue #356). */}
+                {/* The name of the plate and its price on one line, as a row of the list: the price is set as every price of the layout is, and a short rule under it is the one thing the highlight colour marks (issue #356). */}
                 <div class="s-offers-6-head">
                   <h3 class="s-offers-6-name">{featured.name}</h3>
                   {price ? <p class="s-offers-6-price">{price}</p> : null}

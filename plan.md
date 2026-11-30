@@ -25987,7 +25987,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 5 | Centred stack | page | The small label, the headline, the sentence and two buttons in the middle, then a wide photo |
 | 6 | Photo at the left, words beside | dark | The photograph from the left edge, from the top of the section to its end, and the words beside it on the dark band: never over the photograph. On a phone the photograph is a window of at most 44 per cent of the screen, and the words under it (issue #356) |
 | 7 | Slideshow | dark | Two or three photos that cross-fade, with the text still |
-| 8 | Phone-first stack | page | The photo on top, then the headline, buttons the full width of the screen, and the figures |
+| 8 | Photo band, then the words | page | A wide photograph from edge to edge at the very top: a band, never the whole first screen, so that on a phone the headline and the first button stand under it inside the first screen (issue #357). Then the small label, a large headline that gives each of its sentences a line of its own, the buttons the width of the screen on a phone and at the right on a desk, the sentence and a row of figures behind a hairline |
 | 9 | Editorial | page | A narrow column of text, a small portrait, and a line in the owner's name. A lot of space |
 | 10 | Offer-led | page | A block in the highlight colour with the offer at the top, the headline under it, and two buttons |
 
@@ -26012,7 +26012,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 |---|---|---|---|---|
 | 1 | Photo cards | page | few | Three or four cards with a photo, the name, a line and the price |
 | 2 | Numbered rows | surface | many | Full-width rows with a number, the name, a line and the price |
-| 3 | Menu list | page | many | Two columns of rows with dotted leaders, grouped under their category headings |
+| 3 | Menu list | surface | many | Rows with a dotted line from the name to a large price, listed under each category as a label in small capitals over a rule. On the surface band, as a board on the wall (issue #357) |
 | 4 | Icon tiles | tint | few | A grid of tiles with an icon, the name and a line |
 | 5 | Grouped lists | page | many | Each category is a list that opens and closes |
 | 6 | Plate and menu | page | few | The heading, then one item large: its photograph with no frame (from edge to edge on a phone), its name, a line and its price. The rest as rows beside it, each with its name, a line and its price (issue #356) |
@@ -26033,7 +26033,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 6 | Big photo band | surface | A photo the full width, with a text card over one corner |
 | 7 | Team grid | page | The heading, then a grid of people with a photo, a name and a role |
 | 8 | A note from the owner | page | A narrow column of text, a small portrait, and the owner's name |
-| 9 | Dark band | dark | The story on the dark band, signed with the name of the owner (or the one name every site has), with a portrait in a frame (issue #356) |
+| 9 | Story, portrait and people | dark | The heading, the story and its figures behind a hairline, signed under its last paragraph with the name of the owner where the wording holds one (issue #356); the portrait at the side in a frame with one line from a client under it; then the people, each by the number of the place they take, with a name, a role and a line (issue #357) |
 | 10 | Figures and story | page | Figures in a row above a story in two columns. No photo |
 
 ### `process`

@@ -3,8 +3,8 @@ import type { LayoutMeta } from '../../../contract/section';
 export const meta: LayoutMeta = {
   type: 'hero',
   layout: 8,
-  name: 'Phone-first stack',
-  description: 'The photo on top, then the headline, two buttons the width of a phone, and the figures.',
+  name: 'Photo band, then the words',
+  description: 'A wide photograph from edge to edge, then a large headline, the buttons and the figures.',
   band: 'page',
   behaviours: ['action-bar'],
   slots: [

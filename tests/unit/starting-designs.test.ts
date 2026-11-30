@@ -315,7 +315,7 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
     const used = layoutsUsed(STARTERS);
     console.log(`The twenty starting designs use ${used.size} different layouts.`);
     expect(used.size).toBeGreaterThanOrEqual(60);
-    // Known-bad: every section on its first layout leaves one layout for each type the twenty use. Since the redesign of food/1 (issue #351) the café also carries an offers, a gallery, a location and a FAQ section, and since the redesign of food/2 (issue #356) the restaurant carries them too, so their first layouts stand here as well.
+    // Known-bad: every section on its first layout leaves one layout for each type the twenty use. Since the redesigns of food/1, beauty/1 and beauty/2 (issues #351, #353 and #357) the café, the hair salon and the barbershop also carry an offers, a gallery and a FAQ section, and since the redesign of food/2 (issue #356) the restaurant carries an offers, a gallery, a location and a FAQ section, so their first layouts stand here as well.
     const flat = STARTERS.map((starter) => withDesign(starter, (design) => design.sections.forEach((section) => (section.layout = 1))));
     expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'faq-1', 'footer-1', 'gallery-1', 'header-1', 'hero-1', 'location-1', 'offers-1', 'about-1', 'process-1'].sort());
   });
