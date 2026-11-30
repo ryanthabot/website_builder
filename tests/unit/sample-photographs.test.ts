@@ -65,10 +65,10 @@ function samplesIn(examples: unknown): { sectionId: string; path: string; sample
   return out;
 }
 
-/** The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo". */
+/** The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo", and "photos.2" the rule "photos.*": a list of photographs at the root of a section (a gallery, issue #366). */
 function ruleOf(starter: Starter, sectionId: string, path: string): FieldRule | undefined {
   const rules = sectionId === 'site' ? SITE_RULES : SECTION_RULES[starter.design.sections.find((section) => section.id === sectionId)!.type].fields;
-  return rules.find((rule) => rule.path === path.replace(/\.\d+\./g, '.*.'));
+  return rules.find((rule) => rule.path === path.replace(/\.\d+\./g, '.*.').replace(/\.\d+$/, '.*'));
 }
 
 /** What a layout's `Photo` part is given, as the path of its section's wording that it reads. */
@@ -173,6 +173,9 @@ describe('the format: a starting design may carry sample photographs (issue #350
     // Known-bad: a sample put on a headline.
     const onAHeadline = withExamples(one('home-services/2'), (sections) => void (sections.hero!.headline = { sample: 'home-services-1', alt: 'A garden' }));
     expect(await sampleFaults([onAHeadline])).toEqual(['home-services/2 hero:headline: a sample stands where the rules want no photograph', "home-services/2 hero:headline: its description is not the set's"]);
+    // Known-bad (issue #366): a list of photographs standing at the root of a section whose rules want none. The reading reads such a list by its number, as it reads "steps.0.photo".
+    const photographsOnTheQuestions = withExamples(one('creative-events/1'), (sections) => void (sections.faq!.photos = [{ sample: 'creative-events-14', alt: 'A family of four with their arms around each other on a beach' }]));
+    expect(await sampleFaults([photographsOnTheQuestions])).toEqual(['creative-events/1 faq:photos.0: a sample stands where the rules want no photograph']);
     // Known-bad: a photograph that is not in the set, and one of another industry.
     expect(await sampleFaults([withExamples(one('home-services/2'), (sections) => void (sections.hero!.photo = { sample: 'home-services-99', alt: 'A gardener in green overalls wheeling a barrow across a lawn' }))])).toEqual(['home-services/2 hero:photo: there is no photograph "home-services-99" in the sample set']);
     expect(await sampleFaults([withExamples(one('home-services/2'), (sections) => void (sections.hero!.photo = { sample: 'food-1', alt: 'A gardener in green overalls wheeling a barrow across a lawn' }))])).toEqual([

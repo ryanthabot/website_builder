@@ -122,6 +122,7 @@
         "heading": "\u201cWe looked at the gallery for an hour and forgot to eat.\u201d",
         "text": "A line from the card a couple left after their September wedding.",
         "button": { "label": "Check your date", "target": "#contact" },
+        "secondaryButton": { "label": "How a shoot goes", "target": "#process" },
         "photo": {
           "sample": "creative-events-15",
           "alt": "An open album of black-and-white photographs with loose prints beside it, in warm light",
@@ -132,7 +133,7 @@
         "heading": "Check your date",
         "intro": "Tell me the date and what you are planning. I reply the same day, and by ten the next morning at the latest.",
         "fields": { "phone": true, "service": false, "date": true, "time": false, "partySize": false, "message": true },
-        "successText": "Thank you. Your date is in my inbox and I will reply today, or by ten tomorrow morning."
+        "successText": "Got it. Your date is in my inbox and I will reply today, or by ten tomorrow morning."
       },
       "footer": {
         "tagline": "Photographs of the day you actually had.",
