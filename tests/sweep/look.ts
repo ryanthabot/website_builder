@@ -1976,7 +1976,9 @@ export function ruledCellsOf(layout: string): Numbers {
     if (title) row.titles.push(half(title.getBoundingClientRect().top));
     if (line) row.lines.push(half(line.getBoundingClientRect().top));
   }
-  return { cells: grid.children.length, rows: rows.map((row) => row.titles.length), titles: rows.map((row) => (row.titles.length > 0 ? spreadOf(row.titles) : 0)), lines: rows.map((row) => (row.lines.length > 0 ? spreadOf(row.lines) : 0)) };
+  // The spread of a row, in the page, where no helper of this file can be called: the highest less the lowest.
+  const spread = (values: number[]): number => (values.length > 0 ? Math.max(...values) - Math.min(...values) : 0);
+  return { cells: grid.children.length, rows: rows.map((row) => row.titles.length), titles: rows.map((row) => spread(row.titles)), lines: rows.map((row) => spread(row.lines)) };
 }
 
 /** What is wrong with the ruled cells of features-8: no cell read; in a row, titles that do not begin at one height, or lines that do not. */

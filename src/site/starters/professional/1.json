@@ -24,7 +24,7 @@
     "sections": {
       "header": {
         "announcement": "First calls are free: half an hour, by phone or at our desk.",
-        "button": { "label": "Book a first call", "target": "#contact" },
+        "button": { "label": "Book a call", "target": "#contact" },
         "showPhone": false
       },
       "hero": {
