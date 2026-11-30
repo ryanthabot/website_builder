@@ -1372,7 +1372,7 @@ const LOOK_264: Probe[] = [
   },
 ];
 
-/** Every reading of the look of the library, in the order of its issue: those of issue #263 and of issue #268 in the list above, then those of issue #264, of issue #266 and of issue #283, then those of issue #269, of the footer layouts (issue #267) and of hero-1's crop (issue #287). */
+/** Every reading of the look of the library, in the order of its issue: those of issue #263 and of issue #268 in the list above, then those of issue #264, of issue #266 and of issue #283, then those of issue #269, of the footer layouts (issue #267), of hero-1's crop (issue #287), of the small holes (issue #314) and of the physiotherapy clinic's layouts (issue #359). */
 PROBES.push(...LOOK_264);
 PROBES.push(...LOOK_266);
 
