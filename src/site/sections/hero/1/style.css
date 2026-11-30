@@ -9,12 +9,20 @@
 /* In the builder the label may still be the example: its mark takes the colour of its words, which can be read on the highlight. */
 .s-hero-1 .ui-eyebrow[data-sample] { text-decoration-color: var(--on-highlight); }
 .s-hero-1-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
-/* The figures stand on a hairline, each in a column of one width, so a last one never stands alone under the others. The numbers share
- * one line and the labels one top edge, whatever a label's length: each figure keeps its number in a row of its own height, and its
- * label under it at the top of the room that is left. They are numbers a visitor compares, so they line up. */
-.s-hero-1-facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-content); width: 100%; padding-block-start: var(--space-gap); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
-.s-hero-1-facts .ui-figure { grid-template-rows: auto 1fr; align-content: start; gap: var(--space-gap); }
-.s-hero-1-facts .ui-figure-value { font-variant-numeric: tabular-nums; }
+/*
+ * The figures stand on a hairline, each in a column of one width, so a last one never stands alone under the others while it fits. A value is
+ * a fact a client types, and is never broken inside a word (issue #352, its adoption: the columns took the room of a line between two figures,
+ * and held a value that did not fit by breaking it). Each figure takes a share of the row and grows to fill it with the others, parted by
+ * the small gap of the theme so that three keep the most room for their words; its value asks for its longest word (the base stylesheet
+ * gives everything in a container no least width, and a column of a grid takes its least size from what it holds), and its label wraps inside
+ * it. When that word alone is wider than a share, the figure takes that width, and the last one that no longer fits stands under the
+ * others. The numbers share one line and the labels one top edge on their row, whatever a label's length and whatever lines a value takes:
+ * the value stands at the top of its figure and the label at its foot. They are numbers a visitor compares, so they line up.
+ */
+.s-hero-1-facts { display: flex; flex-wrap: wrap; gap: var(--pad-item) var(--space-gap); width: 100%; padding-block-start: var(--space-gap); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-hero-1-facts .ui-figure { flex: 1 1 calc((100% - 2 * var(--space-gap)) / 3); min-width: min-content; grid-template-rows: 1fr auto; gap: var(--space-gap); }
+.s-hero-1-facts .ui-figure-value { min-width: min-content; font-variant-numeric: tabular-nums; overflow-wrap: normal; }
+.s-hero-1-facts .ui-figure-label { min-width: 0; overflow-wrap: anywhere; }
 .s-hero-1-media { display: grid; }
 /*
  * The photo comes at two shapes, so it is a picture that holds the image. The crop is written on the image, which is what a browser
@@ -25,9 +33,6 @@
  */
 .s-hero-1-media .ui-photo { border-radius: var(--radius-lg); }
 .s-hero-1-media .ui-photo > img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-lg); }
-
-/* A line stands between two figures. */
-.s-hero-1-facts li + li { padding-inline-start: var(--space-content); border-inline-start: var(--border-w) var(--border-style) var(--line); }
 
 @media (min-width: 880px) {
   .s-hero-1-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 45%); }

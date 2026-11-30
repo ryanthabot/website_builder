@@ -1832,20 +1832,101 @@ const stepLedgerFaults =
     ...(beside && (together as number) < (rows as number) ? [`${Number(rows) - Number(together)} of ${rows} lines do not stand beside their title`] : []),
   ];
 
-/** The figures of hero-1: how many, the top of each and the width of each. Runs in the page. */
+/**
+ * The figures of hero-1: how many; the top and the width of each; the width of the longest word of each value on one line, and how many of
+ * its words stand on two lines; the width of the row and the gap between two figures; and where the label of each begins under the top of
+ * its row. Runs in the page.
+ */
 export function figureRowOf(layout: string): Numbers {
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const round = (value: number): number => Math.round(value * 2) / 2;
-  const figures = [...root.querySelectorAll(`.s-${layout}-facts > li`)].map((figure) => figure.getBoundingClientRect());
-  return { figures: figures.length, tops: figures.map((box) => round(box.top)), widths: figures.map((box) => round(box.width)) };
+  const row = root.querySelector(`.s-${layout}-facts`)!;
+  const figures = [...row.querySelectorAll(':scope > li')].map((figure) => figure.getBoundingClientRect());
+  const top = figures.length > 0 ? Math.min(...figures.map((box) => box.top)) : 0;
+  const broken: number[] = [];
+  const words: number[] = [];
+  const labels: number[] = [];
+  const over: number[] = [];
+  for (const figure of row.querySelectorAll(':scope > li')) {
+    const value = figure.querySelector('.ui-figure-value')!;
+    const text = value.textContent ?? '';
+    const node = value.firstChild;
+    let count = 0;
+    let longest = 0;
+    if (node) {
+      // Each word is read on its own: a word that stands on two lines gives a box on each, and its width is read in a copy that cannot wrap.
+      const probe = document.createElement('span');
+      probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+      value.appendChild(probe);
+      for (const word of text.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        if (new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1) count += 1;
+        probe.textContent = word[0];
+        longest = Math.max(longest, probe.getBoundingClientRect().width);
+      }
+      probe.remove();
+    }
+    broken.push(count);
+    words.push(round(longest));
+    labels.push(round(figure.querySelector('.ui-figure-label')!.getBoundingClientRect().top - top));
+    // A word that is neither broken nor given room stands past the edge of its figure: how far, in px.
+    over.push(round(Math.max(0, value.scrollWidth - value.clientWidth)));
+  }
+  return {
+    figures: figures.length,
+    tops: figures.map((box) => round(box.top)),
+    widths: figures.map((box) => round(box.width)),
+    broken,
+    words,
+    room: round(row.clientWidth),
+    gap: parseFloat(getComputedStyle(row).columnGap) || 0,
+    labels,
+    over,
+  };
 }
 
-/** What is wrong with the figures of a hero: none, one that stands under the others, or ones not of one width. */
+/** The figures on the rows of a hero: for each row, the places of its figures, in the order of the page. */
+const figureRows = (tops: number[]): number[][] => [...new Set(tops)].map((top) => tops.flatMap((one, at) => (one === top ? [at] : [])));
+
+/**
+ * What is wrong with the figures of a hero: none; figures that do not stand on one row, or are not of one width on their row.
+ * A figure whose longest word alone is wider than a share of the row cannot stand on the row of the others unless its word is broken, and a
+ * value is never broken inside a word (`figureWordFaults`): such a figure stands under the others, as wide as the others or wider, and
+ * that is not a fault. Before the readings were taught (issue #352, its adoption), the equal columns held the figures on one row by breaking
+ * the values of the library's own wording.
+ */
 const figureRowFaults =
-  ({ figures, tops, widths }: Numbers): string[] => [
+  ({ figures, tops, widths, words, room, gap }: Numbers): string[] => {
+    if ((figures as number) === 0) return ['no figure was found under the layout (0 read)'];
+    const count = figures as number;
+    const share = ((room as number | undefined ?? 0) - (gap as number | undefined ?? 0) * (count - 1)) / count;
+    const tooWide = ((words as number[] | undefined) ?? []).some((word) => word > share);
+    const wrong: string[] = [];
+    const rows = figureRows(tops as number[]);
+    if (rows.length > 1 && !tooWide) wrong.push(`the figures do not stand on one row: their tops lie at ${list(tops as number[])}px`);
+    for (const row of rows) {
+      const ofRow = row.map((at) => (widths as number[])[at]!);
+      if (spread(ofRow) > 1) wrong.push(`the figures of one row are not of one width: ${list(ofRow)}px`);
+    }
+    return wrong;
+  };
+
+/**
+ * What is wrong with the words of the figures of a hero: a value broken inside a word, a value standing past the edge of its figure, and labels
+ * that do not stand on one top edge on their row. A value is a fact a client types, of at most twelve characters, and a label may be as long
+ * as its rule allows: a label wraps inside its figure, and the labels of a row stand under values of one line or of two.
+ */
+const figureWordFaults =
+  ({ figures, tops, broken, over, labels }: Numbers): string[] => [
     ...((figures as number) === 0 ? ['no figure was found under the layout (0 read)'] : []),
-    ...(spread(tops as number[]) > 1 ? [`the figures do not stand on one row: their tops lie at ${list(tops as number[])}px`] : []),
-    ...(spread(widths as number[]) > 1 ? [`the figures are not of one width: ${list(widths as number[])}px`] : []),
+    ...(broken as number[]).flatMap((count, at) => (count > 0 ? [`the value of figure ${at + 1} is broken inside a word: ${count} word${count === 1 ? '' : 's'} stand${count === 1 ? 's' : ''} on two lines`] : [])),
+    ...((over as number[] | undefined) ?? []).flatMap((px, at) => (px > 1 ? [`the value of figure ${at + 1} stands ${px}px past the edge of its figure`] : [])),
+    ...figureRows(tops as number[]).flatMap((row) => {
+      const ofRow = row.map((at) => (labels as number[])[at]!);
+      return spread(ofRow) > 1 ? [`the labels of one row do not stand on one top edge: ${list(ofRow)} under the top of the row`] : [];
+    }),
   ];
 
 /**
@@ -1880,6 +1961,52 @@ const LOOK_352: Probe[] = [
   })),
 ];
 PROBES.push(...LOOK_352);
+
+/*
+ * Issue #352, the adoption of the redesign by its builder: the words of the values of hero-1. The equal columns of the redesign held a value that
+ * did not fit by breaking it inside a word. With the library's own wording ("Test 0", "Test 1", "Test 2") under Sunlit on the gallery's page,
+ * the second figure and the third stood on two lines as "Tes" "t 1", at 1280px and at 390px, where before the redesign each stood on one line,
+ * as wide as its words; with the long wording every word of every value was broken. And the labels of a row stood on one top edge only while
+ * every value took the same number of lines. Every blank design opens on this hero. The numbers are what `figureRowOf` gave before the fix
+ * (read on 30 November 2026 by artifacts/redesign-home-services-1/figures.mjs and by this reading).
+ */
+const BROKEN_BEFORE: Record<string, Numbers> = {
+  'default at 1280': { figures: 3, tops: [466.5, 466.5, 466.5], widths: [153.5, 153.5, 153.5], broken: [0, 1, 1], words: [109, 109, 109], room: 557, gap: 48, labels: [126, 126, 126], over: [0, 0, 0] },
+  'default at 390': { figures: 3, tops: [301.5, 301.5, 301.5], widths: [95.5, 95.5, 95.5], broken: [0, 1, 1], words: [65.5, 65.5, 65.5], room: 350, gap: 32, labels: [43, 75, 75], over: [0, 0, 0] },
+  'long at 1280': { figures: 3, tops: [1220, 1220, 1220], widths: [153.5, 153.5, 153.5], broken: [2, 2, 2], words: [188, 188, 188], room: 557, gap: 48, labels: [232.5, 232.5, 232.5], over: [0, 0, 0] },
+  'long at 390': { figures: 3, tops: [770.5, 770.5, 770.5], widths: [95.5, 95.5, 95.5], broken: [2, 2, 2], words: [113, 113, 113], room: 350, gap: 32, labels: [139, 139, 139], over: [0, 0, 0] },
+};
+/** How many faults `figureWordFaults` says of each. */
+const BROKEN_BEFORE_FAULTS: Record<string, number> = { 'default at 1280': 2, 'default at 390': 3, 'long at 1280': 3, 'long at 390': 3 };
+/**
+ * The first cure, which took the breaking away and gave the word no room: whole words stood past the edge of their figures, by 34px at 1280px
+ * and by 17px at 390px with the long wording under Sunlit (read by artifacts/redesign-home-services-1/figures.mjs). The base stylesheet gives
+ * everything in a container no least width, so a value asked for nothing; it asks for its longest word now.
+ */
+const OVERFLOWING: Record<string, Numbers> = {
+  'long at 1280': { figures: 3, tops: [1220, 1220, 1220], widths: [153.5, 153.5, 153.5], broken: [0, 0, 0], words: [188, 188, 188], room: 557, gap: 48, labels: [126, 126, 126], over: [34.5, 34.5, 34.5] },
+  'long at 390': { figures: 3, tops: [770.5, 770.5, 770.5], widths: [95.5, 95.5, 95.5], broken: [0, 0, 0], words: [113, 113, 113], room: 350, gap: 32, labels: [75, 75, 75], over: [17.5, 17.5, 17.5] },
+};
+/** A figure that stands under the others although each word of its value would fit a share of the row: a fault, as before the reading was taught. What it gave on the Plumber's own page before its redesign. */
+const WRAPPED_FOR_NOTHING: Numbers = { figures: 3, tops: [291, 291, 340], widths: [94, 94, 94], broken: [0, 0, 0], words: [65.5, 65.5, 65.5], room: 350, gap: 32, labels: [36, 36, 88] };
+/** A figure that stands under the others because its longest word alone is wider than a share of the row: not a fault, for the other way is a broken word. What the reading gives with the long wording under Sunlit at 390px after the fix: two figures on the first row, the third under them. */
+const WRAPPED_BY_NECESSITY: Numbers = { figures: 3, tops: [770.5, 770.5, 932], widths: [169.5, 169.5, 350], broken: [0, 0, 0], words: [113, 113, 113], room: 350, gap: 11.2, labels: [75, 75, 205], over: [0, 0, 0] };
+
+const LOOK_352_ADOPTION: Probe[] = ([1280, 390] as const).flatMap((width): Probe[] =>
+  (['default', 'long'] as const).map((size): Probe => ({
+    layout: 'hero-1', width, size, issue: 352, title: 'no value of a figure is broken inside a word or stands past its figure, and the labels of a row stand on one top edge', probe: figureRowOf, faults: figureWordFaults,
+    knownBad: [{ numbers: BROKEN_BEFORE[`${size} at ${width}`]!, faults: BROKEN_BEFORE_FAULTS[`${size} at ${width}`]! }, ...(OVERFLOWING[`${size} at ${width}`] ? [{ numbers: OVERFLOWING[`${size} at ${width}`]!, faults: 3 }] : [])],
+  })),
+);
+// The reading of the row, taught, on the page of the long wording, where a figure cannot fit unbroken and stands under the others under each of the ten themes: one that would fit and stands under them is still a fault.
+LOOK_352_ADOPTION.push({
+  layout: 'hero-1', width: 390, size: 'long', issue: 352, title: 'a figure stands under the others only when its longest word alone is wider than a share of the row: the reading tells one from the other', probe: figureRowOf, faults: figureRowFaults,
+  knownBad: [
+    { numbers: WRAPPED_FOR_NOTHING, faults: 1 },
+    { numbers: WRAPPED_BY_NECESSITY, faults: 0 },
+  ],
+});
+PROBES.push(...LOOK_352_ADOPTION);
 
 /*
  * Issue #314, item 27 of #245: the quiet button (`.ui-btn-ghost`, whose side room is half a button's) stood 39px wide with a label of two
