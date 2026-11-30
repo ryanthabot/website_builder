@@ -387,7 +387,7 @@ export default defineConfig({
 });
 ```
 
-`wrangler.jsonc`. `database_id` stays a placeholder until the owner creates the database. Local work does not need a real one.
+`wrangler.jsonc`. `database_id` is the id of the owner's database, the one 5.1 creates with `npx wrangler d1 create website-creator` (issue #345): an identifier and not a secret. Local work does not need a real one. `MAIL_FROM` is Resend's test sender, which reaches the owner's own address alone until a domain is verified. `ADMIN_NOTIFY_EMAIL` is never a plain variable here: the owner sets it as a secret in the Worker's settings (5.1), which a deploy never removes, where an empty plain variable would overwrite it or be overwritten. `tests/unit/wrangler-config.test.ts` reads the file against this block, line for line, and holds that the file is ready for the first deploy (issue #345).
 
 ```jsonc
 {
@@ -396,14 +396,14 @@ export default defineConfig({
   "main": "src/server/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/d/*", "/admin", "/admin/*"]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "website-creator",
-      "database_id": "REPLACE_WITH_DATABASE_ID",
+      "database_id": "6784b3c8-02b6-4025-9386-584621fd8145",
       "migrations_dir": "migrations"
     }
   ],
@@ -419,7 +419,7 @@ export default defineConfig({
     "ENV": "production",
     "TURNSTILE_SITE_KEY": "",
     "TURNSTILE_EXPECTED_HOST": "",
-    "ADMIN_NOTIFY_EMAIL": ""
+    "MAIL_FROM": "onboarding@resend.dev"
   }
 }
 ```
