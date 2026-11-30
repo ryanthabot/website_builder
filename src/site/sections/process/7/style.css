@@ -9,7 +9,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-gap);
-  padding-block: var(--space-content);
+  padding-block: calc(var(--space-content) * 0.75);
   border-block-start: var(--border-w) var(--border-style) var(--line-strong);
   counter-increment: step;
 }

@@ -1834,6 +1834,135 @@ export const targetFaults =
 /** What `targetSize` gave for header-8 on main before the fix, at 390px under Sunlit: the link of the logo alone, 32px square. */
 export const KNOWN_BAD_TARGETS: Numbers = { targets: 9, narrowest: 32, shortest: 32 };
 
+// ---------- Issue #351: the layouts redesigned in place for the café ----------
+
+/**
+ * The photograph of hero-3 at 1280px against its section: how far it stands under the top of the section, how far short of
+ * its right edge, how far short of its end, and how far the words lie over it. Runs in the page.
+ */
+export function frameOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const section = root.getBoundingClientRect();
+  const style = getComputedStyle(root);
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const photo = root.querySelector('.ui-photo')!.getBoundingClientRect();
+  const words = root.querySelector(`.s-${layout}-words`)!.getBoundingClientRect();
+  return {
+    above: round(photo.top - section.top),
+    right: round(section.right - photo.right),
+    below: round(section.bottom - photo.bottom),
+    over: round(Math.max(0, Math.min(words.right, photo.right) - Math.max(words.left, photo.left))),
+    borderTop: parseFloat(style.borderTopWidth),
+    borderBottom: parseFloat(style.borderBottomWidth),
+  };
+}
+
+/** What is wrong with the photograph of hero-3 on a desk: a band of the section standing over it, right of it or under it, and the words lying over it. What a theme itself draws at the edge of a band is let through, as `bandFaults` lets it. */
+const frameFaults = ({ above, right, below, over, borderTop, borderBottom }: Numbers): string[] => [
+  ...((above as number) - Number(borderTop ?? 0) > 1 ? [`${Number(above) - Number(borderTop ?? 0)}px of the section stands over the photograph`] : []),
+  ...((right as number) > 1 ? [`the photograph ends ${(right as number)}px short of the right edge of the section`] : []),
+  ...((below as number) - Number(borderBottom ?? 0) > 1 ? [`${Number(below) - Number(borderBottom ?? 0)}px of the section stands under the photograph`] : []),
+  ...((over as number) > 1 ? [`the words lie ${(over as number)}px over the photograph`] : []),
+];
+
+/**
+ * The photograph of hero-3 on a phone: how far it stands under the top of the section, and how far the words stand under
+ * it (negative: the words lie over the photograph). Runs in the page.
+ */
+export function stackOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const section = root.getBoundingClientRect();
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const photo = root.querySelector('.ui-photo')!.getBoundingClientRect();
+  const words = root.querySelector(`.s-${layout}-words`)!.getBoundingClientRect();
+  return { above: round(photo.top - section.top), under: round(words.top - photo.bottom), borderTop: parseFloat(getComputedStyle(root).borderTopWidth) };
+}
+
+/** What is wrong with the photograph of hero-3 on a phone: a band of the section over it, and the words lying over it. */
+const stackFaults = ({ above, under, borderTop }: Numbers): string[] => [
+  ...((above as number) - Number(borderTop ?? 0) > 1 ? [`${Number(above) - Number(borderTop ?? 0)}px of the section stands over the photograph`] : []),
+  ...((under as number) < -1 ? [`the words stand ${Math.abs(under as number)}px over the photograph`] : []),
+];
+
+/**
+ * The steps of process-7: how many there are, where the title of each begins, and where the line of each begins, from the
+ * left edge of the list. The numbers stand in a column of their own, so on a desk the titles begin at one place and the
+ * lines at another; on a phone the line begins under its title. Runs in the page.
+ */
+export function stepColumnsOf(layout: string): Numbers {
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const list = document.querySelector(`[class^="s-${layout} "] .s-${layout}-list`)!;
+  const left = list.getBoundingClientRect().left;
+  const steps = [...list.querySelectorAll(`.s-${layout}-step`)];
+  return {
+    steps: steps.length,
+    titles: steps.map((step) => round(step.querySelector(`.s-${layout}-title`)!.getBoundingClientRect().left - left)),
+    lines: steps.map((step) => round(step.querySelector(`.s-${layout}-text`)!.getBoundingClientRect().left - left)),
+  };
+}
+
+/** What is wrong with the steps of process-7: titles that do not begin at one place, lines that do not begin at one place, and a phone whose line begins beside its title. */
+const stepColumnFaults =
+  (phone: boolean) =>
+  ({ steps, titles, lines }: Numbers): string[] => {
+    const wrong: string[] = [];
+    if ((steps as number) === 0) return ['no step was found in the layout (0 read)'];
+    if (spread(titles as number[]) > 1) wrong.push(`the titles of the steps do not begin at one place: ${list(titles as number[])}`);
+    if (spread(lines as number[]) > 1) wrong.push(`the lines of the steps do not begin at one place: ${list(lines as number[])}`);
+    if (phone && Math.abs((titles as number[])[0]! - (lines as number[])[0]!) > 1) wrong.push(`on a phone the line of a step begins ${(lines as number[])[0]}px from the edge of the list, where its title begins ${(titles as number[])[0]}px`);
+    return wrong;
+  };
+
+/**
+ * The note of about-8: how wide it is, the width and the height of its portrait, and whether the name stands beside the
+ * portrait (1) or under it (0). Runs in the page.
+ */
+export function letterOf(layout: string): Numbers {
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const note = root.querySelector(`.s-${layout}-note`)!.getBoundingClientRect();
+  const portrait = root.querySelector('.ui-photo')!.getBoundingClientRect();
+  const name = root.querySelector(`.s-${layout}-name`)!.getBoundingClientRect();
+  const centre = name.top + name.height / 2;
+  return { width: round(note.width), portrait: [round(portrait.width), round(portrait.height)], beside: centre >= portrait.top && centre <= portrait.bottom ? 1 : 0 };
+}
+
+/** What is wrong with the note of about-8: wider than a page of 42rem, a portrait that is not four by five, and a name that does not stand beside the portrait. */
+const letterFaults = ({ width, portrait, beside }: Numbers): string[] => [
+  ...((width as number) > 42 * 16 + 1 ? [`the note is ${width}px wide, where a page is ${42 * 16}px`] : []),
+  ...((portrait as number[])[0]! === 0 || (portrait as number[])[1]! === 0 ? ['no portrait was found in the layout (0 read)'] : []),
+  ...((portrait as number[])[0]! > 0 && Math.abs((portrait as number[])[1]! / (portrait as number[])[0]! - 1.25) > 0.02 ? [`the portrait is ${(portrait as number[])[0]}px by ${(portrait as number[])[1]}px, not four by five`] : []),
+  ...((beside as number) === 0 ? ['the name does not stand beside the portrait'] : []),
+];
+
+/**
+ * Issue #351: the three layouts redesigned in place for the first design of `food`, each on the gallery's page at the width
+ * its note names. Their known-bads are planted: each layout stood right under the reading before its redesign, or the
+ * reading is new, so the numbers are what the reading would give with the fault put back.
+ */
+const LOOK_351: Probe[] = [
+  {
+    // Before the redesign hero-3 drew no photograph; the numbers are of a photograph kept inside the container with the room of the section around it.
+    layout: 'hero-3', width: 1280, issue: 351, title: 'the photograph stands at the top of the section and at its right edge, and the words never lie over it', probe: frameOf, faults: frameFaults,
+    knownBad: { numbers: { above: 120, right: 40, below: 120, over: 0, borderTop: 0, borderBottom: 0 }, faults: 3 },
+  },
+  {
+    layout: 'hero-3', width: 390, issue: 351, title: 'the photograph stands at the top of the section, and the words stand under it, never over it', probe: stackOf, faults: stackFaults,
+    knownBad: { numbers: { above: 52, under: -120, borderTop: 0 }, faults: 2 },
+  },
+  ...([1280, 390] as const).map((width): Probe => ({
+    // Before the redesign each step was a list item with its number inside the row, and a title and a line that began at one place: the fault is planted with titles and lines that do not line up.
+    layout: 'process-7', width, issue: 351, title: 'the titles of the steps begin at one place, and the lines at one place; on a phone under the title', probe: stepColumnsOf, faults: stepColumnFaults(width === 390),
+    knownBad: { numbers: width === 1280 ? { steps: 4, titles: [64, 64, 200, 64], lines: [420, 420, 420, 560] } : { steps: 4, titles: [0, 0, 48, 0], lines: [0, 0, 24, 0] }, faults: 2 },
+  })),
+  {
+    // Before the redesign the note stood on a narrow column with a round avatar: the fault is planted with a note as wide as the container and a square avatar under the name.
+    layout: 'about-8', width: 1280, issue: 351, title: 'the note is no wider than a page, its portrait is four by five, and the name stands beside it', probe: letterOf, faults: letterFaults,
+    knownBad: { numbers: { width: 1080, portrait: [64, 64], beside: 0 }, faults: 3 },
+  },
+];
+PROBES.push(...LOOK_351);
+
 /**
  * Prepares the built page of a reading that needs one (issue #314): serves the project of the fixture with the layout of the
  * probe in the place of its type, under the theme, and opens it. Given by `look.spec.ts`, which loads the generator through Vite.
