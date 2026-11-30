@@ -1843,5 +1843,77 @@
     "bytes": 73874,
     "sha256": "e0f61360d43f0f717ce9c9b1ef0c5e5882da3d5c768779d79ab3071bc2c06814",
     "source": "https://unsplash.com/photos/two-people-learning-together-at-a-wooden-table-JZXGFdD6UDk"
+  },
+  {
+    "name": "teaching-9",
+    "alt": "Hands playing a grand piano from an open book of sheet music",
+    "width": 960,
+    "height": 1440,
+    "bytes": 109928,
+    "sha256": "d02b4328d01da66f4643588a44ec1f043070db646700b5bc21d64a89338810ad",
+    "source": "https://unsplash.com/photos/hands-playing-piano-with-a-note-0o66u75lFNA"
+  },
+  {
+    "name": "teaching-10",
+    "alt": "A man's hands spread over the keys of a wooden upright piano",
+    "width": 960,
+    "height": 1152,
+    "bytes": 76122,
+    "sha256": "15b043ce50ab7ae0b10b17df7ab46cd6ef3ee55ab285f9a8c16fd2996ec38e68",
+    "source": "https://unsplash.com/photos/person-wearing-silver-link-bracelet-round-analog-watch-o3xm7jAUp2I"
+  },
+  {
+    "name": "teaching-11",
+    "alt": "A teacher's hands guiding a girl's fingers on a keyboard, sheet music open",
+    "width": 1200,
+    "height": 800,
+    "bytes": 57960,
+    "sha256": "84f18eb99b480600e5d6fa26a6dd9f99f8046ca49e8f83ab68b76048557d50d5",
+    "source": "https://unsplash.com/photos/a-woman-and-a-little-girl-playing-a-piano-aOLDCqOEFDo"
+  },
+  {
+    "name": "teaching-12",
+    "alt": "A woman and a toddler at a digital piano by a bright window",
+    "width": 1200,
+    "height": 801,
+    "bytes": 94248,
+    "sha256": "3eb97c348861ff3997e8fc3267b16416d030a21595ebef373b5b3acf90d67a6c",
+    "source": "https://unsplash.com/photos/woman-and-child-playing-piano-7kck7rSl_Bo"
+  },
+  {
+    "name": "teaching-13",
+    "alt": "A wooden upright piano in a bright living room with a small Christmas tree",
+    "width": 960,
+    "height": 720,
+    "bytes": 75952,
+    "sha256": "5e09ba4c4f8c3cb27ddb57a8de7560d8a468f63cf4f9b258e1d2ffa55db8604e",
+    "source": "https://unsplash.com/photos/brown-wooden-bench-beside-green-plant-EcE80JehiOs"
+  },
+  {
+    "name": "teaching-14",
+    "alt": "A wooden upright piano with plants on top and a black chair, children's paintings on the wall",
+    "width": 960,
+    "height": 640,
+    "bytes": 84282,
+    "sha256": "baa38dc2565526d013d113656b02ee219c28a169dd257860949be7d6e24bf3b7",
+    "source": "https://unsplash.com/photos/black-leather-chair-beside-brown-wooden-upright-piano-2vUre2OOCI4"
+  },
+  {
+    "name": "teaching-15",
+    "alt": "A studio with two grand pianos by tall windows, a man at the second",
+    "width": 1200,
+    "height": 801,
+    "bytes": 61974,
+    "sha256": "98c961a93b99852cb5a2e4062d8b8e594d800c0f263bbbd2e6bb7aa9cdb4eba5",
+    "source": "https://unsplash.com/photos/a-person-playing-the-piano-wLWeoh9QpNU"
+  },
+  {
+    "name": "teaching-16",
+    "alt": "A grand piano in a library lined with bookshelves",
+    "width": 1200,
+    "height": 900,
+    "bytes": 121766,
+    "sha256": "1dafd811bc2620ee735fe88e833ebffd62754c9301e3032cec169abebd0f85b1",
+    "source": "https://unsplash.com/photos/a-room-with-a-piano-bookshelves-and-a-window-FrN6awHdQfM"
   }
 ]
