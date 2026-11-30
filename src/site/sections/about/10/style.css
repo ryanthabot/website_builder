@@ -49,8 +49,14 @@
 
 @media (min-width: 760px) {
   .s-about-10-figure + .s-about-10-figure { border-inline-start: var(--border-w) var(--border-style) var(--line); padding-inline-start: var(--space-content); }
-  /* The people stand two abreast. */
+  /* The people stand two abreast. A last person alone under a full row takes the whole row, what they do and their name at the start and their line beside it, so no cell stands empty. */
   .s-about-10-team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-about-10-person:last-child:nth-child(odd):not(:only-child) {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-areas: 'portrait who bio';
+  }
+  .s-about-10-person:last-child:nth-child(odd):not(:only-child) .s-about-10-bio { padding-inline-start: var(--space-section); }
 }
 
 @media (min-width: 880px) {

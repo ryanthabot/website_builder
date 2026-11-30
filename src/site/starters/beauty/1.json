@@ -23,7 +23,7 @@
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Prices on this page. No surprises at the desk.",
+        "announcement": "Prices on this page. No surprises.",
         "button": { "label": "Book a time", "target": "#contact" },
         "showPhone": false
       },

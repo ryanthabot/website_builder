@@ -549,7 +549,7 @@ const KNOWN_BAD_LOGOS: Numbers = { logos: 7, perRow: [3, 3, 1], first: 115, last
  */
 export function rowsOf(layout: string): Numbers {
   // The last word of the class of the grid: ".s-about-4-values" is "values".
-  const grids: Record<string, string> = { 'about-4': 'values', 'about-7': 'grid', 'faq-4': 'groups', 'features-6': 'groups', 'pricing-9': 'grid' };
+  const grids: Record<string, string> = { 'about-4': 'values', 'about-7': 'grid', 'about-10': 'team', 'faq-4': 'groups', 'features-6': 'groups', 'pricing-9': 'grid' };
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const grid = root.querySelector(`.s-${layout}-${grids[layout]}`)!;
   const box = grid.getBoundingClientRect();
@@ -1875,3 +1875,79 @@ export async function read(page: Page, probe: Probe, theme: string, built?: Buil
   const numbers = (await page.evaluate(probe.probe, probe.layout)) as Numbers;
   return { numbers, faults: probe.faults(numbers) };
 }
+
+// ---------- Issue #353: the redesign of the hair salon template (beauty/1): the head of hero-5, and the figures and the people of about-10 ----------
+
+/**
+ * The head of hero-5 against its photograph: where the photograph begins against the column of the words (0 when it begins there), where it ends
+ * against the right edge of the window (0 when it runs off it), how far the sentence and the buttons stand from the last line of the headline (0
+ * when they stand on it, and 0 where there is no such column), and the room between the head and the photograph. Runs in the page.
+ */
+export function heroHeadOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const text = root.querySelector(`.s-${layout}-text`)!.getBoundingClientRect();
+  const side = root.querySelector(`.s-${layout}-side`);
+  const beside = side?.getBoundingClientRect();
+  const photo = root.querySelector(`.s-${layout}-photo img`)!.getBoundingClientRect();
+  return {
+    column: round(photo.left - text.left),
+    edge: round(document.documentElement.clientWidth - photo.right),
+    foot: beside ? round(Math.abs(beside.bottom - text.bottom)) : 0,
+    room: round(photo.top - (beside ? Math.max(text.bottom, beside.bottom) : text.bottom)),
+  };
+}
+
+/**
+ * What is wrong with the head of hero-5: a photograph that does not begin at the column of the words or does not run off the right edge; one
+ * that touches the head; and, on a wide page (`aligned`), a sentence and buttons that do not stand on the last line of the headline.
+ */
+const heroHeadFaults =
+  (aligned: boolean) =>
+  ({ column, edge, foot, room }: Numbers): string[] => [
+    ...(Math.abs(column as number) > 1 ? [`the photograph begins ${Math.abs(column as number)}px ${Number(column) > 0 ? 'right of' : 'left of'} the column of the words`] : []),
+    ...(Math.abs(edge as number) > 1 ? [`the photograph ends ${Math.abs(edge as number)}px ${Number(edge) > 0 ? 'short of' : 'past'} the right edge of the window`] : []),
+    ...(aligned && (foot as number) > 1 ? [`the sentence and the buttons stand ${foot}px from the last line of the headline`] : []),
+    ...((room as number) < 8 ? [`the photograph stands ${room}px under the head: they touch`] : []),
+  ];
+
+/** The figures of about-10 on their ruled bar: how many, the top of each and the width of each. Runs in the page. */
+export function figureBarOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const figures = [...root.querySelectorAll(`.s-${layout}-figures > li`)].map((figure) => figure.getBoundingClientRect());
+  return { figures: figures.length, tops: figures.map((box) => round(box.top)), widths: figures.map((box) => round(box.width)) };
+}
+
+/** What is wrong with the figures on their bar: none, one that stands under the others, or ones not of one width. */
+const figureBarFaults = ({ figures, tops, widths }: Numbers): string[] => [
+  ...((figures as number) === 0 ? ['no figure was found on the bar (0 read)'] : []),
+  ...(spread(tops as number[]) > 1 ? [`the figures do not stand on one row: their tops lie at ${list(tops as number[])}px`] : []),
+  ...(spread(widths as number[]) > 1 ? [`the figures are not of one width: ${list(widths as number[])}px`] : []),
+];
+
+/**
+ * The readings of issue #353, under the ten themes: the head of hero-5 at 1280px and at 390px, and the figures and the people of about-10. Their
+ * known-bads are planted, each a number read in a round of looking at the template's own page (artifacts/redesign/beauty-1/pictures.mjs):
+ * the photograph of the hero stood against its head in the first round; the third figure stood alone under the other two on a phone; and with three
+ * people the third stood alone in a row of two in the second round.
+ */
+const LOOK_353: Probe[] = [
+  ...([1280, 390] as const).map((width): Probe => ({
+    layout: 'hero-5', width, issue: 353, title: 'the photograph begins at the column of the words, runs off the right edge and stands a room under the head', probe: heroHeadOf, faults: heroHeadFaults(width === 1280),
+    knownBad: [
+      { numbers: { column: 0, edge: 0, foot: 0, room: 0 }, faults: 1 },
+      { numbers: { column: 20, edge: 0, foot: 0, room: 32 }, faults: 1 },
+      ...(width === 1280 ? [{ numbers: { column: 0, edge: 0, foot: 38, room: 48 }, faults: 1 }] : []),
+    ],
+  })),
+  ...([1280, 390] as const).map((width): Probe => ({
+    layout: 'about-10', width, issue: 353, title: 'the figures stand on one row, each as wide as the others', probe: figureBarOf, faults: figureBarFaults,
+    knownBad: { numbers: width === 390 ? { figures: 3, tops: [409, 409, 464], widths: [95, 95, 350] } : { figures: 3, tops: [409, 409, 464], widths: [350, 350, 350] }, faults: width === 390 ? 2 : 1 },
+  })),
+  {
+    layout: 'about-10', width: 1280, issue: 353, title: 'the people close around their count: no row leaves an empty cell at one of its ends', probe: rowsOf, faults: rowFaults,
+    knownBad: { numbers: { items: 3, perRow: [2, 1], widths: [509, 509, 509], before: [0, 0], after: [0, 611] }, faults: 1 },
+  },
+];
+PROBES.push(...LOOK_353);
