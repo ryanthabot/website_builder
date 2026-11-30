@@ -4,7 +4,7 @@ export const meta: LayoutMeta = {
   type: 'hero',
   layout: 7,
   name: 'Slideshow',
-  description: 'The photo in two framings that cross-fade, and a solid bar under it holding the words.',
+  description: 'The photo in two framings that cross-fade, and a solid bar under it with the words.',
   band: 'dark',
   behaviours: ['action-bar'],
   slots: [

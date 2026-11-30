@@ -49,10 +49,12 @@ export default function Offers5({ section, content, ctx }: LayoutProps) {
   const marked = items.findIndex((item) => item.highlighted);
   const row = ({ item, index }: Entry) => {
     const description = shown(item.description);
-    const tags = item.tags ?? [];
+    // The first tag of an item stands in the column at the left of its row, in tabular numerals: the hour of a class, the number of a session. The rest follow its line.
+    const [when, ...tags] = item.tags ?? [];
     const price = item.price ? priceText(item.price) : undefined;
     return (
       <li class="s-offers-5-item" key={index}>
+        {shown(when) ? <p class="s-offers-5-when">{when}</p> : null}
         <p class="s-offers-5-name">{item.name}</p>
         {price ? (
           <p class={`s-offers-5-price${index === marked ? ' s-offers-5-marked' : ''}`}>
@@ -76,31 +78,44 @@ export default function Offers5({ section, content, ctx }: LayoutProps) {
   };
   return (
     <Section section={section} meta={meta}>
+      {/*
+        Three parts: the heading and its sentence, the lists, and the foot with the note and the button. On a phone they stand in that
+        order. From 880px the heading and the foot stand at the left, in view while the lists scroll, and the lists at the right: a
+        timetable is read down, and the words that introduce it stay beside it (issue #360).
+      */}
       <Container class="s-offers-5-inner">
-        <SectionHeading id={section.id} section={section} ctx={ctx} heading={offers.heading} intro={offers.intro} />
-        {/* The items with no category stand in a list that is always open, before the categories. */}
-        {loose ? <ul class="s-offers-5-list s-offers-5-loose">{loose.entries.map(row)}</ul> : null}
-        {/* Each category is a box a visitor opens and closes, and its control is the name of the category. The first
-            stands open. It works with no script. */}
-        {named.map((group, at) => (
-          <details class="s-offers-5-group" open={at === 0 ? true : undefined} key={group.name}>
-            <summary class="s-offers-5-toggle">
-              <h3 class="s-offers-5-group-name">{group.name}</h3>
-              <Icon name="plus" class="s-offers-5-icon" />
-            </summary>
-            <ul class="s-offers-5-list">{group.entries.map(row)}</ul>
-          </details>
-        ))}
-        {footnote || offers.cta ? (
-          <div class="s-offers-5-foot">
-            {footnote ? (
-              <p class="s-offers-5-note" {...isSample(ctx, section.id, 'footnote', footnote)}>
-                {footnote}
-              </p>
+        <div class="s-offers-5-side">
+          <div class="s-offers-5-aside">
+            <div class="s-offers-5-head">
+              <SectionHeading id={section.id} section={section} ctx={ctx} heading={offers.heading} intro={offers.intro} />
+            </div>
+            {footnote || offers.cta ? (
+              <div class="s-offers-5-foot">
+                {footnote ? (
+                  <p class="s-offers-5-note" {...isSample(ctx, section.id, 'footnote', footnote)}>
+                    {footnote}
+                  </p>
+                ) : null}
+                {offers.cta ? <Button href={address(ctx, offers.cta.target)}>{offers.cta.label}</Button> : null}
+              </div>
             ) : null}
-            {offers.cta ? <Button href={address(ctx, offers.cta.target)}>{offers.cta.label}</Button> : null}
           </div>
-        ) : null}
+        </div>
+        <div class="s-offers-5-body">
+          {/* The items with no category stand in a list that is always open, before the categories. */}
+          {loose ? <ul class="s-offers-5-list s-offers-5-loose">{loose.entries.map(row)}</ul> : null}
+          {/* Each category is a box a visitor opens and closes, and its control is the name of the category. The first
+              stands open. It works with no script. */}
+          {named.map((group, at) => (
+            <details class="s-offers-5-group" open={at === 0 ? true : undefined} key={group.name}>
+              <summary class="s-offers-5-toggle">
+                <h3 class="s-offers-5-group-name">{group.name}</h3>
+                <Icon name="plus" class="s-offers-5-icon" />
+              </summary>
+              <ul class="s-offers-5-list">{group.entries.map(row)}</ul>
+            </details>
+          ))}
+        </div>
       </Container>
     </Section>
   );

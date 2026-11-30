@@ -1,4 +1,32 @@
-.s-offers-5-inner { display: grid; gap: var(--space-content); }
+/*
+ * Three parts in one grid: the heading, the lists and the foot. On a phone they stand one under another: the side and its inner box make
+ * no box of their own, and the heading and the foot are laid out as if they stood straight in the grid. From 880px the heading and the
+ * foot stand at the left, in one box that stays in view while the lists scroll, and the lists take the rest of the row: a timetable is read down.
+ */
+.s-offers-5-inner {
+  display: grid;
+  grid-template-areas:
+    "head"
+    "body"
+    "foot";
+  align-content: start;
+  align-items: start;
+  gap: var(--space-content);
+}
+.s-offers-5-side, .s-offers-5-aside { display: contents; }
+.s-offers-5-head { grid-area: head; }
+.s-offers-5-body { grid-area: body; display: grid; }
+.s-offers-5-foot { grid-area: foot; display: grid; justify-items: start; gap: var(--space-gap); }
+
+@media (min-width: 880px) {
+  .s-offers-5-inner {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-areas: "side body";
+    column-gap: var(--space-section);
+  }
+  .s-offers-5-side { display: block; grid-area: side; align-self: stretch; }
+  .s-offers-5-aside { display: grid; align-content: start; gap: var(--space-content); position: sticky; top: 6rem; }
+}
 
 /* Each category is a box that opens and closes, with a line above it and under the last. It works with no script. */
 .s-offers-5-group { border-block-start: var(--border-w) var(--border-style) var(--line); }
@@ -19,19 +47,36 @@
 .s-offers-5-icon { flex: none; color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
 .s-offers-5-group[open] > .s-offers-5-toggle .s-offers-5-icon { rotate: 45deg; }
 
-/* A row holds its name and its price on one line, and the line and the tags under the name. */
+/*
+ * A row is a line of a ledger. The first tag of the item, when there is one, stands in a column at the left, in tabular
+ * numerals: every "7:00" of a timetable stands under the last, and its figures are of one width. The name and the price
+ * stand on the first line, the line and the other tags under the name. A row with no first tag has no column at the left.
+ */
 .s-offers-5-list { display: grid; }
 .s-offers-5-loose { margin-block-end: var(--space-gap); }
 .s-offers-5-item {
   display: grid;
-  grid-template-areas: "name price" "line line" "tags tags";
-  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  grid-template-areas: "when name price" "when line line" "when tags tags";
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) minmax(0, max-content);
   align-items: baseline;
-  column-gap: var(--space-gap);
+  column-gap: var(--pad-item);
   row-gap: 0.25rem;
   padding-block: var(--pad-item);
 }
+.s-offers-5-item:not(:has(.s-offers-5-when)) {
+  grid-template-areas: "name price" "line line" "tags tags";
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+}
 .s-offers-5-item + .s-offers-5-item { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-offers-5-when {
+  grid-area: when;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .s-offers-5-name { grid-area: name; font-weight: var(--weight-bold); color: var(--ink); overflow-wrap: anywhere; }
 .s-offers-5-price {
   grid-area: price;
@@ -58,5 +103,5 @@
 }
 .s-offers-5-marked .s-offers-5-amount { background: var(--highlight); color: var(--on-highlight); }
 
-.s-offers-5-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
-.s-offers-5-note { font-size: var(--text-sm); color: var(--muted); }
+/* The foot: the note, then the button under it, both at the left. */
+.s-offers-5-note { font-size: var(--text-sm); color: var(--muted); max-width: 44ch; }

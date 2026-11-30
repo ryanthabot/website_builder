@@ -4,15 +4,18 @@
   "name": "Yoga studio",
   "design": {
     "v": 1,
-    "theme": "sunlit",
-    "colours": { "preset": "olive" },
+    "theme": "nature",
+    "colours": { "preset": "copper" },
     "sections": [
-      { "id": "header", "type": "header", "layout": 7 },
-      { "id": "hero", "type": "hero", "layout": 10 },
-      { "id": "process", "type": "process", "layout": 9, "navLabel": "First class" },
-      { "id": "about", "type": "about", "layout": 1, "navLabel": "The studio" },
-      { "id": "cta-2", "type": "cta", "layout": 10 },
-      { "id": "cta", "type": "cta", "layout": 8 },
+      { "id": "header", "type": "header", "layout": 2 },
+      { "id": "hero", "type": "hero", "layout": 7 },
+      { "id": "offers", "type": "offers", "layout": 5, "navLabel": "Timetable" },
+      { "id": "gallery", "type": "gallery", "layout": 2, "navLabel": "The rooms" },
+      { "id": "about", "type": "about", "layout": 1, "navLabel": "Teachers" },
+      { "id": "process", "type": "process", "layout": 4, "navLabel": "First class" },
+      { "id": "pricing", "type": "pricing", "layout": 10, "navLabel": "Prices" },
+      { "id": "faq", "type": "faq", "layout": 6, "navLabel": "Questions" },
+      { "id": "cta", "type": "cta", "layout": 4 },
       { "id": "contact", "type": "contact", "layout": 7, "navLabel": "Book" },
       { "id": "footer", "type": "footer", "layout": 2 }
     ]
@@ -21,66 +24,106 @@
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Beginners' courses start every month",
+        "announcement": "Nine years on Fort Street",
         "button": { "label": "Book a class", "target": "#contact" },
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Yoga for every body",
-        "headline": "Find your feet on the mat.",
-        "subheadline": "Slow mornings, strong flows and classes for people who have never touched a toe. Everyone starts somewhere.",
+        "eyebrow": "A small studio on Fort Street",
+        "headline": "Breathe here.",
+        "subheadline": "Two rooms, morning light and classes for people who have never touched a toe. Everyone starts somewhere. The kettle is on afterwards.",
         "primaryButton": { "label": "Book a class", "target": "#contact" },
-        "secondaryButton": { "label": "Your first class", "target": "#process" }
+        "secondaryButton": { "label": "See the timetable", "target": "#offers" },
+        "photo": {
+          "sample": "health-4",
+          "alt": "A bright studio with a row of yoga mats on the floor",
+          "focus": { "x": 55, "y": 70 }
+        }
+      },
+      "offers": {
+        "heading": "The week, hour by hour",
+        "intro": "Seven days, two rooms. Every class names its teacher and its level, so you know before you come.",
+        "items": [
+          { "description": "A steady hour of standing poses and long holds. An easier and a harder way into every pose." },
+          { "description": "Forty-five minutes in the middle of the day. Leave your desk, move, and come back awake." },
+          { "description": "Six weeks from the beginning, with the same teacher and the same people each time." },
+          { "description": "Long holds on the floor, with blankets and blocks. Nobody talks for the last half hour." },
+          { "description": "The classical poses, held and repeated. Slow enough to learn them and strong enough to feel." },
+          { "description": "The quietest hour of the week. Most of it is spent lying down, and none of it is a test." },
+          { "description": "A slow hour for the end of the day. We fold forward, we breathe out, and then we go home." },
+          { "description": "An hour of poses, then a pot of tea in the front room. Stay as long as you like." }
+        ],
+        "footnote": "Every class is open to beginners. The level tells you how much of the hour is spent resting.",
+        "cta": { "label": "Book a class", "target": "#contact" }
+      },
+      "gallery": {
+        "heading": "Two rooms, and the people in them",
+        "photos": [
+          { "sample": "health-3", "alt": "A yoga class sitting on mats in a bright wooden studio", "focus": { "x": 50, "y": 50 } },
+          { "sample": "health-21", "alt": "Bare feet on a green mat in striped sunlight", "focus": { "x": 50, "y": 55 } },
+          { "sample": "health-7", "alt": "A teacher helping a student with a stretch on the floor", "focus": { "x": 55, "y": 50 } },
+          { "sample": "health-22", "alt": "Hands spread on a mat over a wooden floor", "focus": { "x": 50, "y": 50 } },
+          { "sample": "health-19", "alt": "A teacher adjusting a student in a triangle pose", "focus": { "x": 50, "y": 40 } }
+        ]
+      },
+      "about": {
+        "heading": "Three teachers, no one in a hurry.",
+        "paragraphs": [
+          "We opened on Fort Street with two rooms, a kettle and one rule: nobody is watched here. Nine years on, the founder still teaches the first class of every weekday at seven.",
+          "Every teacher trained somewhere different and teaches in their own way. Try a few until one of them feels like home."
+        ],
+        "pullQuote": { "text": "I came for my back. I stay for the hour of quiet." },
+        "team": [
+          { "bio": "Hatha and Slow Flow. Nine years of seven o'clock classes, and a slower way into every pose." },
+          { "bio": "Yin and the lunch hour. Long holds, warm blankets and hardly any talking." },
+          { "bio": "The beginners' course and Restorative. She has an easier way into everything, and will show you." }
+        ]
       },
       "process": {
-        "heading": "Your first class",
-        "intro": "No bendiness required. Here is what happens.",
+        "heading": "Your first class, step by step",
+        "intro": "You do not need to be flexible, or to own a mat. Here is how the first hour goes.",
         "steps": [
-          { "title": "Arrive a little early", "text": "Meet the teacher and find a spot at the back if you like.", "icon": "clock" },
-          { "title": "We move together", "text": "The teacher offers an easier and a harder version of everything.", "icon": "heart" },
-          { "title": "Rest and head home", "text": "A few quiet minutes at the end, then out into your day.", "icon": "leaf" }
+          { "title": "Book a mat", "text": "Pick a class from the week and tell us you are coming. A mat is saved with your name on it.", "icon": "calendar" },
+          { "title": "Come ten minutes early", "text": "Meet the teacher, take a spot at the back if you like, and borrow a mat, a block and a blanket.", "icon": "clock" },
+          { "title": "Move, then rest", "text": "Every pose comes with an easier and a harder way in. The last ten minutes are for lying down.", "icon": "leaf" }
         ],
         "cta": { "label": "Book a class", "target": "#contact" }
       },
-      "about": {
-        "heading": "A studio, not a gym",
-        "paragraphs": [
-          "We opened because we wanted somewhere to practise that did not feel like a performance. Mats are spaced out, the door stays open to questions and nobody checks what you are wearing.",
-          "Our teachers come from different traditions and teach in their own way, so try a few until one of them feels like home."
-        ],
-        "pullQuote": { "text": "Breathe in. Breathe out. Begin again." },
-        "values": [
-          { "title": "All bodies welcome", "text": "Every pose comes with an easier way to do it." },
-          { "title": "Small classes", "text": "Room to move, and a teacher who knows your name." },
-          { "title": "No performance", "text": "Nobody is watching. Everyone is busy breathing." }
-        ],
-        "photo": { "sample": "health-3", "alt": "A yoga class sitting on mats in a bright wooden studio" }
+      "pricing": {
+        "heading": "Your first month, then simple prices",
+        "intro": "One price for everything in the first thirty days. After that, pay per class or by the month.",
+        "note": "Prices include tax. Mats, blocks and blankets are here for you.",
+        "plans": [
+          { "text": "Thirty days of every class on the timetable, for someone new to the studio.", "highlighted": true, "cta": { "label": "Start this week", "target": "#contact" } },
+          { "text": "Any class on the timetable, booked when you like." },
+          { "text": "Five classes, any teacher, over three months." },
+          { "text": "Every class on the timetable, stopped any month." }
+        ]
       },
-      "cta-2": {
-        "heading": "New to yoga? Start here.",
-        "text": "Your first class is gentler than you think.",
-        "button": { "label": "Your first class", "target": "#process" },
-        "secondaryButton": { "label": "Book a class", "target": "#contact" }
+      "faq": {
+        "heading": "Questions people ask before the first class",
+        "items": []
       },
       "cta": {
         "heading": "Unroll a mat with us this week.",
         "text": "The kettle is on afterwards, and everyone is welcome to stay.",
         "button": { "label": "Book a class", "target": "#contact" },
-        "secondaryButton": { "label": "About the studio", "target": "#about" }
+        "secondaryButton": { "label": "See the timetable", "target": "#offers" },
+        "photo": { "sample": "health-22", "alt": "Hands spread on a mat over a wooden floor", "focus": { "x": 50, "y": 50 } }
       },
       "contact": {
         "heading": "Book a class",
-        "intro": "Tell us which class you would like to come to, or ask us to suggest one.",
-        "fields": { "phone": true, "service": false, "date": true, "time": true, "partySize": false, "message": true },
+        "intro": "Tell us which class you would like to come to, or ask us to suggest one. We answer by the next morning.",
+        "fields": { "phone": true, "service": true, "date": true, "time": true, "partySize": false, "message": true },
         "steps": [
-          { "title": "Choose a class", "text": "Have a look at what is on and pick a day." },
-          { "title": "Tell us you are coming", "text": "Book your mat so we know to expect you." },
-          { "title": "Just turn up", "text": "We have mats and blocks you can borrow." }
+          { "title": "Choose a class", "text": "Look at the week and pick a day. Slow Flow and the beginners' course are made for a first month." },
+          { "title": "Tell us you are coming", "text": "Book your mat here or by phone, so we know to expect you." },
+          { "title": "Just turn up", "text": "Ten minutes early, in clothes you can move in. We have mats and blocks you can borrow." }
         ],
-        "successText": "Thank you for writing. Your mat is saved and we will see you there.",
-        "photo": { "sample": "health-4", "alt": "A bright studio with a row of yoga mats on the floor" }
+        "successText": "Your mat is saved. We will see you there.",
+        "photo": { "sample": "health-21", "alt": "Bare feet on a green mat in striped sunlight", "focus": { "x": 50, "y": 55 } }
       },
-      "footer": { "tagline": "Yoga for every body." }
+      "footer": { "tagline": "An hour to breathe, every day." }
     }
   }
 }

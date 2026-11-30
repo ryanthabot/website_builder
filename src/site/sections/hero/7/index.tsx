@@ -33,18 +33,21 @@ export default function Hero7({ section, content, ctx }: LayoutProps) {
           <Photo ctx={ctx} photo={hero.photo} slot={meta.slots[0]} />
         </div>
       </div>
-      {/* The bar: opaque, under the photo. It does not move while the photos change, and every word stands on it. */}
+      {/*
+        The bar: opaque, under the photo. It does not move while the photos change, and every word stands on it. Its
+        four things are laid out by their areas, so the order can change with the width: on a phone the first button
+        comes before the sentence, so it stands inside the first screen (issue #360); from 880px the sentence stands
+        under the headline, at the left, and the buttons at the right.
+      */}
       <div class="s-hero-7-bar">
         <Container class="s-hero-7-inner">
-          <div class="s-hero-7-text">
-            {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
-            <h1 id={section.id + '-heading'} class="s-hero-7-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
-              {hero.headline}
-            </h1>
-            {subheadline ? (
-              <p class="s-hero-7-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
-            ) : null}
-          </div>
+          {eyebrow ? <p class="ui-eyebrow s-hero-7-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
+          <h1 id={section.id + '-heading'} class="s-hero-7-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
+            {hero.headline}
+          </h1>
+          {subheadline ? (
+            <p class="s-hero-7-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
+          ) : null}
           {primary || secondary ? (
             <div class="s-hero-7-actions" data-action-watch="button">
               {primary ? <Button href={address(ctx, primary.target)}>{primary.label}</Button> : null}

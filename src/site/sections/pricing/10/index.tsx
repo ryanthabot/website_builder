@@ -12,9 +12,11 @@ function address(ctx: LayoutProps['ctx'], target: string): string {
 
 /**
  * A price as the kit writes it (01-design-system.md, "The estimate panel"): a range runs from the lowest to the highest
- * with "to", a starting price says "From", and one priced by quote shows the kit's own line, never a number.
+ * with "to", a starting price says "From", and one priced by quote shows the kit's own line, never a number. A plan
+ * whose price the client has not typed yet has none: nothing is written for it, and the layout still stands.
  */
-function priceText(price: Price): string {
+function priceText(price: Price | undefined): string | undefined {
+  if (!price) return undefined;
   if (price.kind === 'fixed') return price.amount;
   if (price.kind === 'range') return `${price.low} to ${price.high}`;
   if (price.kind === 'from') return `From ${price.amount}`;
@@ -37,6 +39,7 @@ export default function Pricing10({ section, content, ctx }: LayoutProps) {
   const others = plans.map((plan, index) => ({ plan, index })).filter((entry) => entry.index !== mark);
   const line = shown(spotlight?.text);
   const period = shown(spotlight?.period);
+  const amount = priceText(spotlight?.price);
   const includes = spotlight?.features ?? [];
   return (
     <Section section={section} meta={meta}>
@@ -48,7 +51,7 @@ export default function Pricing10({ section, content, ctx }: LayoutProps) {
               <h3 class="s-pricing-10-name">{spotlight.name}</h3>
               <p class="s-pricing-10-price">
                 {/* The one thing the highlight colour marks in this layout: the price of the plan in the spotlight. */}
-                <span class="s-pricing-10-amount">{priceText(spotlight.price)}</span>
+                {amount ? <span class="s-pricing-10-amount">{amount}</span> : null}
                 {period ? <span class="s-pricing-10-period">{period}</span> : null}
               </p>
               {line ? (
@@ -82,7 +85,7 @@ export default function Pricing10({ section, content, ctx }: LayoutProps) {
                 <li class="s-pricing-10-other" key={index}>
                   <h3 class="s-pricing-10-other-name">{plan.name}</h3>
                   <p class="s-pricing-10-other-price">
-                    <span class="s-pricing-10-other-amount">{priceText(plan.price)}</span>
+                    {plan.price ? <span class="s-pricing-10-other-amount">{priceText(plan.price)}</span> : null}
                     {period ? <span class="s-pricing-10-other-period">{period}</span> : null}
                   </p>
                   {plan.cta ? (

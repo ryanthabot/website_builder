@@ -3,7 +3,11 @@
 /* The stage holds the two layers of the slideshow, one over the other. It clips what the closer framing adds at its edges. */
 .s-hero-7-stage { position: relative; isolation: isolate; display: grid; overflow: hidden; }
 .s-hero-7-layer { display: block; grid-area: 1 / 1; min-width: 0; }
-/* The photo comes at two shapes, so each layer is a picture that holds the image. The crop is written on the image, which is what a browser crops. */
+/*
+ * The photo comes at two shapes, so each layer is a picture that holds the image. The crop is written on the image, which is what a browser crops.
+ * On a phone the photo is a wide band of a first screen: it takes under a quarter of the screen (390 by 844), and the bar of words lies over its
+ * lower edge, so the headline and the first button stand inside the upper half of the screen (issue #360). From 880px it takes a little more of the width's height.
+ */
 .s-hero-7-layer img { display: block; width: 100%; height: auto; aspect-ratio: 21 / 9; object-fit: cover; }
 /* The closer framing is out of sight unless the two cross-fade. */
 .s-hero-7-closer img { scale: 1.3; }
@@ -18,14 +22,37 @@
   .s-hero-7-stage:hover .s-hero-7-closer { animation-play-state: paused; }
 }
 
-/* The bar: a solid band in the surface colour. It ends the section, so nothing follows it in the hero. The words in it take the colours of a light band, whatever band the section is drawn on. */
-.s-hero-7-bar { background: var(--surface); color: var(--body); }
-.s-hero-7-inner { display: grid; gap: var(--space-content); padding-block: var(--space-content); }
-.s-hero-7-text { display: grid; gap: var(--space-gap); }
-.s-hero-7-bar .s-hero-7-title { color: var(--ink); }
-.s-hero-7-lede { max-width: 48ch; font-size: var(--text-lg); color: var(--body); }
+/*
+ * The bar: a solid band in the surface colour, a sheet lying over the lower edge of the photo. It ends the section, so nothing follows it in
+ * the hero. The words in it take the colours of a light band, whatever band the section is drawn on. Four things stand in it, each in its own
+ * area: the small label, the headline, the buttons and the sentence. On a phone they stand in that order, the buttons before the sentence and
+ * each the full width of the bar, so the first button comes soon under the photo; the room it keeps is a little over one gap, and the bar
+ * stays short. From 880px the sentence stands under the headline again, and the room is that of a section's content.
+ */
+.s-hero-7-bar {
+  position: relative;
+  margin-block-start: -2.5rem;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--surface);
+  color: var(--body);
+}
+.s-hero-7-inner {
+  display: grid;
+  grid-template-areas:
+    "eyebrow"
+    "title"
+    "actions"
+    "lede";
+  align-items: start;
+  gap: var(--space-gap);
+  padding-block: var(--space-gap);
+}
+.s-hero-7-eyebrow { grid-area: eyebrow; }
+.s-hero-7-bar .s-hero-7-title { grid-area: title; color: var(--ink); max-width: 18ch; }
+.s-hero-7-actions { grid-area: actions; display: grid; gap: var(--space-gap); padding-block-start: var(--space-gap); }
+.s-hero-7-actions .ui-btn { justify-self: stretch; }
+.s-hero-7-lede { grid-area: lede; max-width: 48ch; font-size: var(--text-lg); color: var(--body); }
 .s-hero-7-bar .ui-eyebrow { color: var(--eyebrow-color); }
-.s-hero-7-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 .s-hero-7-bar .ui-btn-secondary { color: var(--ink); border-color: var(--input-border); }
 .s-hero-7-bar .ui-btn-secondary:hover { background: var(--ink-08); }
 /* The bar is a piece of a page band set into a section on the dark band, as a card is. The base gives the dark band a ring in --action-light, which the verifier holds on the two dark bands only, and its rule for the dark band (base.css, ".ui-band-dark :focus-visible") reached into the bar: under a theme with a light base the ring of each button was --action-light on --surface, at 1.49:1 under Sunlit (issue #294). So the bar takes the ring of a page band, --ink, as a card does (D.3). This rule has the weight of the base's rule and comes after it in the stack of F.5, so it wins there. tests/unit/focus-ring-colour.test.ts reads it through the cascade, and tests/sweep/focus-ring.spec.ts in a browser. */
@@ -33,9 +60,24 @@
 
 @media (min-width: 880px) {
   .s-hero-7-layer img { aspect-ratio: 21 / 8; }
-  /* From 880px the words are at the left and the buttons at the right of the bar. */
-  .s-hero-7-inner { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .s-hero-7-actions { justify-content: flex-end; }
+  .s-hero-7-bar { margin-block-start: -3rem; }
+  /*
+   * From 880px the words stand at the left, one under another, and the buttons at the right of the bar, side by side. The sentence is back
+   * under the headline: the first screen of a desk holds the whole bar.
+   */
+  .s-hero-7-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "eyebrow  actions"
+      "title    actions"
+      "lede    actions";
+    align-items: center;
+    column-gap: var(--space-section);
+    padding-block: var(--space-content);
+  }
+  .s-hero-7-lede { padding-block-start: var(--space-gap); }
+  .s-hero-7-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; padding-block-start: 0; }
+  .s-hero-7-actions .ui-btn { justify-self: auto; }
 }
 
 /* The stage is drawn on the dark band, and no word stands on it: a slot left empty takes the quiet fill of a page band there, not the colour of the band, which left two empty dark strips in the builder (issue #235). */

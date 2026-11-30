@@ -1,4 +1,4 @@
-import { Container, Photo, Section, SectionHeading, isSample } from '../../../parts';
+import { Container, Icon, Photo, Section, SectionHeading, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -7,12 +7,42 @@ export default function About1({ section, content, ctx }: LayoutProps) {
   const about = content as ContentOf<'about'>;
   const paragraphs = about.paragraphs ?? [];
   const figures = about.figures ?? [];
+  const team = about.team ?? [];
+  // An optional text that is blank counts as missing (E.4), so each one is asked for before it is drawn.
+  const quote = shown(about.pullQuote?.text);
+  const source = shown(about.pullQuote?.attribution);
   return (
     <Section section={section} meta={meta}>
       <Container class="s-about-1-grid">
+        {/*
+          Over the tinted block stands what the section is given: the people of the team, each with a portrait, a name, a
+          role and a line; or, where there is no team, the one portrait of the section. A person with no photo keeps the
+          marked placeholder, for the owner to fill.
+        */}
         <div class="s-about-1-media" data-reveal="">
           <div class="s-about-1-frame">
-            <Photo ctx={ctx} photo={about.photo} slot={meta.slots[0]} />
+            {team.length > 0 ? (
+              <ul class="s-about-1-team">
+                {team.map((person, index) => {
+                  const role = shown(person.role);
+                  const bio = shown(person.bio);
+                  return (
+                    <li class="s-about-1-person" key={index}>
+                      <Photo ctx={ctx} photo={person.photo} slot={meta.slots[0]} class="s-about-1-portrait" />
+                      <h3 class="s-about-1-name">{person.name}</h3>
+                      {role ? <p class="s-about-1-role">{role}</p> : null}
+                      {bio ? (
+                        <p class="s-about-1-bio" {...isSample(ctx, section.id, `team.${index}.bio`, bio)}>
+                          {bio}
+                        </p>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <Photo ctx={ctx} photo={about.photo} slot={meta.slots[0]} />
+            )}
           </div>
         </div>
         <div class="s-about-1-text" data-reveal="">
@@ -24,6 +54,18 @@ export default function About1({ section, content, ctx }: LayoutProps) {
               </p>
             ))}
           </div>
+          {/* The one line a client said, pulled out of the story and set large. Who said it stands under it, when the client wrote it. */}
+          {quote ? (
+            <figure class="s-about-1-quote">
+              <Icon name="quote" class="s-about-1-mark" />
+              <blockquote class="s-about-1-said">
+                <p class="s-about-1-quote-text" {...isSample(ctx, section.id, 'pullQuote.text', quote)}>
+                  {quote}
+                </p>
+              </blockquote>
+              {source ? <figcaption class="s-about-1-source">{source}</figcaption> : null}
+            </figure>
+          ) : null}
           {figures.length > 0 ? (
             <ul class="s-about-1-figures">
               {figures.map((figure, index) => (
