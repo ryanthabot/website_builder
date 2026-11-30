@@ -4,7 +4,7 @@ export const meta: LayoutMeta = {
   type: 'pricing',
   layout: 9,
   name: 'Range cards',
-  description: 'A card per plan, its price on a scale: a range between two figures, a from price.',
+  description: 'A card per plan with its price on a scale. The marked plan stands raised.',
   band: 'page',
   behaviours: ['reveal'],
   slots: [],

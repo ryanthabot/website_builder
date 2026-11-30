@@ -10,6 +10,8 @@
 /* The one thing the highlight colour marks in this layout: the name of the plan that is marked. The mark follows the
    words when they wrap. */
 .s-pricing-9-word { padding-inline: 0.3rem; margin-inline: -0.3rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* A name the client has not typed yet is no words: its mark takes no room (issue #363). In the builder the dotted line of the empty slot stands in it. */
+.s-pricing-9-word:empty { padding-inline: 0; margin-inline: 0; }
 .s-pricing-9-marked .s-pricing-9-word { background: var(--highlight); color: var(--on-highlight); }
 
 /* The price is one text, as the kit writes it (01-design-system.md, "The estimate panel"): a range runs from the lowest
@@ -27,7 +29,7 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.s-pricing-9-figure { font-size: var(--text-xl); }
+.s-pricing-9-figure { font-size: var(--text-2xl); }
 .s-pricing-9-period {
   font-family: var(--font-body);
   font-size: var(--text-sm);
@@ -46,6 +48,15 @@
 .s-pricing-9-btn.ui-btn-secondary { border-width: var(--border-w); }
 
 .s-pricing-9-note { font-size: var(--text-sm); color: var(--muted); text-align: center; }
+
+/*
+ * The plan the client marked stands out from the row (issue #363): its card takes the line of the action colour. From 560px, where the cards stand side by side,
+ * it is also raised above the row by the gap of the layout, with the theme's deeper shadow. On a phone the cards stand one under another, and the line alone marks it.
+ */
+.s-pricing-9-marked .s-pricing-9-card { border-color: var(--action); }
+@media (min-width: 560px) {
+  .s-pricing-9-marked .s-pricing-9-card { translate: 0 calc(-1 * var(--space-gap)); box-shadow: var(--shadow-hover); }
+}
 
 /* A class of the count is written after the rule of the row of its own block, so that it wins there: a class written
    in one block alone lost to the rule of a wider screen (issue #283). */

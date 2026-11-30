@@ -9,7 +9,7 @@
     "sections": [
       { "id": "header", "type": "header", "layout": 4 },
       { "id": "hero", "type": "hero", "layout": 4 },
-      { "id": "offers", "type": "offers", "layout": 7, "navLabel": "Prices" },
+      { "id": "pricing", "type": "pricing", "layout": 9, "navLabel": "Prices" },
       { "id": "process", "type": "process", "layout": 10, "navLabel": "Your dog's visit" },
       { "id": "about", "type": "about", "layout": 4, "navLabel": "The salon" },
       { "id": "faq", "type": "faq", "layout": 8, "navLabel": "Questions" },
@@ -38,16 +38,15 @@
           "focus": { "x": 50, "y": 45 }
         }
       },
-      "offers": {
+      "pricing": {
         "heading": "Prices by the size of your dog",
         "intro": "A full groom, bath to bandana. We confirm the price at drop-off, before we start, and it never changes after.",
-        "items": [
-          { "photo": { "sample": "pets-13", "alt": "A small cream dog with a tidy haircut on a lead", "focus": { "x": 58, "y": 50 } } },
-          { "highlighted": true, "photo": { "sample": "pets-12", "alt": "A groomer blow-drying a wet brown dog wrapped in a towel, with a brush", "focus": { "x": 55, "y": 52 } } },
-          { "photo": { "sample": "pets-11", "alt": "A grey poodle on a grooming table with a groomer holding shears at its neck", "focus": { "x": 45, "y": 35 } } }
+        "plans": [
+          { "text": "Terriers, pugs and toy poodles. About two hours.", "cta": { "label": "Book a small dog", "target": "#contact" } },
+          { "text": "Spaniels, collies and beagles. About three hours.", "highlighted": true, "cta": { "label": "Book a medium dog", "target": "#contact" } },
+          { "text": "Labradors, shepherds and every doodle. About four hours.", "cta": { "label": "Book a large dog", "target": "#contact" } }
         ],
-        "footnote": "Baths, de-sheds and nail trims are priced at drop-off. A matted coat may take longer; we always tell you first.",
-        "cta": { "label": "Book a groom", "target": "#contact" }
+        "note": "Baths, de-sheds and nail trims are priced at drop-off. A matted coat may take longer; we always tell you first."
       },
       "process": {
         "heading": "Your dog's three hours, step by step",
@@ -62,10 +61,21 @@
           {
             "title": "Towel, dryer and brush",
             "text": "Wrapped in a towel and hand-dried with a quiet dryer and a soft brush. No cage dryers, ever.",
-            "icon": "check"
+            "icon": "check",
+            "photo": { "sample": "pets-12", "alt": "A groomer blow-drying a wet brown dog wrapped in a towel, with a brush", "focus": { "x": 55, "y": 52 } }
           },
-          { "title": "The trim, nose to tail", "text": "Scissors and clippers at your dog's pace, with a break whenever they need one.", "icon": "scissors" },
-          { "title": "Home by half past twelve", "text": "Ears clean, nails clipped, a bandana on and a photo for you. We text when your dog is ready.", "icon": "home" }
+          {
+            "title": "The trim, nose to tail",
+            "text": "Scissors and clippers at your dog's pace, with a break whenever they need one.",
+            "icon": "scissors",
+            "photo": { "sample": "pets-11", "alt": "A grey poodle on a grooming table with a groomer holding shears at its neck", "focus": { "x": 45, "y": 30 } }
+          },
+          {
+            "title": "Home by half past twelve",
+            "text": "Ears clean, nails clipped, a bandana on and a photo for you. We text when your dog is ready.",
+            "icon": "home",
+            "photo": { "sample": "pets-13", "alt": "A small cream dog with a tidy haircut on a lead", "focus": { "x": 58, "y": 50 } }
+          }
         ],
         "cta": { "label": "Book a groom", "target": "#contact" }
       },

@@ -44,6 +44,8 @@ export default function Pricing9({ section, content, ctx }: LayoutProps) {
             const text = shown(plan.text);
             const period = shown(plan.period);
             const features = plan.features ?? [];
+            // A price the client has not typed yet is no text: none stands in its place (issue #363). The builder marks the empty slot.
+            const priced = plan.price !== undefined && plan.price !== null && typeof plan.price.kind === 'string';
             return (
               <li class={`s-pricing-9-plan${marked ? ' s-pricing-9-marked' : ''}`} data-reveal="" key={index}>
                 <Card class="s-pricing-9-card">
@@ -51,11 +53,13 @@ export default function Pricing9({ section, content, ctx }: LayoutProps) {
                   <h3 class="s-pricing-9-name">
                     <span class="s-pricing-9-word">{plan.name}</span>
                   </h3>
-                  <p class="s-pricing-9-price">
-                    {/* One text, never set in pieces: the price is a fact the client typed (issue #264). */}
-                    <span class="s-pricing-9-figure">{priceText(plan.price)}</span>
-                    {period ? <span class="s-pricing-9-period">{period}</span> : null}
-                  </p>
+                  {priced || period ? (
+                    <p class="s-pricing-9-price">
+                      {/* One text, never set in pieces: the price is a fact the client typed (issue #264). */}
+                      {priced ? <span class="s-pricing-9-figure">{priceText(plan.price)}</span> : null}
+                      {period ? <span class="s-pricing-9-period">{period}</span> : null}
+                    </p>
+                  ) : null}
                   {text ? (
                     <p class="s-pricing-9-line" {...isSample(ctx, section.id, `plans.${index}.text`, text)}>
                       {text}

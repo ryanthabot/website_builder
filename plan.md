@@ -26018,7 +26018,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 4 | Icon tiles | tint | few | A grid of tiles with an icon, the name and a line |
 | 5 | Grouped lists | page | many | Each category is a list that opens and closes |
 | 6 | Featured and list | page | few | One item in a large card, and the rest as a compact list beside it |
-| 7 | Image-led grid | surface | few | A grid of square photos with the name and the price under each. Where three or more items stand and the client marked the first or the second, that one is large: it takes two columns and two rows at the start, with a four-by-three photograph, and the others stand square in the third column. Redesigned for the Dog groomer (issue #363): before, a grid of squares of one size |
+| 7 | Image-led grid | surface | few | A grid of square photos with the name and the price |
 | 8 | Alternating rows | page | few | Photo and text, alternating left and right, for up to five items |
 | 9 | Price table | surface | many | A table of name, description and price. It scrolls inside itself on a phone |
 | 10 | Carousel | page | few | Cards in a row that moves with arrows |
@@ -26095,7 +26095,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 6 | Monthly and one-time | page | many | Two buttons switch the prices between two periods |
 | 7 | Simple rows | page | many | Each plan as a row with a price and a button |
 | 8 | Cards on a dark band | dark | many | A card per plan on the dark band |
-| 9 | Range cards | page | many | Each card shows a range or a "from" price |
+| 9 | Range cards | page | many | A card per plan: its name, its price on a scale (a range, a from price, or priced on request), a line and what it includes. The prices stand one size up, in tabular figures. The plan the client marked stands raised above the row, with the theme's deeper shadow. Where the client has given a plan no price yet, none is drawn there. Redesigned for the Dog groomer (issue #363): before, the cards lay level with prices one size down, and a plan with no price stopped the page |
 | 10 | One plan in the spotlight | page | many | One plan as a large card, with a list of what it includes |
 
 ### `reviews`
@@ -26154,7 +26154,7 @@ No layout embeds a map. An embedded map is a third-party script, which the owner
 | 1 | Highlight band | page | A block in the highlight colour with the headline, one line and a button |
 | 2 | Dark band | dark | The headline, one line and a button on the dark band |
 | 3 | Text and button | surface | The text on the left and the button on the right |
-| 4 | Photo with scrim | dark | A photo background with a scrim, and the headline and button over it |
+| 4 | Photo with scrim | dark | A photo background with a scrim, and a solid plate over it holding the headline, the line and the buttons. On a phone the plate stands in the middle; from 880px it stands at the start of the band and the words are set to its start, so the subject of the photograph shows beside it. Changed in place for the Dog groomer (issue #363): before, the plate stood in the middle at every width |
 | 5 | Card | page | A raised card in the middle of the page |
 | 6 | Big button | page | A very large headline and one large button |
 | 7 | Two buttons | page | The headline with two buttons under it |

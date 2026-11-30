@@ -4,7 +4,7 @@ export const meta: LayoutMeta = {
   type: 'offers',
   layout: 7,
   name: 'Image-led grid',
-  description: 'Square photographs with the name and the price under each. The item the client marked stands large.',
+  description: 'A grid of square photos, the name and price under each. The rest sit behind Show more.',
   band: 'surface',
   behaviours: ['reveal'],
   slots: [{ name: 'photo', shapes: [{ shape: 'square', sizes: '(min-width: 640px) 30vw, (min-width: 340px) 45vw, 90vw' }] }],
