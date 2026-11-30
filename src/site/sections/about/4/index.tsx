@@ -7,6 +7,9 @@ export default function About4({ section, content, ctx }: LayoutProps) {
   const about = content as ContentOf<'about'>;
   const paragraphs = about.paragraphs ?? [];
   const values = about.values ?? [];
+  // An optional text that is blank counts as missing (E.4), so it is asked for before it is drawn.
+  const quote = shown(about.pullQuote?.text);
+  const source = shown(about.pullQuote?.attribution);
   return (
     <Section section={section} meta={meta}>
       <Container class="s-about-4-grid">
@@ -19,6 +22,17 @@ export default function About4({ section, content, ctx }: LayoutProps) {
               </p>
             ))}
           </div>
+          {/* A client's line, as a quotation under the story: set in the display face, in a block of the tint colour, with who said it under it. */}
+          {quote ? (
+            <figure class="s-about-4-quote" data-reveal="">
+              <blockquote class="s-about-4-said">
+                <p class="s-about-4-quote-text" {...isSample(ctx, section.id, 'pullQuote.text', quote)}>
+                  {quote}
+                </p>
+              </blockquote>
+              {source ? <figcaption class="s-about-4-source">{source}</figcaption> : null}
+            </figure>
+          ) : null}
         </div>
         {values.length > 0 ? (
           <ul class="s-about-4-values">

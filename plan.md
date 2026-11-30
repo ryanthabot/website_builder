@@ -25985,7 +25985,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 1 | Text beside a photo | page | Two columns. The small label, the headline, the sentence, two buttons and three figures on the left. The photo on the right. Built in Stage 1 |
 | 2 | Full-bleed image | dark | A photo across the whole width with a scrim, and the headline in the middle |
 | 3 | Giant headline | page | A very large headline over a row of figures. No photo |
-| 4 | Split colour block | page | One half in the tint colour holding the text. The other half a photo from edge to edge |
+| 4 | Split colour block | page | The words on a dark block of the colour set, opened by a short ruled line in the light colour of the action. The photo is set into the block, from edge to edge, with the theme's large corners where it meets the block. On a phone the block comes first and the photo is a wide window under it. Redesigned for the Gardener template (issue #355), and used as it stands by the Dog groomer (issue #363): before, one half in the tint colour holding the text and the other half a photo from edge to edge |
 | 5 | Centred stack | page | The small label, the headline, the sentence and two buttons in the middle, then a wide photo |
 | 6 | Card on photo | dark | A photo background with a solid card holding the headline and the buttons to one side |
 | 7 | Slideshow | dark | Two or three photos that cross-fade, with the text still |
@@ -26018,7 +26018,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 4 | Icon tiles | tint | few | A grid of tiles with an icon, the name and a line |
 | 5 | Grouped lists | page | many | Each category is a list that opens and closes |
 | 6 | Featured and list | page | few | One item in a large card, and the rest as a compact list beside it |
-| 7 | Image-led grid | surface | few | A grid of square photos with the name and the price |
+| 7 | Image-led grid | surface | few | A grid of square photos with the name and the price under each. Where three or more items stand and the client marked the first or the second, that one is large: it takes two columns and two rows at the start, with a four-by-three photograph, and the others stand square in the third column. Redesigned for the Dog groomer (issue #363): before, a grid of squares of one size |
 | 8 | Alternating rows | page | few | Photo and text, alternating left and right, for up to five items |
 | 9 | Price table | surface | many | A table of name, description and price. It scrolls inside itself on a phone |
 | 10 | Carousel | page | few | Cards in a row that moves with arrows |
@@ -26030,7 +26030,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 1 | Portrait over tint block | page | A portrait with an offset block in the tint colour, the heading, the story and the figures |
 | 2 | Story columns | surface | The story in two columns, with a quotation pulled out |
 | 3 | Compact band | page | A small portrait, a short story and the badges in one row |
-| 4 | Split with values | page | The story on one side and the values with icons on the other |
+| 4 | Split with values | page | The story on one side, and under it a client's line as a quotation: a block of the tint colour, set in the display face, with who said it under it. On the other side the values, one under another, each a tick in a tinted tile with a title and a line, parted by hairlines. Redesigned for the Dog groomer (issue #363): before, the story and the values in a grid, and no quotation |
 | 5 | Timeline | page | The story as three to five dated moments on a vertical line |
 | 6 | Big photo band | surface | A photo the full width, with a text card over one corner |
 | 7 | Team grid | page | The heading, then a grid of people with a photo, a name and a role |
@@ -26051,7 +26051,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 7 | Simple list | page | A numbered list with bold titles |
 | 8 | Icon tiles | surface | Each step an icon tile with a title and a line |
 | 9 | Sticky heading | page | The heading stays in view on the left while the steps scroll on the right |
-| 10 | Photo steps | surface | Each step with a small photo above it, in a grid |
+| 10 | One large step, two small | tint | Each step a framed photograph over its number, its title and its line, one under another on a phone; from 880px the first stands large at the start and the next two stand small at the end, one over the other. Where a step has no photograph its frame is short and holds the icon of the step. Redesigned for the hair salon (issue #353), and used as it stands by the Dog groomer (issue #363): before, a card per step in a grid on the surface band |
 
 ### `features`
 

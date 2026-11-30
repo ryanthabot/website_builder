@@ -30,20 +30,21 @@ import { textOf, writeProject } from '../helpers/project';
  * Each reading is given a known-bad: a copy of a design with the fault put in memory, which it must report.
  *
  * Which designs are still without their photographs is named here, so that whoever redesigns them knows whose turn
- * it is. On this branch four carry none and eight show none in their hero. The lists are held to the designs and the
- * designs to the lists: a redesign that gives a design its photographs takes it off the list it was on.
+ * it is. On this branch three carry none and seven show none in their hero (the dog groomer, `pets/1`, had its
+ * photographs from its redesign, issue #363). The lists are held to the designs and the designs to the lists: a
+ * redesign that gives a design its photographs takes it off the list it was on.
  */
 
 /**
  * The designs that carry no photograph at all, each left to whoever redesigns it. Their layouts draw none, but for
  * the hero of `home-services/1` and the avatar of `food/1`, whose empty slots are left to their designers.
  */
-const CARRYING_NONE = ['food/1', 'home-services/1', 'pets/1', 'retail/1'];
+const CARRYING_NONE = ['food/1', 'home-services/1', 'retail/1'];
 /**
- * The designs that show no photograph in their hero: those four, and four whose hero is hero-3 or hero-10, which
+ * The designs that show no photograph in their hero: those three, and four whose hero is hero-3 or hero-10, which
  * draw no photograph at all. The event planner's (`creative-events/2`) stand lower, in its steps.
  */
-const NONE_IN_THE_HERO = ['beauty/2', 'creative-events/2', 'food/1', 'health/2', 'home-services/1', 'pets/1', 'retail/1', 'teaching/1'];
+const NONE_IN_THE_HERO = ['beauty/2', 'creative-events/2', 'food/1', 'health/2', 'home-services/1', 'retail/1', 'teaching/1'];
 /** The layouts of a hero that draw no photograph. */
 const HEROES_WITHOUT_A_PHOTO = [3, 10];
 /** The designs whose empty slots are left to their designers, who give them their photographs from this set: the reading that every slot is filled leaves them out. */
@@ -225,10 +226,10 @@ describe('the format: a starting design may carry sample photographs (issue #350
     expect(await sampleFaults([withExamples(one('home-services/2'), (sections) => void delete sections.hero!.photo)])).toEqual(['home-services/2 hero:photo: the layout draws a photograph and the design gives none']);
   });
 
-  it('names the designs still without their photographs, so that whoever redesigns them knows whose turn it is: four carry none, and eight show none in their hero', () => {
+  it('names the designs still without their photographs, so that whoever redesigns them knows whose turn it is: three carry none, and seven show none in their hero', () => {
     expect(listFaults(STARTERS)).toEqual([]);
-    // Sixteen carry photographs; the list is spelled out, so a design that loses them or gains them is seen here too.
-    expect(STARTERS.filter(carries).map((starter) => starter.id).sort()).toEqual(['auto/1', 'auto/2', 'beauty/1', 'beauty/2', 'creative-events/1', 'creative-events/2', 'food/2', 'health/1', 'health/2', 'home-services/2', 'pets/2', 'professional/1', 'professional/2', 'retail/2', 'teaching/1', 'teaching/2']);
+    // Seventeen carry photographs; the list is spelled out, so a design that loses them or gains them is seen here too.
+    expect(STARTERS.filter(carries).map((starter) => starter.id).sort()).toEqual(['auto/1', 'auto/2', 'beauty/1', 'beauty/2', 'creative-events/1', 'creative-events/2', 'food/2', 'health/1', 'health/2', 'home-services/2', 'pets/1', 'pets/2', 'professional/1', 'professional/2', 'retail/2', 'teaching/1', 'teaching/2']);
     expect(STARTERS.filter((starter) => !carries(starter)).map((starter) => starter.id).sort()).toEqual(CARRYING_NONE);
     expect(STARTERS.filter((starter) => !heroShows(starter)).map((starter) => starter.id).sort()).toEqual(NONE_IN_THE_HERO);
     // Known-bad: a design that has its photograph loses it.

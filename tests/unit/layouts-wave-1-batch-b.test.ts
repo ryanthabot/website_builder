@@ -121,10 +121,10 @@ const DRAWS: Record<Key, { draws: string[]; leaves: string[] }> = {
     draws: ['heading', 'paragraphs.*', 'photo', 'badges.*'],
     leaves: ['dates.*', 'ownerName', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo'],
   },
-  // The story and the values, with a tick the layout gives them: no photo.
+  // The story, the values, with a tick the layout gives them, and a client's line as a quotation (issue #363): no photo.
   'about-4': {
-    draws: ['heading', 'paragraphs.*', 'values.*.title', 'values.*.text'],
-    leaves: ['dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
+    draws: ['heading', 'paragraphs.*', 'pullQuote.text', 'pullQuote.attribution', 'values.*.title', 'values.*.text'],
+    leaves: ['dates.*', 'ownerName', 'photo', 'figures.*.value', 'figures.*.label', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
   },
   // The steps by their number: the icon and the photograph a client may choose for a step are not drawn (issue #217).
   'process-1': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon', 'steps.*.photo'] },

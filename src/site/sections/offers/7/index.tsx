@@ -6,6 +6,9 @@ import { meta } from './meta';
 /** How many cells stand open. The rest sit behind "Show more", in a box a visitor opens and closes (Appendix L). */
 const OPEN = 6;
 
+/** How the large cell's photograph is sized, from the width where it takes two columns of three: the browser chooses its file by it. */
+const LARGE_SIZES = '(min-width: 640px) 62vw, 92vw';
+
 /** Where a button goes. A section goes through the context, so the link is also right from a legal page (E.1). */
 function address(ctx: LayoutProps['ctx'], target: string): string {
   return target.startsWith('#') ? ctx.href(target) : target;
@@ -29,11 +32,14 @@ export default function Offers7({ section, content, ctx }: LayoutProps) {
   const footnote = shown(offers.footnote);
   // One cell at most is marked, the first the client asked to highlight.
   const marked = items.findIndex((item) => item.highlighted);
+  // The marked cell is the large one where enough items stand to close around it: three at least, and the marked one the first or the second.
+  const large = (index: number): boolean => index === marked && index < 2 && items.length >= 3;
   const cell = (item: OfferItem, index: number) => {
     const price = item.price ? priceText(item.price) : undefined;
     return (
       <li class={`s-offers-7-cell${index === marked ? ' s-offers-7-marked' : ''}`} data-reveal="" key={index}>
-        <Photo ctx={ctx} photo={item.photo} slot={meta.slots[0]} class="s-offers-7-photo" />
+        {/* The photograph of the large cell is asked for at the width it is drawn, from 640px: the square of the kit's shape, at its widest file. */}
+        <Photo ctx={ctx} photo={item.photo} slot={meta.slots[0]} sizes={large(index) ? LARGE_SIZES : undefined} class="s-offers-7-photo" />
         <h3 class="s-offers-7-name">{item.name}</h3>
         {/* The one thing the highlight colour marks in this layout: the price of the item the client asked to highlight. */}
         {price ? (

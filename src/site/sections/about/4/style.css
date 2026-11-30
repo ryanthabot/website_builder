@@ -1,11 +1,47 @@
-.s-about-4-grid { display: grid; gap: var(--space-content); align-items: center; }
+.s-about-4-grid { display: grid; gap: var(--space-section); align-items: start; }
 .s-about-4-story { display: grid; gap: var(--space-content); }
 .s-about-4-paragraphs { display: grid; gap: var(--pad-item); }
 .s-about-4-para { max-width: 55ch; }
 
-/* Each value: a tick in a tinted tile, its title and its text. */
-.s-about-4-values { display: grid; gap: var(--space-content) var(--space-gap); }
-.s-about-4-value { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25rem var(--space-gap); align-items: start; }
+/*
+ * A client's line as a quotation, under the story: a block of the tint colour with the theme's large corners, the line set in the display
+ * face, and who said it under it, small and set wide as an eyebrow is.
+ */
+.s-about-4-quote { display: grid; gap: var(--pad-item); margin: 0; padding: var(--pad-card); border-radius: var(--radius-lg); background: var(--tint); }
+.s-about-4-said { margin: 0; }
+.s-about-4-quote-text {
+  max-width: 30ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-about-4-source {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-wide);
+  text-transform: var(--eyebrow-transform);
+  color: var(--body);
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Each value: a tick in a tinted tile, its title and its text. They stand one under another, a list parted by the theme's hairline, so
+ * a last one alone never stands beside an empty cell (issue #269, decision A).
+ */
+.s-about-4-values { display: grid; border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-about-4-value {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem var(--space-gap);
+  align-items: start;
+  padding-block: var(--pad-item);
+}
+.s-about-4-value + .s-about-4-value { border-block-start: var(--border-w) var(--border-style) var(--line); }
 .s-about-4-tile {
   grid-row: span 2;
   display: inline-grid;
@@ -17,15 +53,9 @@
   color: var(--action-text);
 }
 .s-about-4-tile .ui-icon { width: 1.35rem; height: 1.35rem; }
-.s-about-4-title { font-size: var(--text-lg); line-height: var(--leading-snug); }
-.s-about-4-text { grid-column: 2; color: var(--body); }
-
-@media (min-width: 480px) {
-  .s-about-4-values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* The values close around what the layout is given (issue #269, decision A): with two side by side, an odd last value takes the whole row, so no cell stands empty beside it. */
-  .s-about-4-value:last-child:nth-child(odd) { grid-column: 1 / -1; }
-}
+.s-about-4-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-about-4-text { grid-column: 2; color: var(--body); overflow-wrap: anywhere; }
 
 @media (min-width: 880px) {
-  .s-about-4-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-section); }
+  .s-about-4-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }

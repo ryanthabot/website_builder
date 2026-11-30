@@ -5,73 +5,105 @@
   "design": {
     "v": 1,
     "theme": "playful",
-    "colours": { "preset": "copper" },
+    "colours": { "preset": "teal-sun" },
     "sections": [
       { "id": "header", "type": "header", "layout": 4 },
-      { "id": "hero", "type": "hero", "layout": 3 },
-      { "id": "process", "type": "process", "layout": 2, "navLabel": "Your dog" },
-      { "id": "cta", "type": "cta", "layout": 6 },
-      { "id": "about", "type": "about", "layout": 5, "navLabel": "The salon" },
-      { "id": "contact", "type": "contact", "layout": 6, "navLabel": "Book" },
-      { "id": "footer", "type": "footer", "layout": 1 }
+      { "id": "hero", "type": "hero", "layout": 4 },
+      { "id": "offers", "type": "offers", "layout": 7, "navLabel": "Prices" },
+      { "id": "process", "type": "process", "layout": 10, "navLabel": "Your dog's visit" },
+      { "id": "about", "type": "about", "layout": 4, "navLabel": "The salon" },
+      { "id": "faq", "type": "faq", "layout": 8, "navLabel": "Questions" },
+      { "id": "cta", "type": "cta", "layout": 4 },
+      { "id": "contact", "type": "contact", "layout": 5, "navLabel": "Book" },
+      { "id": "footer", "type": "footer", "layout": 10 }
     ]
   },
   "examples": {
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Nervous dogs welcome",
+        "announcement": "Nervous dogs get extra time",
         "button": { "label": "Book a groom", "target": "#contact" },
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Dog grooming, gently done",
-        "headline": "A happier dog, from nose to tail.",
-        "subheadline": "Baths, trims and de-sheds in a calm salon where nervous dogs are given time and every dog leaves smelling lovely.",
+        "eyebrow": "One dog at a time, in a quiet salon",
+        "headline": "A happier dog, nose to tail.",
+        "subheadline": "Two groomers, one table and no cage dryers. Your dog gets a warm bath, a slow dry and a careful trim, and goes home softer, lighter and proud of themselves.",
         "primaryButton": { "label": "Book a groom", "target": "#contact" },
-        "secondaryButton": { "label": "Your dog's visit", "target": "#process" }
+        "secondaryButton": { "label": "See how a visit goes", "target": "#process" },
+        "photo": {
+          "sample": "pets-10",
+          "alt": "A wet golden retriever sitting in a tiled bathtub",
+          "focus": { "x": 50, "y": 45 }
+        }
+      },
+      "offers": {
+        "heading": "Prices by the size of your dog",
+        "intro": "A full groom, bath to bandana. We confirm the price at drop-off, before we start, and it never changes after.",
+        "items": [
+          { "photo": { "sample": "pets-13", "alt": "A small cream dog with a tidy haircut on a lead", "focus": { "x": 58, "y": 50 } } },
+          { "highlighted": true, "photo": { "sample": "pets-12", "alt": "A groomer blow-drying a wet brown dog wrapped in a towel, with a brush", "focus": { "x": 55, "y": 52 } } },
+          { "photo": { "sample": "pets-11", "alt": "A grey poodle on a grooming table with a groomer holding shears at its neck", "focus": { "x": 45, "y": 35 } } }
+        ],
+        "footnote": "Baths, de-sheds and nail trims are priced at drop-off. A matted coat may take longer; we always tell you first.",
+        "cta": { "label": "Book a groom", "target": "#contact" }
       },
       "process": {
-        "heading": "Your dog's visit",
-        "intro": "Kind hands, quiet voices and treats at the ready.",
+        "heading": "Your dog's three hours, step by step",
+        "intro": "Drop your dog at nine. We start with a treat and a chat on the floor, and your dog is ready to go home at half past twelve.",
         "steps": [
-          { "title": "A warm hello", "text": "We meet your dog and have a chat about what they need.", "icon": "heart" },
-          { "title": "Bath and dry", "text": "A proper wash, then a slow dry with lots of reassurance.", "icon": "sparkles" },
-          { "title": "Trim and finish", "text": "A tidy coat, clipped nails and a spritz before home.", "icon": "scissors" }
+          {
+            "title": "A warm bath",
+            "text": "Two gentle shampoos and a long rinse on a non-slip mat, with water your dog is happy with.",
+            "icon": "sparkles",
+            "photo": { "sample": "pets-9", "alt": "A groomer in a blue top washing a brown dog in a tub with a shower hose", "focus": { "x": 55, "y": 55 } }
+          },
+          {
+            "title": "Towel, dryer and brush",
+            "text": "Wrapped in a towel and hand-dried with a quiet dryer and a soft brush. No cage dryers, ever.",
+            "icon": "check"
+          },
+          { "title": "The trim, nose to tail", "text": "Scissors and clippers at your dog's pace, with a break whenever they need one.", "icon": "scissors" },
+          { "title": "Home by half past twelve", "text": "Ears clean, nails clipped, a bandana on and a photo for you. We text when your dog is ready.", "icon": "home" }
         ],
         "cta": { "label": "Book a groom", "target": "#contact" }
       },
-      "cta": {
-        "heading": "Book your dog's next groom.",
-        "text": "Puppies, seniors and dogs who hate the blower all welcome.",
-        "button": { "label": "Book a groom", "target": "#contact" },
-        "secondaryButton": { "label": "About the salon", "target": "#about" }
-      },
       "about": {
-        "heading": "Why we opened a salon for dogs",
+        "heading": "Two groomers, one table, no cages",
         "paragraphs": [
-          "It started with our own dog, who trembled at the groomer's door. We wanted somewhere that smelled calm, had no barking chorus and let a nervous dog take its time.",
-          "Now we groom every kind of coat, from a poodle to a mountain dog, and we book fewer dogs so that nobody is rushed."
+          "We opened with one tub, one table and a rule: never more than one dog in the room. There are two of us now, and the rule has not changed.",
+          "Most of our dogs come every six to eight weeks. Many hated the groomer before they found us, and some still tremble at the dryer, so we stop as often as they need."
         ],
-        "pullQuote": { "text": "A dog that leaves wagging is all the thanks we need." },
+        "pullQuote": { "text": "He used to shake at the groomer's door. Now he pulls me up the path." },
         "values": [
-          { "title": "One dog at a time", "text": "No cages of waiting dogs, no barking chorus." },
-          { "title": "Kind and patient", "text": "We stop whenever a dog needs a moment." },
-          { "title": "Used to nervous", "text": "First-timers and rescue dogs are our speciality." }
+          { "title": "One dog at a time", "text": "No row of waiting dogs and no barking chorus. Your dog has the room to themselves." },
+          { "title": "Quiet hands, quiet room", "text": "One groomer stays with your dog from hello to bandana." },
+          { "title": "Used to nervous", "text": "First-timers, rescues and dogs who hate the blower are our everyday work." }
         ]
       },
+      "faq": {
+        "heading": "Questions we hear before you book"
+      },
+      "cta": {
+        "heading": "Bring us the difficult ones.",
+        "text": "Matted, nervous, wriggly or old. We have groomed them all, and we go at your dog's pace, not the clock's.",
+        "button": { "label": "Book a groom", "target": "#contact" },
+        "secondaryButton": { "label": "How a visit goes", "target": "#process" },
+        "photo": { "sample": "pets-15", "alt": "A shaggy white dog with its hair over its eyes", "focus": { "x": 55, "y": 50 } }
+      },
       "contact": {
-        "heading": "Book a groom",
-        "intro": "Tell us about your dog and we will find a time.",
+        "heading": "Book your dog in",
+        "intro": "Tell us your dog's name, size and coat, and the day that suits you. We confirm by text within the hour.",
         "fields": { "phone": true, "service": false, "date": true, "time": true, "partySize": false, "message": true },
         "steps": [
-          { "title": "Call or write", "text": "Tell us your dog's name and coat type." },
-          { "title": "We book you in", "text": "We suggest a time that suits you both." },
-          { "title": "Drop them off", "text": "And collect a softer, sweeter-smelling dog." }
+          { "title": "Call or write", "text": "Tell us your dog's size, coat and anything they are wary of." },
+          { "title": "We book you in", "text": "One dog at a time, so we offer you a morning and a time." },
+          { "title": "Drop them off", "text": "Collect a softer, sweeter-smelling dog about three hours later." }
         ],
-        "successText": "Lovely. We have your booking request and will confirm your dog's appointment soon."
+        "successText": "Lovely. We will text you a time within the hour."
       },
-      "footer": { "tagline": "Dog grooming, gently done." }
+      "footer": { "tagline": "A first visit can be short and slow. Book one." }
     }
   }
 }
