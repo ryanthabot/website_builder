@@ -1,6 +1,8 @@
 import { signal } from '@preact/signals';
 import { photoUrl as storedPhoto } from '../../shared/api';
 import type { PhotoRef } from '../../site/spec/content';
+import { sampleBlob } from '../../site/starters/samples';
+import type { SampleUse } from '../state/actions';
 import type { DraftPhoto } from '../state/draft';
 import { photoOf, type Encoder, type PreparedPhoto } from './process';
 
@@ -122,4 +124,28 @@ export async function restorePhotos(saved: Record<string, DraftPhoto>, encoder?:
     }
   }
   if (Object.keys(back).length > 0) kept.value = { ...kept.value, ...back };
+}
+
+/**
+ * Keeps the sample photographs of a starting design (issue #350), each under the id its wording knows it by, by the
+ * path of a draft's photographs: the file is loaded now, when the design is chosen, and read as a draft reads a
+ * master it already wrote (`photoOf`): kept as it is, with a thumbnail. From here the preview, a save, a send, the
+ * private link, the review page, the admin and the download treat each like any other photograph.
+ *
+ * Answers the ids that could not be kept, so that the wording stops naming them and their slots show the placeholder,
+ * as a slot with no photo does. Nothing else changes.
+ */
+export async function keepSamples(uses: readonly SampleUse[], load: (name: string) => Promise<Blob> = sampleBlob, encoder?: Encoder): Promise<string[]> {
+  const back: Record<string, PreparedPhoto> = {};
+  const lost: string[] = [];
+  for (const use of uses) {
+    if (kept.value[use.photoId]) continue;
+    try {
+      back[use.photoId] = await photoOf(await load(use.sample), encoder);
+    } catch {
+      lost.push(use.photoId);
+    }
+  }
+  if (Object.keys(back).length > 0) kept.value = { ...kept.value, ...back };
+  return lost;
 }
