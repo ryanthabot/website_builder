@@ -15,6 +15,7 @@ export default function Process1({ section, content, ctx }: LayoutProps) {
     <Section section={section} meta={meta}>
       <Container class="s-process-1">
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={process.heading} intro={process.intro} />
+        {/* The steps as a staircase: from 640px each card rises past the one before it, and all stand on one line. The list gives the order. */}
         <ol class="s-process-1-cards">
           {steps.map((step, index) => {
             // A text that is blank counts as missing (E.4), so each one is asked for before it is drawn.
@@ -22,17 +23,20 @@ export default function Process1({ section, content, ctx }: LayoutProps) {
             const text = shown(step.text);
             return (
               <li class="ui-card s-process-1-card" key={index} data-reveal={index < 6 ? '' : undefined}>
-                <span class="s-process-1-number" aria-hidden="true">{index + 1}</span>
-                {title ? (
-                  <h3 class="s-process-1-title" {...isSample(ctx, section.id, 'steps.' + index + '.title', title)}>
-                    {title}
-                  </h3>
-                ) : null}
-                {text ? (
-                  <p class="s-process-1-text" {...isSample(ctx, section.id, 'steps.' + index + '.text', text)}>
-                    {text}
-                  </p>
-                ) : null}
+                {/* The number of the step, two digits, at the top of the step. It is drawn, and says nothing: the list gives the order. */}
+                <span class="s-process-1-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                <div class="s-process-1-body">
+                  {title ? (
+                    <h3 class="s-process-1-title" {...isSample(ctx, section.id, 'steps.' + index + '.title', title)}>
+                      {title}
+                    </h3>
+                  ) : null}
+                  {text ? (
+                    <p class="s-process-1-text" {...isSample(ctx, section.id, 'steps.' + index + '.text', text)}>
+                      {text}
+                    </p>
+                  ) : null}
+                </div>
               </li>
             );
           })}

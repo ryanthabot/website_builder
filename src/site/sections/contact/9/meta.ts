@@ -4,7 +4,7 @@ export const meta: LayoutMeta = {
   type: 'contact',
   layout: 9,
   name: 'Narrow form',
-  description: 'A narrow form in a card on one side, with room for a long heading beside it.',
+  description: 'A narrow form in a card, with the heading, the steps and the ways to contact beside it.',
   band: 'surface',
   behaviours: ['form', 'action-bar'],
   slots: [],

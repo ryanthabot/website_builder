@@ -59,5 +59,7 @@
     column-gap: var(--pad-item);
     padding-block: var(--space-gap);
   }
+  /* The number begins on the line the name begins on, as a ledger's line number does, whatever the length of the line under the name. */
+  .s-offers-2-number { align-self: start; line-height: var(--leading-tight); }
   .s-offers-2-price { align-self: center; padding-inline-start: var(--space-content); text-align: end; }
 }

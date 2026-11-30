@@ -3,10 +3,10 @@ import type { LayoutMeta } from '../../../contract/section';
 export const meta: LayoutMeta = {
   type: 'about',
   layout: 7,
-  name: 'Team grid',
-  description: 'The heading, then a grid of people, each with a photo, a name and a role.',
+  name: 'The people, by name',
+  description: 'The story and a photograph, then a ruled row a person, and a client\u2019s sentence.',
   band: 'page',
   behaviours: ['reveal'],
-  slots: [{ name: 'photo', shapes: [{ shape: 'square', sizes: '(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 45vw' }] }],
+  slots: [{ name: 'photo', shapes: [{ shape: 'card', sizes: '(min-width: 880px) 45vw, 100vw' }] }],
   density: 'many',
 };

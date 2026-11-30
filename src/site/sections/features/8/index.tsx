@@ -3,7 +3,7 @@ import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
 
-/** The address of a button. A section goes through the context, so the link is also right from a legal page. */
+/** The address of a button. A section goes through the context, so the link is also right from a legal page (E.1). */
 function address(ctx: LayoutProps['ctx'], target: string): string {
   return target.startsWith('#') ? ctx.href(target) : target;
 }
@@ -18,6 +18,7 @@ export default function Features8({ section, content, ctx }: LayoutProps) {
     <Section section={section} meta={meta}>
       <Container class="s-features-8">
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={features.heading} intro={features.intro} />
+        {/* A ruled cell an item: its title set large and tabular, as a date or a figure is written, and its line under it. */}
         <ul class="s-features-8-grid">
           {items.map((item, index) => {
             // A text that is blank counts as missing (E.4), so each one is asked for before it is drawn.
@@ -25,8 +26,6 @@ export default function Features8({ section, content, ctx }: LayoutProps) {
             const text = shown(item.text);
             return (
               <li class="s-features-8-cell" key={index} data-reveal={index < REVEALED ? '' : undefined}>
-                {/* The number of the item. It is drawn, and says nothing: the list gives the order. */}
-                <span class="s-features-8-number" aria-hidden="true">{index + 1}</span>
                 {title ? <h3 class="s-features-8-title">{title}</h3> : null}
                 {text ? <p class="s-features-8-text">{text}</p> : null}
               </li>

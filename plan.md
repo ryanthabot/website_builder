@@ -25988,7 +25988,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 6 | Card on photo | dark | A photo background with a solid card holding the headline and the buttons to one side |
 | 7 | Slideshow | dark | Two or three photos that cross-fade, with the text still |
 | 8 | Phone-first stack | page | The photo on top, then the headline, buttons the full width of the screen, and the figures |
-| 9 | Editorial | page | A narrow column of text, a small portrait, and a line in the owner's name. A lot of space |
+| 9 | Headline over words and a photo | page | A wide headline with the figures ruled at its right. Under it the sentence and two buttons beside a wide photograph |
 | 10 | Offer-led | page | A block in the highlight colour with the offer at the top, the headline under it, and two buttons |
 
 ### `trust`
@@ -26031,7 +26031,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 4 | Split with values | page | The story on one side and the values with icons on the other |
 | 5 | Timeline | page | The story as three to five dated moments on a vertical line |
 | 6 | Big photo band | surface | A photo the full width, with a text card over one corner |
-| 7 | Team grid | page | The heading, then a grid of people with a photo, a name and a role |
+| 7 | The people, by name | page | The story beside a photograph, then one ruled row a person: a number, the name with its role, and a line. A client's sentence at the foot |
 | 8 | A note from the owner | page | A narrow column of text, a small portrait, and the owner's name |
 | 9 | Dark band | dark | The story on the dark band, with a portrait in a frame |
 | 10 | Figures and story | page | Figures in a row above a story in two columns. No photo |
@@ -26040,7 +26040,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 
 | # | Name | Band | What it is |
 |---|---|---|---|
-| 1 | Three numbered cards | page | A card per step, each with a large number |
+| 1 | Steps that climb | page | A ruled card per step with a large number, the cards standing abreast and each rising past the one before; one under another on a phone (issue #359) |
 | 2 | Vertical timeline | surface | The steps down a line, with a marker at each |
 | 3 | Horizontal step bar | page | Numbered circles joined by a line, with the text under each |
 | 4 | Alternating rows | tint | Each step a row, alternating between left and right |
@@ -26062,7 +26062,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 5 | Icon rows | page | many | An icon on the left and the text on the right, with hairlines between |
 | 6 | Two groups | page | many | Two groups, each with a small heading and a bullet list |
 | 7 | Chips | tint | many | The items as chips in rows that wrap |
-| 8 | Numbered grid | surface | many | The items numbered in a grid, with large numbers |
+| 8 | Ruled cells with large titles | surface | many | A ruled cell an item, its title set large and tabular over its line, in up to three columns |
 | 9 | Cards on a dark band | dark | many | A card per item on the dark band |
 | 10 | Expand and close | page | many | Each item opens to show its line |
 
@@ -26172,7 +26172,7 @@ No layout embeds a map. An embedded map is a third-party script, which the owner
 | 6 | Cards above the form | surface | A card to call, a card to write and a card to visit, then the form |
 | 7 | Photo backdrop | dark | A photo with the form card over it |
 | 8 | One line | page | Name, email and message in one row on a wide screen |
-| 9 | Narrow form | surface | A narrow form on one side, with a long heading beside it |
+| 9 | Narrow form | surface | A narrow form in a card on one side; the heading, the numbered steps and the ways to make contact beside it |
 | 10 | Numbered parts | page | The contact details, the request and the message, each with a numbered heading |
 
 ### `footer`

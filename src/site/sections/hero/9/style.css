@@ -1,22 +1,87 @@
-/* A column of words set in from the left, the more so on a wide page: a lot of room around it. */
-.s-hero-9-inner {
-  --s-hero-9-indent: 0rem;
-  display: grid;
-  gap: var(--space-section);
-  padding-inline-start: calc(var(--gutter) + var(--s-hero-9-indent));
+/*
+ * The top of a plain front page (issue #361). A wide headline at the left. On a phone, in the order the page is written: the small label,
+ * the headline, the sentence and the two buttons, the photograph, then the figures, one to a ruled row. The headline and the first button
+ * stand inside the first screen of a phone, and the photograph, four to three, takes less than half of it.
+ * From 880px the figures stand at the right of the headline, ruled as a short list, and the sentence and the buttons stand beside the
+ * photograph on a row under the two: a wide strip of a photograph, twenty-one to nine, no taller than the first screen of a desk.
+ * The rules are written on the container and on what it holds, never on the root.
+ */
+.s-hero-9-inner { display: grid; gap: var(--space-gap); }
+
+/* The headline is the one large thing on the page. Its line is kept short, so that it stands in two or three lines and ends where the words under it end. */
+.s-hero-9-title { max-width: 14ch; }
+
+.s-hero-9-row { display: grid; gap: var(--space-gap); margin-block-start: var(--space-gap); }
+.s-hero-9-text { display: grid; gap: var(--space-content); align-content: start; min-width: 0; }
+.s-hero-9-lede { max-width: 48ch; font-size: var(--text-lg); color: var(--body); }
+.s-hero-9-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+/* The photograph comes at two shapes, so it is a picture that holds the image. The crop is written on the image, which is what a browser crops
+ * (issue #287): four to three on a phone and twenty-one to nine from 880px, the shapes of its two files, so nothing of what a download writes
+ * is cut a second time. */
+.s-hero-9-figure { min-width: 0; }
+.s-hero-9-figure .ui-photo,
+.s-hero-9-figure .ui-photo > img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
+
+/* On a phone each button takes the whole width of the screen: two quiet words under a filled one read as a line of text that lost its place. */
+@media (max-width: 879px) {
+  .s-hero-9-actions .ui-btn { width: 100%; }
 }
-.s-hero-9-text { display: grid; gap: var(--space-gap); max-width: 34rem; }
-.s-hero-9-title { max-width: 22ch; font-size: var(--text-2xl); }
-.s-hero-9-lede { max-width: 38ch; font-size: var(--text-lg); color: var(--body); }
-/* The two buttons are quiet links, each with an arrow that moves on hover. */
-.s-hero-9-actions { display: flex; flex-wrap: wrap; gap: 0 var(--space-gap); margin-block-start: var(--space-gap); }
-.s-hero-9-actions .ui-btn { margin-inline-start: calc(0px - var(--pad-btn-x) / 2); }
-.s-hero-9-arrow { transition: translate 0.3s var(--ease-out); }
-.s-hero-9-actions .ui-btn:hover .s-hero-9-arrow { translate: 0.25rem 0; }
-.s-hero-9-byline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); }
-.s-hero-9-portrait { width: 5rem; height: 5rem; border-radius: var(--radius-pill); object-fit: cover; }
-.s-hero-9-name { margin: 0; font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-lg); line-height: var(--leading-tight); color: var(--ink); }
+
+/* The figures, one to a ruled row: a strong line over the first, a hairline under each. The figure is a fact and the label is a marketing
+ * line; the part that holds them makes no box of its own, so the two take the two columns of the row. The figures are tabular, so they
+ * stand in a column as a ledger's do. */
+.s-hero-9-facts { display: grid; margin-block-start: var(--space-gap); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-hero-9-fact {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--pad-item);
+  min-width: 0;
+  padding-block: var(--pad-item);
+  border-block-end: var(--border-w) var(--border-style) var(--line);
+}
+.s-hero-9-fact .ui-figure { display: contents; }
+.s-hero-9-fact .ui-figure-value { font-size: var(--text-2xl); font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere; }
+.s-hero-9-fact .ui-figure-label { font-size: var(--text-base); color: var(--body); overflow-wrap: anywhere; }
 
 @media (min-width: 880px) {
-  .s-hero-9-inner { --s-hero-9-indent: clamp(0rem, 10vw, 9rem); padding-block: calc(var(--space-section) * 1.25); }
+  /* Three bands: the label, the headline with the figures at its right, and the row. The figures end on the line the headline ends on. */
+  .s-hero-9-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+    grid-template-areas:
+      'eyebrow eyebrow'
+      'title facts'
+      'row row';
+    column-gap: var(--space-section);
+    align-items: end;
+  }
+  .s-hero-9-inner > .ui-eyebrow { grid-area: eyebrow; }
+  .s-hero-9-title { grid-area: title; }
+  .s-hero-9-facts { grid-area: facts; margin-block-start: 0; }
+  /* The row: the sentence and the two buttons in a narrow column at the left, and the photograph as a wide strip at the right. Both begin at
+   * the top of the row, so the first button stands high on the page. */
+  .s-hero-9-row {
+    grid-area: row;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+    column-gap: var(--space-section);
+    align-items: start;
+    margin-block-start: var(--space-content);
+  }
+  .s-hero-9-figure .ui-photo,
+  .s-hero-9-figure .ui-photo > img { aspect-ratio: 21 / 9; }
+}
+
+/* With no figures the headline takes the whole width of its band: no column stands empty at its right. The rule needs `:has()`, so where a
+ * browser cannot read it the headline stands as it does above, in the first of the two columns. */
+@supports selector(:has(*)) {
+  @media (min-width: 880px) {
+    .s-hero-9-inner:not(:has(> .s-hero-9-facts)) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'eyebrow'
+        'title'
+        'row';
+    }
+  }
 }

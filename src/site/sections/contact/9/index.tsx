@@ -1,24 +1,39 @@
-import { Container, Section, SectionHeading, shown } from '../../../parts';
+import { Container, Section, SectionHeading, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
-import type { ContentOf } from '../../../spec/content';
+import type { ContentOf, SiteContent } from '../../../spec/content';
 import { meta } from './meta';
 
 /** A phone number as a link: only the digits and a leading plus are kept. */
 const tel = (phone: string): string => 'tel:' + phone.replace(/[^\d+]/g, '');
 
+/** The texts that are there: an optional one that is blank counts as missing (E.4). */
+const kept = (parts: (string | undefined)[]): string[] => parts.filter((part): part is string => part !== undefined);
+
+/** The lines of the address as the client typed them. The town stands on one line with the region and the postal code. */
+function addressLines(address: SiteContent['address']): string[] {
+  if (!address) return [];
+  const region = kept([shown(address.region), shown(address.postalCode)]).join(' ');
+  return [...kept([shown(address.line1), shown(address.line2)]), [shown(address.city), region].filter(Boolean).join(', ')].filter(Boolean);
+}
+
 export default function Contact9({ section, content, site, ctx }: LayoutProps) {
   const contact = content as ContentOf<'contact'>;
   const id = (name: string): string => section.id + '-' + name;
   const fields = contact.fields ?? { message: true };
+  const steps = contact.steps ?? [];
   const hours = site.hours ?? [];
   // An optional text that is blank counts as missing (E.4), so each one is asked for before it is drawn or written.
   const phone = shown(site.phone);
   const email = shown(site.email);
   const successText = shown(contact.successText);
+  const lines = addressLines(site.address);
   return (
     <Section section={section} meta={meta}>
-      {/* On a phone the heading, then the form, then the ways to make contact. From 880px the narrow form stands on one
-          side, and the heading with the ways under it on the other, in the wider column: a long heading has room. */}
+      {/*
+        On a phone: the heading, then the form, then what happens after it is sent and the ways to make contact. From 880px the narrow form
+        stands on one side, and the heading with the steps and the ways under it on the other, in the wider column: a long heading has room.
+        The steps are written after the form, so a phone reads the form first; the stylesheet sets each in its place.
+      */}
       <Container class="s-contact-9-grid">
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={contact.heading} intro={contact.intro} />
         <div class="s-contact-9-card" data-action-watch="form">
@@ -83,29 +98,66 @@ export default function Contact9({ section, content, site, ctx }: LayoutProps) {
             <p class="ui-form-note" data-form-note="" role="alert"></p>
           </form>
         </div>
-        {phone || email || hours.length > 0 ? (
-          <ul class="s-contact-9-details">
-            {phone ? (
-              <li>
-                <a class="s-contact-9-link" href={tel(phone)}>
-                  {phone}
-                </a>
-              </li>
-            ) : null}
-            {email ? (
-              <li>
-                <a class="s-contact-9-link" href={'mailto:' + email}>
-                  {email}
-                </a>
-              </li>
-            ) : null}
-            {hours.map((row, index) => (
-              <li key={index}>
-                <span class="s-contact-9-hours">{row.days}: {row.time}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <div class="s-contact-9-aside">
+          {steps.length > 0 ? (
+            // What happens after the form is sent: one numbered row a step. The list gives the order; the number is drawn, and says nothing.
+            <ol class="s-contact-9-steps">
+              {steps.map((step, index) => {
+                const title = shown(step.title);
+                const text = shown(step.text);
+                return (
+                  <li class="s-contact-9-step" key={index}>
+                    <span class="s-contact-9-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                    <div class="s-contact-9-step-body">
+                      {title ? (
+                        <p class="s-contact-9-step-title" {...isSample(ctx, section.id, 'steps.' + index + '.title', title)}>
+                          {title}
+                        </p>
+                      ) : null}
+                      {text ? (
+                        <p class="s-contact-9-step-text" {...isSample(ctx, section.id, 'steps.' + index + '.text', text)}>
+                          {text}
+                        </p>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : null}
+          {phone || email || lines.length > 0 || hours.length > 0 ? (
+            <ul class="s-contact-9-details">
+              {phone ? (
+                <li>
+                  <a class="s-contact-9-link" href={tel(phone)}>
+                    {phone}
+                  </a>
+                </li>
+              ) : null}
+              {email ? (
+                <li>
+                  <a class="s-contact-9-link" href={'mailto:' + email}>
+                    {email}
+                  </a>
+                </li>
+              ) : null}
+              {lines.length > 0 ? (
+                <li class="s-contact-9-address">
+                  {lines.map((line, index) => (
+                    <span class="s-contact-9-line" key={index}>
+                      {line}
+                    </span>
+                  ))}
+                </li>
+              ) : null}
+              {hours.map((row, index) => (
+                <li key={index}>
+                  <span class="s-contact-9-hours">{row.days}: {row.time}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
       </Container>
     </Section>
   );

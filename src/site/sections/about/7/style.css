@@ -1,61 +1,68 @@
+/*
+ * The people of a firm as a ledger keeps them (issue #361). The story and a photograph at the top, one under the other on a phone and beside one
+ * another from 880px. Then one ruled row a person: a strong line over the first and a hairline under each, and in every row the number, the name
+ * with its role, and a line, each beginning where the others do (the rows take the columns of the list, a subgrid). A photograph of each person
+ * is not drawn here: the row says who they are. A client's sentence stands at the foot.
+ * The rules are written on the container and on what it holds, never on the root.
+ */
 .s-about-7 { display: grid; gap: var(--space-content); }
 
-/*
- * One person per row on the narrowest phone, two side by side from 340px, three from 640px and four from 1024px. The grid closes
- * around the people it is given (issue #269, decision A): a track is never wider than the share of a full row, so three people share
- * a row of four between them instead of leaving its fourth empty. Where a full row is followed by one person alone, that person stands
- * in the middle of the row, as wide as the others: a photograph that took the whole row would be twice theirs. One person alone takes
- * the whole track, as below.
- */
-.s-about-7-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-content) var(--space-gap); }
-.s-about-7-person { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
-/* The photo is drawn square, as its slot asks for, so what a visitor chose to keep in frame is what the page shows. */
-.s-about-7-photo { aspect-ratio: 1 / 1; border-radius: var(--radius-md); }
+.s-about-7-top { display: grid; gap: var(--space-content); }
+.s-about-7-story { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
+.s-about-7-story .ui-section-heading { margin-block-end: var(--space-gap); }
+.s-about-7-paragraph { max-width: 52ch; color: var(--body); overflow-wrap: anywhere; }
+
+/* The photograph, four to three: the crop on the image itself, as a browser crops (issue #287). */
+.s-about-7-figure { min-width: 0; }
+.s-about-7-figure .ui-photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
+
+/* On a phone the number stands in a rail at the left, and the name with its role, and the line, stack beside it. */
+.s-about-7-list { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--pad-item); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-about-7-person {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-areas:
+    'number who'
+    'number bio';
+  row-gap: 0.25rem;
+  align-items: start;
+  min-width: 0;
+  padding-block: var(--pad-item);
+  border-block-end: var(--border-w) var(--border-style) var(--line);
+}
+.s-about-7-number {
+  grid-area: number;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.s-about-7-who { grid-area: who; display: grid; gap: 0.15rem; min-width: 0; }
 .s-about-7-name { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
 .s-about-7-role { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
+.s-about-7-bio { grid-area: bio; color: var(--body); overflow-wrap: anywhere; }
 
-@media (min-width: 340px) {
-  .s-about-7-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - var(--space-gap)) / 2 - 1px), 1fr)); }
+/* The client's sentence: set as a heading is, with who said it under it, on a strong line of its own. */
+.s-about-7-quote { display: grid; gap: var(--space-gap); justify-items: start; padding-block-start: var(--space-content); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-about-7-quote-text {
+  max-width: 34ch;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
+.s-about-7-quote-attribution { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
 
-/* In two: the third, the fifth, the seventh, each alone under a full row. */
-@media (min-width: 340px) and (max-width: 639px) {
-  .s-about-7-person:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--space-gap)) / 2); }
-}
-
-@media (min-width: 640px) {
-  .s-about-7-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - 2 * var(--space-gap)) / 3 - 1px), 1fr)); }
-}
-
-/* In three: the fourth, the seventh. The rule ends at 1023px, where the row holds four and the fourth closes its own row. */
-@media (min-width: 640px) and (max-width: 1023px) {
-  .s-about-7-person:last-child:nth-child(3n + 1):not(:only-child) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 2 * var(--space-gap)) / 3); }
-}
-
-@media (min-width: 1024px) {
-  .s-about-7-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - 3 * var(--space-gap)) / 4 - 1px), 1fr)); }
-  /* In four: the fifth, the ninth. */
-  .s-about-7-person:last-child:nth-child(4n + 1):not(:only-child) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 3 * var(--space-gap)) / 4); }
-}
-
-/*
- * One person alone, and two on a wide page, close into tracks no wider than the share of a row of four, and stand in the middle of
- * the page: closed into the whole width, one photograph would be 1100px square; on a phone the one person takes the whole track. The rules
- * that count them need `:has()`, so they stand where a browser that cannot read `:has()` does not draw them: such a browser draws the
- * grid as it was.
- */
-@supports selector(:has(*)) {
-  /*
-   * On a phone one person alone takes the whole track, whatever the theme's gutter (issue #304). The cap of 22rem is for a wide page: it stood
-   * on a phone too, and under Bold & Edgy, whose gutter is narrower, the track at 390px is 358px, so the one person stood 352px wide with 3px
-   * empty on each side, where the track under Sunlit is 350px and the cap never reached. So the cap stands from 640px, and under it the one
-   * person's track is the grid's own column.
-   */
-  @media (min-width: 640px) {
-    .s-about-7-grid:has(> :only-child) { grid-template-columns: minmax(0, 22rem); justify-content: center; }
-  }
-
-  @media (min-width: 1024px) {
-    .s-about-7-grid:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 22rem)); justify-content: center; }
-  }
+@media (min-width: 880px) {
+  .s-about-7-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: var(--space-section); align-items: start; }
+  /* From 880px a row is a line of a ledger: the number, the name with its role, and the line stand beside one another, each in a column of its own. */
+  .s-about-7-list { grid-template-columns: minmax(0, 3rem) minmax(0, 1fr) minmax(0, 1.5fr); column-gap: var(--space-content); }
+  .s-about-7-person { grid-template-areas: 'number who bio'; padding-block: var(--space-gap); align-items: baseline; }
 }

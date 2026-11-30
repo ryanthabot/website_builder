@@ -8,11 +8,15 @@
     "colours": { "preset": "slate-clay" },
     "sections": [
       { "id": "header", "type": "header", "layout": 2 },
-      { "id": "hero", "type": "hero", "layout": 5 },
+      { "id": "hero", "type": "hero", "layout": 9 },
+      { "id": "services", "type": "offers", "layout": 2, "navLabel": "Fees" },
+      { "id": "process", "type": "process", "layout": 1, "navLabel": "How we work" },
+      { "id": "deadlines", "type": "features", "layout": 8, "navLabel": "Deadlines" },
+      { "id": "about", "type": "about", "layout": 7, "navLabel": "The people" },
+      { "id": "office", "type": "gallery", "layout": 6, "navLabel": "The office" },
+      { "id": "faq", "type": "faq", "layout": 6, "navLabel": "Questions" },
       { "id": "cta", "type": "cta", "layout": 8 },
-      { "id": "about", "type": "about", "layout": 9, "navLabel": "The practice" },
-      { "id": "process", "type": "process", "layout": 5 },
-      { "id": "contact", "type": "contact", "layout": 9 },
+      { "id": "contact", "type": "contact", "layout": 9, "navLabel": "Book a call" },
       { "id": "footer", "type": "footer", "layout": 3 }
     ]
   },
@@ -20,64 +24,143 @@
     "site": { "businessName": "" },
     "sections": {
       "header": {
-        "announcement": "Year-end appointments now available",
-        "button": { "label": "Book a call", "target": "#contact" },
+        "announcement": "First calls are free: half an hour, by phone or at our desk.",
+        "button": { "label": "Book a first call", "target": "#contact" },
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Accounting and tax for small business",
-        "headline": "Your numbers, made sense of.",
-        "subheadline": "Bookkeeping, payroll, tax returns and plain advice for small businesses and the people who run them.",
-        "primaryButton": { "label": "Book a call", "target": "#contact" },
-        "secondaryButton": { "label": "Working with us", "target": "#process" },
+        "eyebrow": "Accountants for small business",
+        "headline": "Your numbers, made plain.",
+        "subheadline": "Bookkeeping, payroll and tax for small businesses. Fixed prices, plain words, and a person who answers in April.",
+        "primaryButton": { "label": "Book a first call", "target": "#contact" },
+        "secondaryButton": { "label": "See what things cost", "target": "#services" },
         "photo": {
           "sample": "professional-1",
           "alt": "A woman working at a laptop at a bright office desk",
-          "focus": { "x": 40, "y": 50 }
-        }
+          "focus": { "x": 72, "y": 38 }
+        },
+        "facts": [
+          { "label": "Years filing returns" },
+          { "label": "Accountants, by name" },
+          { "label": "Surprises on an invoice" }
+        ]
       },
-      "cta": {
-        "heading": "Dreading the tax deadline?",
-        "text": "Let us take it off your desk.",
-        "button": { "label": "Book a call", "target": "#contact" },
-        "secondaryButton": { "label": "About the practice", "target": "#about" }
-      },
-      "about": {
-        "heading": "A practice that speaks plainly",
-        "paragraphs": [
-          "We are a small accounting practice that has helped shops, trades, studios and start-ups make sense of their figures. Most of our clients came to us confused by their last accountant and stayed because we answered the phone.",
-          "We believe you should understand your own business, so we take the time to explain what the numbers mean and what to do about them."
+      "services": {
+        "heading": "What each service costs",
+        "intro": "A fixed price, in writing, before we start. If the work changes, you hear it from us before the invoice does.",
+        "items": [
+          { "description": "Your bank lines reconciled every month, and a short note on where the money went." },
+          { "description": "Paid on time, every payday, with the source deductions and remittances filed for you." },
+          { "description": "Filed each quarter from the books we already keep. Nothing is entered twice." },
+          { "description": "Filed six months after your year-end, and signed by a name you know." },
+          { "description": "For you and your spouse, with the slips from your own corporation already in hand." },
+          { "description": "A balance sheet and an income statement that your bank or a lender will accept." },
+          { "description": "Thirty minutes, by phone or at our desk. Bring last year's notice of assessment." }
         ],
-        "pullQuote": { "text": "Good accounts are not about the past. They are about what you do next." },
-        "values": [
-          { "title": "Plain language", "text": "We explain your figures without a glossary." },
-          { "title": "A real person", "text": "The same accountant answers when you call." },
-          { "title": "No surprises", "text": "You know what we do and what it costs." }
-        ],
-        "photo": { "sample": "professional-3", "alt": "Hands reviewing a tax return beside a calculator and a laptop" }
+        "footnote": "Prices hold for the year. They include the filing, the phone calls and the letter the tax office sends back.",
+        "cta": { "label": "Ask about a service", "target": "#contact" }
       },
       "process": {
-        "heading": "Working with us",
-        "intro": "Clear steps, clear fees, no jargon.",
+        "heading": "How working together goes",
+        "intro": "Three steps. At each one you know where your file is, and what it costs.",
         "steps": [
-          { "title": "We meet and listen", "text": "A first conversation about your business and what you need.", "icon": "phone" },
-          { "title": "We sort the paperwork", "text": "You send us what you have, in whatever state it is in.", "icon": "briefcase" },
-          { "title": "You get answers", "text": "Clear accounts, timely filings and advice you can act on.", "icon": "check" }
+          {
+            "title": "We talk for half an hour",
+            "text": "You tell us what the business does and what worries you. We tell you whether we can help, and what it would cost. The call is free.",
+            "icon": "phone"
+          },
+          {
+            "title": "You send what you have",
+            "text": "A spreadsheet, a ledger or a shoebox. We sort it, and send you a short list of anything missing.",
+            "icon": "briefcase"
+          },
+          {
+            "title": "You get the work, and the why",
+            "text": "Every return comes with a one-page summary in plain words: what you owe, and why. Then the bill we quoted.",
+            "icon": "check"
+          }
         ],
-        "cta": { "label": "Book a call", "target": "#contact" }
+        "cta": { "label": "Book the first call", "target": "#contact" }
+      },
+      "deadlines": {
+        "heading": "The year's deadlines",
+        "intro": "The dates the tax office holds you to. We file ahead of each one; this is when to expect a call from us.",
+        "items": [{ "icon": "calendar" }, { "icon": "calendar" }, { "icon": "calendar" }, { "icon": "calendar" }, { "icon": "calendar" }, { "icon": "calendar" }],
+        "cta": { "label": "Ask about a deadline", "target": "#contact" }
+      },
+      "about": {
+        "heading": "Six accountants, each by name",
+        "paragraphs": [
+          "The founder still signs every corporate return. In twenty-two years no client has been handed to someone they had never met.",
+          "Half of our work is tidying up after somebody else. We ask the tax office for the file, sort what was filed and what was not, and tell you where you stand before we quote."
+        ],
+        "pullQuote": { "text": "They told me what I owed, and why, three weeks before the letter came." },
+        "team": [
+          { "bio": "Signs every corporate return, and still takes the first call of every new client." },
+          { "bio": "Reads the tax office's notices so you do not have to. HST, payroll and the letters nobody else understands." },
+          { "bio": "Shops, trades and studios. Holds the phone in April, and calls back the same day." },
+          { "bio": "Payroll every payday, and the books reconciled before you think to ask." },
+          { "bio": "Year-end statements a bank will accept, and a one-page summary you will actually read." },
+          { "bio": "The one who asks for your shoebox, and sends back a short list of what is missing." }
+        ],
+        "photo": {
+          "sample": "professional-4",
+          "alt": "A group talking around a table in a bright office",
+          "focus": { "x": 50, "y": 50 }
+        }
+      },
+      "office": {
+        "heading": "The desk, and the office",
+        "photos": [
+          {
+            "sample": "professional-6",
+            "alt": "A bright office behind a wooden-framed glass wall",
+            "focus": { "x": 50, "y": 55 }
+          },
+          {
+            "sample": "professional-7",
+            "alt": "A laptop with charts on a desk by a sunny window",
+            "focus": { "x": 50, "y": 50 }
+          },
+          {
+            "sample": "professional-8",
+            "alt": "Hands on a calculator beside a laptop and a cup of coffee",
+            "focus": { "x": 55, "y": 50 }
+          }
+        ]
+      },
+      "faq": {
+        "heading": "Questions people ask before they switch",
+        "items": []
+      },
+      "cta": {
+        "heading": "A first call costs half an hour.",
+        "text": "Bring last year's notice of assessment. Leave knowing what we would do, and what it would cost.",
+        "button": { "label": "Book a first call", "target": "#contact" },
+        "secondaryButton": { "label": "See the fees", "target": "#services" }
       },
       "contact": {
-        "heading": "Book a call",
-        "intro": "Tell us a little about your business and we will set up a time to talk.",
-        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "heading": "Book a first call",
+        "intro": "A few lines about your business. We call back within one business day, and the call is free.",
+        "fields": { "phone": true, "service": true, "date": false, "time": false, "partySize": false, "message": true },
         "steps": [
-          { "title": "Send a note", "text": "A few lines about your business." },
-          { "title": "We call back", "text": "At a time that suits you, to talk it through." },
-          { "title": "We make a plan", "text": "What we will do, and what it will cost." }
+          { "title": "Send a note", "text": "A few lines about your business, and what you need from us." },
+          { "title": "We call back", "text": "Within one business day, at a time that suits you." },
+          { "title": "You get a plan and a price", "text": "What we would do, what it would cost, and when it would be filed." }
         ],
-        "successText": "Noted. We have your message and will be in touch to arrange a call."
+        "successText": "Noted. We will call you within one business day to set a time."
       },
-      "footer": { "tagline": "Your numbers, made sense of." }
+      "footer": {
+        "tagline": "Accounting and tax for small business, in plain words.",
+        "links": [
+          { "label": "Fees", "target": "#services" },
+          { "label": "How we work", "target": "#process" },
+          { "label": "Deadlines", "target": "#deadlines" },
+          { "label": "The people", "target": "#about" },
+          { "label": "Questions", "target": "#faq" },
+          { "label": "Book a call", "target": "#contact" }
+        ]
+      }
     }
   }
 }

@@ -1,7 +1,10 @@
+/*
+ * A list a visitor reads at a glance, as a page of dates (issue #361): a grid of cells that share their rules. The grid draws the top and the left
+ * edge, every cell the bottom and the right. In each cell the title is the large thing, set in the display face with tabular figures, as a date or
+ * a number is written, and the line stands under it in the body's size. One column on a phone, two from 480px and three from 880px.
+ */
 .s-features-8 { display: grid; gap: var(--space-content); }
 
-/* A grid of cells that share their rules: the grid draws the top and the left edge, every cell the bottom and the
-   right. One column on a phone, two from 480px and three from 880px. */
 .s-features-8-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -13,21 +16,24 @@
   gap: var(--space-gap);
   align-content: start;
   min-width: 0;
-  padding: var(--pad-item);
+  padding: var(--pad-card);
   border-block-end: var(--border-w) var(--border-style) var(--line-strong);
   border-inline-end: var(--border-w) var(--border-style) var(--line-strong);
 }
-.s-features-8-number {
+/* The title is kept two lines tall, so that under a row of cells the lines all begin at one height, whether a title is one word or two. */
+.s-features-8-title {
+  min-block-size: calc(2 * var(--text-2xl) * var(--leading-tight));
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
   font-weight: var(--weight-display);
-  line-height: 1;
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
   letter-spacing: var(--tracking-heading);
-  color: var(--action-text);
-  font-variant-numeric: tabular-nums;
+  text-transform: var(--heading-transform);
+  font-variant-numeric: tabular-nums lining-nums;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
-.s-features-8-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
-.s-features-8-text { color: var(--body); overflow-wrap: anywhere; }
+.s-features-8-text { max-width: 40ch; color: var(--body); overflow-wrap: anywhere; text-wrap: pretty; }
 .s-features-8-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 
 @media (min-width: 480px) {
