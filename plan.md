@@ -19743,8 +19743,8 @@ Nothing here is done by an agent. This part is a checklist for the owner, in the
 - [ ] Create the database: `npx wrangler d1 create website-creator`. Put its id into `wrangler.jsonc`.
 - [ ] Create the photo store: `npx wrangler r2 bucket create website-creator-photos`.
 - [ ] In Cloudflare, import the repository as a Worker. The deploy command is `npm run deploy`. There is no separate build command.
-- [ ] In the Worker's settings, add the secrets: `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `SESSION_SECRET` (at least 32 random characters) and `ADMIN_SETUP_KEY` (a long random phrase).
-- [ ] Add the settings: `ADMIN_NOTIFY_EMAIL`, `MAIL_FROM` (`onboarding@resend.dev` until a domain is verified), and `TURNSTILE_SITE_KEY` from a Turnstile widget made for the free address.
+- [ ] In the Worker's settings, add the secrets: `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `SESSION_SECRET` (at least 32 random characters), `ADMIN_SETUP_KEY` (a long random phrase) and `ADMIN_NOTIFY_EMAIL` (the address enquiries are sent to). A deploy never removes a secret.
+- [ ] Add the setting `TURNSTILE_SITE_KEY` from a Turnstile widget made for the free address. The site key and the expected host (`TURNSTILE_EXPECTED_HOST`) are the configuration's two settings, and they come in a later pull request, when the free address is known.
 - [ ] Check that the Worker deployed with its two rate limits. If Cloudflare refused them, the database fallback is already in the code: say so in your report and stop to tell the owner.
 - [ ] Open `/admin/setup` and create the first account with `ADMIN_SETUP_KEY`. Then remove that secret from the settings.
 - [ ] Open the home page with JavaScript switched off in the browser. The words, the prices and the five legal links must all be there.
