@@ -5,13 +5,13 @@
  * content would only stand as an empty band over the photograph, so the plinth keeps it under the words.
  */
 .s-hero-2 { padding-block: 0; }
-.s-hero-2-stage { position: relative; isolation: isolate; display: grid; align-items: end; }
+.s-hero-2-stage { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; }
 /* The photograph comes at two shapes, so it is a picture that holds the image. The crop is written on the image, which
    is what a browser crops: on the picture it would only size the box around the image. */
 .s-hero-2-photo { display: block; width: 100%; }
 .s-hero-2-photo > img { display: block; width: 100%; height: auto; aspect-ratio: 14 / 9; object-fit: cover; }
 /*
- * The plinth. On a phone the photograph stands on top, across the full width, under a third of the first screen, and
+ * The plinth. Below 1024px the photograph stands on top, across the full width, under a third of the first screen, and
  * the plinth stands under it, as wide again: the headline and the first button are inside the first screen. Every
  * button takes the whole width, one under the other.
  */
@@ -20,22 +20,23 @@
  * The headline is the one large thing of the plinth, in a narrow column: about ten capitals a line. It is never broken
    inside a word: the base lets a heading break anywhere, and in a column this narrow that cut a word in two.
  */
-.s-hero-2-title { font-size: clamp(1.85rem, 1.3rem + 1.3vw, 2.1rem); overflow-wrap: normal; word-break: normal; }
+.s-hero-2-title { font-size: clamp(1.85rem, 1.3rem + 1.3vw, 2.1rem); overflow-wrap: break-word; }
 .s-hero-2-lede { max-width: 34ch; font-size: var(--text-lg); color: var(--body); text-wrap: pretty; }
 .s-hero-2-actions { display: grid; gap: var(--space-gap); }
 .s-hero-2-actions .ui-btn { width: 100%; }
 
-@media (min-width: 880px) {
-  /* From 880px the photograph stands still behind everything, from edge to edge, and the plinth rises from its foot at the left. */
+@media (min-width: 1024px) {
+  /* From 1024px the photograph stands still behind everything, from edge to edge, and the plinth rises from its foot at the left. */
   .s-hero-2-stage { min-height: clamp(34rem, 52vw, 44rem); }
   .s-hero-2-photo { position: absolute; inset: 0; height: 100%; pointer-events: none; }
   .s-hero-2-photo > img { height: 100%; aspect-ratio: auto; }
   /*
-   * The plinth is a little over a third of the window at most, and leaves the upper quarter of the photograph whole.
-   * Its words begin where the column of the page begins, so they stand in line with the headings under them. The room
-   * the section keeps under it is kept inside the plinth, under its last button.
+   * The plinth is never narrower than the widest word of a headline set in the theme's largest line of this size (30rem
+   * holds about ten wide capitals with the room of the page), and never wider than a little over a third of the window.
+   * It leaves the top of the photograph whole. Its words begin where the column of the page begins, so they stand in
+   * line with the headings under them. The section keeps its own room under the hero, as every section does.
    */
-  .s-hero-2-plate { position: relative; justify-self: start; align-self: end; width: min(100%, clamp(17rem, 36vw, 26rem)); padding: var(--space-content) var(--pad-card) var(--space-section) max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter))); }
+  .s-hero-2-plate { position: relative; justify-self: start; align-self: end; width: min(100%, max(30rem, 38vw)); padding: var(--space-content) var(--pad-card) var(--space-content) max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter))); }
 }
 
 /*

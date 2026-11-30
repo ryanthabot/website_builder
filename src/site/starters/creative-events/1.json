@@ -29,7 +29,7 @@
       },
       "hero": {
         "eyebrow": "Halifax wedding and family photographer",
-        "headline": "You forget the camera. I keep the day.",
+        "headline": "Nobody poses. Everybody remembers.",
         "subheadline": "Weddings and families, photographed as they happen. Your gallery arrives in three weeks.",
         "primaryButton": { "label": "Check your date", "target": "#contact" },
         "secondaryButton": { "label": "See the packages", "target": "#pricing" },

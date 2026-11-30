@@ -11,7 +11,7 @@ export const meta: LayoutMeta = {
     {
       name: 'photo',
       shapes: [
-        { shape: 'hero-phone', media: '(max-width: 879px)', sizes: '100vw' },
+        { shape: 'hero-phone', media: '(max-width: 1023px)', sizes: '100vw' },
         { shape: 'wide', sizes: '100vw' },
       ],
     },
