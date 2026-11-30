@@ -9,6 +9,14 @@
 .s-hero-4-media { display: grid; }
 .s-hero-4-photo { display: block; grid-area: 1 / 1; width: 100%; }
 .s-hero-4-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+/*
+ * The half with the photo while its slot stands empty in the builder (issue #314, item 37 of #245). The builder draws an empty slot as its
+ * quiet slot, filled with the tint of the theme: the colour of the other half here, so the split of the two halves disappeared, and on the
+ * card of a starting design, which never carries a photograph, the hero was one flat block with a line of words in its right half. The slot
+ * takes the surface of the theme in this layout, and the half reads as a block of its own under every theme; its words keep the muted colour,
+ * which the verifier holds on the surface. A download shows the grey placeholder photo of the kit and none of this.
+ */
+.s-hero-4-photo.ui-photo-placeholder { background: var(--surface); }
 
 @media (min-width: 880px) {
   /* Two halves of one row. The block gives the room above and below, so the photo reaches the edges of the section. */

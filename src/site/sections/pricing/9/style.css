@@ -66,3 +66,22 @@
   .s-pricing-9-few-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .s-pricing-9-few-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/*
+ * A last plan alone under a full row stands in the middle of its row, as wide as the others, as the last person of about-7 and
+ * the last pair of gallery-4 do (issue #314, item 28 of #245): with three plans from 560px the third stood alone in a row of two
+ * (345px of 708px at 768px), and with four from 880px the fourth under three. One plan alone has the class of its count and
+ * takes its row. Each rule stands in the range of its columns, so that of a wider screen does not reach a row it was not
+ * written for: in three columns the third plan closes its own row, and in four the third and the seventh.
+ */
+@media (min-width: 560px) and (max-width: 879px) {
+  .s-pricing-9-plan:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--space-gap)) / 2); }
+}
+
+@media (min-width: 880px) and (max-width: 1239px) {
+  .s-pricing-9-plan:last-child:nth-child(3n + 1):not(:only-child) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 2 * var(--space-gap)) / 3); }
+}
+
+@media (min-width: 1240px) {
+  .s-pricing-9-plan:last-child:nth-child(4n + 1):not(:only-child) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 3 * var(--space-gap)) / 4); }
+}

@@ -38,4 +38,19 @@
 
 @media (min-width: 760px) {
   .s-features-6-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-section) var(--space-content); }
+  /*
+   * The groups close around the items the layout is given (issue #314, item 24 of #245), by the rule of features-10 (issue #266) and of
+   * faq-4 (issue #269): before, three groups stood two and one, and an empty cell stood beside the third. The rules that count them need
+   * `:has()`, so they stand where a browser that cannot read `:has()` does not draw them: such a browser draws the groups in two
+   * columns, as they were. One group alone takes the whole width. Three stand in one row of three. With an odd number from five on, the
+   * last takes the whole row, so no cell stands empty beside it; and the list of a group that takes a whole row is no wider than a
+   * measure, as the text of such an item is in features-10.
+   */
+  @supports selector(:has(*)) {
+    .s-features-6-groups:has(> .s-features-6-group:only-child) { grid-template-columns: minmax(0, 1fr); }
+    .s-features-6-groups:has(> .s-features-6-group:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .s-features-6-groups:has(> .s-features-6-group:nth-child(odd):last-child):not(:has(> .s-features-6-group:nth-child(3):last-child)) > .s-features-6-group:last-child { grid-column: 1 / -1; }
+    .s-features-6-group:only-child > .s-features-6-list,
+    .s-features-6-groups:has(> .s-features-6-group:nth-child(odd):last-child):not(:has(> .s-features-6-group:nth-child(3):last-child)) > .s-features-6-group:last-child > .s-features-6-list { max-width: 60ch; }
+  }
 }
