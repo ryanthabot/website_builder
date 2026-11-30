@@ -19,6 +19,7 @@ import { PHOTO_SHAPES, type PhotoShape } from '../../site/contract/section';
 import type { Content } from '../../site/spec/content';
 import type { Design } from '../../site/spec/design';
 import { generateProject, type GenerateInput, type HandoffData, type PhotoRendition } from '../../site/generator/project';
+import { sampleSet, samplesIn } from '../../site/starters/samples';
 import { resolveColourSet } from '../../site/tokens/presets';
 import { CONSENT_TOOLS } from '../../site/consent/tools';
 import { getTheme } from '../../site/themes';
@@ -180,7 +181,13 @@ export async function buildDownload(input: DownloadInput, place: Place = browser
   const masters = new Map<string, Uint8Array>();
   for (const photo of photos) if (PHOTO_ID.test(photo.id) && used.has(photo.id) && !masters.has(photo.id)) masters.set(photo.id, photo.data);
 
-  const given: Omit<GenerateInput, 'renditions' | 'ogImage'> = { design, content, examples, slug, domain, timeZone, handoff, tools, assets: { read: place.read } };
+  // A photograph of the library's sample set (issue #350) is sent and kept as any other, under an id of the visitor's own,
+  // so its bytes tell it here. It is a photograph of the design: HANDOFF.md names it, under one line, and the check does not.
+  const ofTheSet = await samplesIn(photos.filter((photo) => masters.has(photo.id)));
+  const alts = new Map((await sampleSet()).map((one) => [one.name, one.alt] as const));
+  const samples = Object.entries(ofTheSet).map(([photoId, name]) => ({ photoId, name, alt: alts.get(name) ?? '' }));
+
+  const given: Omit<GenerateInput, 'renditions' | 'ogImage'> = { design, content, examples, slug, domain, timeZone, handoff, tools, samples, assets: { read: place.read } };
   const claimed: PhotoRendition[] = [...masters.keys()].flatMap((photoId) =>
     Object.values(PHOTO_SHAPES).flatMap((shape) => shape.srcset.map((width) => ({ photoId, shapeId: shape.id, width, data: new Uint8Array(0) }))),
   );

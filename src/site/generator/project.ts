@@ -72,6 +72,12 @@ export interface GenerateInput {
   tools?: { id: string; account: string }[]; // (Task 1.15)
   /** Reads a binary file of the builder, by its path from the repository root. */
   assets: { read(path: string): Promise<Uint8Array> };
+  /**
+   * The photographs of the download that are the library's sample set (issue #350), by the id the wording knows each,
+   * its name in the set and what it shows. A sample photograph is a photograph of the design: it is written like any
+   * other, `HANDOFF.md` lists it under one line, and `check-site.mjs` does not list it. Left out or empty: none.
+   */
+  samples?: { photoId: string; name: string; alt: string }[];
 }
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -312,7 +318,7 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   files.push({ path: 'site.config.js', data: fillSiteConfig(siteConfig, site, input) });
   files.push({ path: 'README.md', data: replaceAll(readme, { businessName: site.businessName, workerName: input.slug, domain: input.domain }) });
   files.push({ path: 'SETUP-GUIDE.md', data: replaceAll(setupGuide, { businessName: site.businessName, workerName: input.slug, domain: input.domain }) });
-  files.push({ path: 'HANDOFF.md', data: fillHandoff(handoffGuide, input, samples, [...imagePaths].filter((p) => p.includes('placeholder-')), modules, theme) });
+  files.push({ path: 'HANDOFF.md', data: fillHandoff(handoffGuide, input, samples, [...imagePaths], modules, theme) });
   if (input.ogImage) files.push({ path: 'public/og.jpg', data: input.ogImage });
   return files;
 }

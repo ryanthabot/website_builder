@@ -29,7 +29,12 @@
         "headline": "Move better. Feel stronger. Get back to it.",
         "subheadline": "One-to-one assessment and treatment for aches, injuries and stiff joints, with a plan you can follow at home.",
         "primaryButton": { "label": "Book an assessment", "target": "#contact" },
-        "secondaryButton": { "label": "Your first visit", "target": "#process" }
+        "secondaryButton": { "label": "Your first visit", "target": "#process" },
+        "photo": {
+          "sample": "health-1",
+          "alt": "A physiotherapist examining a patient's knee on a treatment mat",
+          "focus": { "x": 50, "y": 55 }
+        }
       },
       "process": {
         "heading": "Your first visit",
@@ -58,7 +63,8 @@
           { "title": "Proper time", "text": "A full appointment, never a rushed one." },
           { "title": "Hands-on and explained", "text": "You will understand what we are doing and why." },
           { "title": "A plan for home", "text": "Simple exercises that fit into your day." }
-        ]
+        ],
+        "photo": { "sample": "health-2", "alt": "A therapist pressing a patient's shoulder" }
       },
       "contact": {
         "heading": "Book an assessment",

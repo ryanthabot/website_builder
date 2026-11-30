@@ -18,6 +18,8 @@
 
 {{design}}
 
+{{photographs}}
+
 ## 5. The client
 
 {{contact}}
