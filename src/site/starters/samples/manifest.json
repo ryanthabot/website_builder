@@ -684,6 +684,87 @@
     "source": "https://unsplash.com/photos/white-and-black-stationary-bike-qMQ1gvgMrd0"
   },
   {
+    "name": "health-18",
+    "alt": "A woman stretching sideways in a class on a wooden floor",
+    "width": 1200,
+    "height": 800,
+    "bytes": 57006,
+    "sha256": "b25d5beaa844072785864555c2cdf40ae0bd8ecbbe7ab362f716c5a85b7608a7",
+    "source": "https://unsplash.com/photos/a-group-of-women-in-a-yoga-class-p1Fcf20MiD0"
+  },
+  {
+    "name": "health-19",
+    "alt": "A teacher adjusting a student in a triangle pose",
+    "width": 960,
+    "height": 1280,
+    "bytes": 99782,
+    "sha256": "e208dae5328f2d07dc393240d511be4fd687b61fa4dd163b66e8e2487edf9348",
+    "source": "https://unsplash.com/photos/yoga-instructor-assists-student-in-triangle-pose-xd6nyLdNHAk"
+  },
+  {
+    "name": "health-20",
+    "alt": "Rolled mats in a woven basket in front of a wooden screen, with plants",
+    "width": 864,
+    "height": 1296,
+    "bytes": 122398,
+    "sha256": "fce9cdc9283defdf201b5e1120eef8116322a8ff64251c273b23264cf9e58cc6",
+    "source": "https://unsplash.com/photos/rolled-yoga-mats-in-a-decorative-basket-with-plants-OuMxVZS72N0"
+  },
+  {
+    "name": "health-21",
+    "alt": "Bare feet on a green mat in striped sunlight",
+    "width": 1200,
+    "height": 800,
+    "bytes": 30074,
+    "sha256": "75c8a72782520dd448cd65adb972507224398cb62e08229353a35753f1b5318c",
+    "source": "https://unsplash.com/photos/a-person-standing-on-a-yoga-mat-on-the-floor-G9H5edUL0T8"
+  },
+  {
+    "name": "health-22",
+    "alt": "Hands spread on a mat over a wooden floor",
+    "width": 960,
+    "height": 640,
+    "bytes": 47186,
+    "sha256": "324fc208c83df4d967dcc2dc1f81806ef16f1c3d4bcb7120ff2f1498a3e4349a",
+    "source": "https://unsplash.com/photos/a-person-with-their-hands-on-a-mat-X4u3Lu3Yru4"
+  },
+  {
+    "name": "health-23",
+    "alt": "A woman in a warrior pose on a mat by a large window",
+    "width": 1200,
+    "height": 800,
+    "bytes": 75434,
+    "sha256": "44beca723f50e04616b467e1a904a78000d5d020214e73cc23edb71f4da2f17b",
+    "source": "https://unsplash.com/photos/a-woman-standing-on-a-yoga-mat-in-a-room-KOq0TlVQPq8"
+  },
+  {
+    "name": "health-24",
+    "alt": "A smiling woman in a yellow sweatshirt holding an incense stick",
+    "width": 960,
+    "height": 1200,
+    "bytes": 61772,
+    "sha256": "2a5c0e3098ba3d00b59d7d95c8cb3dddc55718dae1bba02b627c1e76bdc7cc25",
+    "source": "https://unsplash.com/photos/woman-in-yellow-sweatshirt-holds-incense-stick-rN3WKWtHdUs"
+  },
+  {
+    "name": "health-25",
+    "alt": "A woman with her eyes closed and her hands together in front of her chest",
+    "width": 960,
+    "height": 1200,
+    "bytes": 74530,
+    "sha256": "5b0a5f2baf6fa28f2e88c755c45891510035b3f4b32dc363cd7367697e1874f9",
+    "source": "https://unsplash.com/photos/woman-wearing-black-sports-bra-4gcqRf3-f2I"
+  },
+  {
+    "name": "health-26",
+    "alt": "A young woman with long hair seated cross-legged on a wooden floor",
+    "width": 960,
+    "height": 1200,
+    "bytes": 72308,
+    "sha256": "fe5bc75e880395d0894fbf3ec1638bf6c63560f8b7ec6f670d2ab8d47a067003",
+    "source": "https://unsplash.com/photos/a-woman-sitting-on-the-floor-with-her-legs-crossed-Ody8qF4-Sc8"
+  },
+  {
     "name": "professional-1",
     "alt": "A woman working at a laptop at a bright office desk",
     "width": 1200,
