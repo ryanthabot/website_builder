@@ -360,6 +360,51 @@
     "source": "https://unsplash.com/photos/man-in-white-dress-shirt-cutting-hair-of-man-Q82AM6BWBPM"
   },
   {
+    "name": "beauty-9",
+    "alt": "A smiling woman with long blonde hair seated on a teal salon chair",
+    "width": 960,
+    "height": 1200,
+    "bytes": 78212,
+    "sha256": "b836fe6276c1bc2c7c309d7365c228d742c496b4167227394d405f2f95eab5a3",
+    "source": "https://unsplash.com/photos/woman-in-gray-sleeveless-dress-sitting-on-green-leather-chair-80TtU0mC5Ws"
+  },
+  {
+    "name": "beauty-10",
+    "alt": "A smiling woman with long dark hair in a dark salon, its lights blurred behind her",
+    "width": 960,
+    "height": 1200,
+    "bytes": 43656,
+    "sha256": "c4511c474627206f54622349bb9315f6247b600f53ed48a7e219db6f49f8449e",
+    "source": "https://unsplash.com/photos/smiling-woman-in-black-tank-top-dzbSQkqZzUw"
+  },
+  {
+    "name": "beauty-11",
+    "alt": "A hair stylist combing a client's curls",
+    "width": 960,
+    "height": 1200,
+    "bytes": 112762,
+    "sha256": "b8783725b50c8076627351c6c10b5724069caad95bb3e65b604f16328a2787ad",
+    "source": "https://unsplash.com/photos/man-cutting-hair-man--sRVfY0f2d8"
+  },
+  {
+    "name": "beauty-12",
+    "alt": "A smiling woman in a grey jumper seated on a salon chair",
+    "width": 960,
+    "height": 1200,
+    "bytes": 77658,
+    "sha256": "2ecda0ddb5a6bb8431d91de33e49ba11d30b5e378874706479ed1db132b240fc",
+    "source": "https://unsplash.com/photos/woman-in-gray-long-sleeve-shirt-and-black-pants-sitting-on-black-chair-ZsUbK9zSgMo"
+  },
+  {
+    "name": "beauty-13",
+    "alt": "A smiling woman with glasses and a headband in her curly hair, in a salon",
+    "width": 960,
+    "height": 1200,
+    "bytes": 116952,
+    "sha256": "6e69a6ac3263c83c298a45bb4c3997e04d926bf77f30beff05424ea7b529a815",
+    "source": "https://unsplash.com/photos/a-smiling-woman-with-glasses-and-curly-hair-xqh4jSh5930"
+  },
+  {
     "name": "health-1",
     "alt": "A physiotherapist examining a patient's knee on a treatment mat",
     "width": 1200,
