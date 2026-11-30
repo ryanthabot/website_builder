@@ -28,14 +28,31 @@ import { textOf, writeProject } from '../helpers/project';
  * of the set is on the first screen (the last is read in a browser, tests/e2e/sample-photos.spec.ts).
  *
  * Each reading is given a known-bad: a copy of a design with the fault put in memory, which it must report.
- * The two designs being redesigned on their own branches (`home-services/1`, `food/1`) are left to their designers,
- * who give them their photographs from this set after they merge it: the readings of the designs leave them out.
+ *
+ * Which designs are still without their photographs is named here, so that whoever redesigns them knows whose turn
+ * it is. On this branch four carry none and eight show none in their hero. The lists are held to the designs and the
+ * designs to the lists: a redesign that gives a design its photographs takes it off the list it was on.
  */
 
+/**
+ * The designs that carry no photograph at all, each left to whoever redesigns it. Their layouts draw none, but for
+ * the hero of `home-services/1` and the avatar of `food/1`, whose empty slots are left to their designers.
+ */
+const CARRYING_NONE = ['food/1', 'home-services/1', 'pets/1', 'retail/1'];
+/**
+ * The designs that show no photograph in their hero: those four, and four whose hero is hero-3 or hero-10, which
+ * draw no photograph at all. The event planner's (`creative-events/2`) stand lower, in its steps.
+ */
+const NONE_IN_THE_HERO = ['beauty/2', 'creative-events/2', 'food/1', 'health/2', 'home-services/1', 'pets/1', 'retail/1', 'teaching/1'];
+/** The layouts of a hero that draw no photograph. */
+const HEROES_WITHOUT_A_PHOTO = [3, 10];
+/** The designs whose empty slots are left to their designers, who give them their photographs from this set: the reading that every slot is filled leaves them out. */
 const LEFT_TO_THEIR_DESIGNERS = ['home-services/1', 'food/1'];
 const GIVEN = STARTERS.filter((starter) => !LEFT_TO_THEIR_DESIGNERS.includes(starter.id));
 const ROOT = process.cwd();
 const one = (id: string): Starter => STARTERS.find((starter) => starter.id === id)!;
+/** The twenty, with `changed` in the place of the design of its id. */
+const insteadOf = (changed: Starter, starters: Starter[] = STARTERS): Starter[] => starters.map((starter) => (starter.id === changed.id ? changed : starter));
 
 /** A copy of a starting design whose sections are changed by `change`. Nothing on disk is touched. */
 const withExamples = (starter: Starter, change: (sections: Record<string, Record<string, unknown>>) => void): Starter => {
@@ -132,6 +149,32 @@ async function sampleFaults(starters: Starter[]): Promise<string[]> {
   return out;
 }
 
+/** Whether a design carries a photograph, and whether its hero shows one: read from its examples. */
+const carries = (starter: Starter): boolean => samplesIn(starter.examples).length > 0;
+const heroOf = (starter: Starter) => starter.design.sections.find((section) => section.type === 'hero')!;
+const heroShows = (starter: Starter): boolean => samplesIn({ sections: { hero: starter.examples.sections[heroOf(starter).id] } }).length > 0;
+
+/**
+ * Where the designs and the lists above disagree. A design that carries no photograph and is not named among those
+ * that carry none, or one that is named and carries one; a design whose hero shows no photograph and is not named
+ * among those, or one that is named, carries photographs and has a hero that draws one (so its slot is simply
+ * empty), or one that is named whose hero shows a photograph now. Nothing wrong gives an empty list.
+ */
+function listFaults(starters: Starter[]): string[] {
+  const out: string[] = [];
+  for (const starter of starters) {
+    const carried = carries(starter);
+    if (!carried && !CARRYING_NONE.includes(starter.id)) out.push(`${starter.id} carries no photograph and is not named among those that carry none`);
+    if (carried && CARRYING_NONE.includes(starter.id)) out.push(`${starter.id} carries a photograph now: take it off CARRYING_NONE`);
+    const shown = heroShows(starter);
+    const named = NONE_IN_THE_HERO.includes(starter.id);
+    if (!shown && !named) out.push(`${starter.id} shows no photograph in its hero and is not named among those that show none`);
+    if (!shown && named && carried && !HEROES_WITHOUT_A_PHOTO.includes(heroOf(starter).layout)) out.push(`${starter.id} is named as showing none in its hero, but its hero draws one and the design carries photographs: its slot is empty`);
+    if (shown && named) out.push(`${starter.id} shows a photograph in its hero now: take it off NONE_IN_THE_HERO`);
+  }
+  return out;
+}
+
 // ---------- the browser's work with a photograph, doubled ----------
 
 /** The browser's work with a photograph, written down: one size, a thumbnail written at each quality until it fits, and a photograph it may not be able to read. */
@@ -166,8 +209,7 @@ const remember = (ids: readonly string[]): void => {
 describe('the format: a starting design may carry sample photographs (issue #350)', () => {
   it('names a sample only where the rules want a photograph, each of its own industry and with the set\'s description, and gives one to every photo slot its layouts draw', async () => {
     expect(await sampleFaults(GIVEN)).toEqual([]);
-    // Sixteen designs carry photographs: every slot their layouts draw. The two left to their designers carry none on this branch.
-    expect(GIVEN.filter((starter) => samplesIn(starter.examples).length > 0)).toHaveLength(16);
+    // The two left to their designers carry none on this branch: their empty slots are theirs to fill from this set.
     for (const starter of STARTERS.filter((design) => LEFT_TO_THEIR_DESIGNERS.includes(design.id))) expect(samplesIn(starter.examples), starter.id).toEqual([]);
 
     // Known-bad: a sample put on a headline.
@@ -181,6 +223,20 @@ describe('the format: a starting design may carry sample photographs (issue #350
     ]);
     // Known-bad: a slot the layout draws, left empty.
     expect(await sampleFaults([withExamples(one('home-services/2'), (sections) => void delete sections.hero!.photo)])).toEqual(['home-services/2 hero:photo: the layout draws a photograph and the design gives none']);
+  });
+
+  it('names the designs still without their photographs, so that whoever redesigns them knows whose turn it is: four carry none, and eight show none in their hero', () => {
+    expect(listFaults(STARTERS)).toEqual([]);
+    // Sixteen carry photographs; the list is spelled out, so a design that loses them or gains them is seen here too.
+    expect(STARTERS.filter(carries).map((starter) => starter.id).sort()).toEqual(['auto/1', 'auto/2', 'beauty/1', 'beauty/2', 'creative-events/1', 'creative-events/2', 'food/2', 'health/1', 'health/2', 'home-services/2', 'pets/2', 'professional/1', 'professional/2', 'retail/2', 'teaching/1', 'teaching/2']);
+    expect(STARTERS.filter((starter) => !carries(starter)).map((starter) => starter.id).sort()).toEqual(CARRYING_NONE);
+    expect(STARTERS.filter((starter) => !heroShows(starter)).map((starter) => starter.id).sort()).toEqual(NONE_IN_THE_HERO);
+    // Known-bad: a design that has its photograph loses it.
+    const lost = withExamples(one('home-services/2'), (sections) => void delete sections.hero!.photo);
+    expect(listFaults(insteadOf(lost))).toEqual(['home-services/2 carries no photograph and is not named among those that carry none', 'home-services/2 shows no photograph in its hero and is not named among those that show none']);
+    // Known-bad: a design named as carrying none is given one. It must come off both lists, and the reading says so.
+    const given = withExamples(one('home-services/1'), (sections) => void (sections.hero!.photo = { sample: 'home-services-1', alt: 'A plumber at work' }));
+    expect(listFaults(insteadOf(given))).toEqual(['home-services/1 carries a photograph now: take it off CARRYING_NONE', 'home-services/1 shows a photograph in its hero now: take it off NONE_IN_THE_HERO']);
   });
 
   it('changes nothing for a wording that carries no sample: the rules read a photograph by its id as before, and read no sample in a client\'s wording', () => {
@@ -393,45 +449,68 @@ describe('the card', () => {
 });
 
 describe('a download', () => {
-  /** The project of a design as the admin writes it: a rendition of every photograph at every shape, and the samples named as the admin names them, by their bytes. */
-  async function downloadOf(starter: Starter): Promise<{ files: ProjectFile[]; samples: { photoId: string; name: string; alt: string }[] }> {
+  /**
+   * The project of a design as the admin writes it: a rendition of every photograph at every shape, and the samples
+   * named as the admin names them, by their bytes. `nothingElseToFix` is a download with nothing else for the check to
+   * list, built as tests/generated/checks.test.ts builds one that passes: no example marked, no legal page, and the
+   * email address typed. With `renditionsGiven` false no photograph is cut, so every slot gets the grey placeholder.
+   */
+  async function downloadOf(starter: Starter, nothingElseToFix = false, renditionsGiven = true): Promise<{ files: ProjectFile[]; samples: { photoId: string; name: string; alt: string }[] }> {
     const applied = applyStarter(starter);
     const base = projectInput();
     const set = await sampleSet();
     const samples = applied.samples.map((use) => ({ photoId: use.photoId, name: use.sample, alt: set.find((photo) => photo.name === use.sample)!.alt }));
-    const renditions = samples.flatMap((one) => Object.values(PHOTO_SHAPES).flatMap((shape) => shape.srcset.map((width) => ({ photoId: one.photoId, shapeId: shape.id, width, data: TEST_WEBP }))));
-    const files = await generateProject({ ...base, design: applied.design, content: { ...applied.content, site: { ...applied.content.site, businessName: base.content.site.businessName } }, examples: applied.examples, renditions, samples });
+    const renditions = renditionsGiven ? samples.flatMap((one) => Object.values(PHOTO_SHAPES).flatMap((shape) => shape.srcset.map((width) => ({ photoId: one.photoId, shapeId: shape.id, width, data: TEST_WEBP })))) : [];
+    const site = { ...applied.content.site, businessName: base.content.site.businessName, ...(nothingElseToFix ? { email: base.content.site.email } : {}) };
+    const files = await generateProject({ ...base, design: applied.design, content: { ...applied.content, site }, examples: nothingElseToFix ? undefined : applied.examples, legal: nothingElseToFix ? false : undefined, renditions, samples: renditionsGiven ? samples : [] });
     return { files, samples };
   }
   const pathsOf = (files: ProjectFile[]): string[] => files.map((file) => file.path).sort();
   const textIn = (files: ProjectFile[], path: string): string => textOf(files.find((file) => file.path === path)!.data);
 
-  it('carries each sample photograph like any other, HANDOFF.md lists them under one line, and check-site.mjs does not fail for them', async () => {
+  /** What `check-site.mjs` says of a download written to a folder of its own: how it ended, and what it printed. */
+  function checked(files: ProjectFile[]): { status: number | null; printed: string } {
+    const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-350-')), files);
+    try {
+      const run = spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
+      return { status: run.status, printed: `${run.stdout}${run.stderr}` };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it('carries each sample photograph like any other, and HANDOFF.md names them under one line of their own', async () => {
     const { files, samples } = await downloadOf(one('food/2'));
     const home = textIn(files, 'public/index.html');
     const handoff = textIn(files, 'HANDOFF.md');
     expect(samples).toHaveLength(3);
-    expect(handoff).toContain("Photographs from the sample set (Unsplash licence): keep, or replace with the client's own.");
+    // The line plan.md G.5 quotes, on a line of its own, with the client's confirmation on the next line.
+    expect(handoff).toContain('\nPhotographs from the sample set (Unsplash licence): keep, or replace with the client\'s own.\nThe client confirms that they may be used, as for every photograph.\n\n');
     for (const one of samples) {
       expect(pathsOf(files).some((path) => path.startsWith(`public/images/${one.photoId}-`)), one.name).toBe(true);
       expect(home, one.name).toContain(`images/${one.photoId}-`);
       expect(handoff, one.name).toContain(`- ${one.name}, "${one.alt}": public/images/${one.photoId}-`);
     }
-    // A sample photograph is a licensed photograph, not a placeholder: nothing of it is to fix.
+    // A sample photograph is a licensed photograph, not a placeholder: no grey file is written, and nothing of it is to fix.
     expect(pathsOf(files).filter((path) => path.includes('placeholder-'))).toEqual([]);
     expect(handoff).not.toContain('grey placeholder photo');
-    const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-350-')), files);
-    try {
-      const run = spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
-      const printed = `${run.stdout}${run.stderr}`;
-      expect(printed).not.toContain('a placeholder photo');
-      expect(printed).not.toContain(samples[0]!.photoId);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('and check-site.mjs exits 0 on a download that carries sample photographs and nothing else to fix: it passes over them', async () => {
+    // Every design that carries a sample photograph, one download each; and there are some, so the reading reads something.
+    const carrying = STARTERS.filter(carries);
+    expect(carrying.length).toBeGreaterThan(0);
+    for (const starter of carrying) {
+      const { files, samples } = await downloadOf(starter, true);
+      expect(samples.length, starter.id).toBeGreaterThan(0);
+      expect(pathsOf(files).filter((path) => path.includes('placeholder-')), starter.id).toEqual([]);
+      const { status, printed } = checked(files);
+      expect(status, `${starter.id}\n${printed}`).toBe(0);
+      expect(printed.trim(), starter.id).toBe('OK. Nothing is left to fix before launch.');
     }
   });
 
-  it('says that there are none when a download carries none, and a slot left empty is as it was: the grey placeholder, named in HANDOFF.md', async () => {
+  it('says that there are none when a download carries none, and a slot left empty is as it was: the grey placeholder, named in HANDOFF.md and by the check', async () => {
     expect(textIn((await downloadOf(testStarter)).files, 'HANDOFF.md')).toContain('Photographs from the sample set: none.');
     // Known-bad: a download whose wording names a photograph nobody gave writes the grey placeholder there, as before.
     const base = projectInput();
@@ -439,5 +518,14 @@ describe('a download', () => {
     const without = await generateProject({ ...base, design: applied.design, content: applied.content, examples: applied.examples, renditions: [] });
     expect(pathsOf(without).some((path) => path.includes('placeholder-'))).toBe(true);
     expect(textIn(without, 'HANDOFF.md')).toContain('grey placeholder photo');
+    // Known-bad for the reading above: the same download with nothing else to fix, but its photograph not cut. The
+    // placeholder alone makes the check exit 1, and nothing else is listed.
+    const uncropped = await downloadOf(one('home-services/2'), true, false);
+    expect(textIn(uncropped.files, 'HANDOFF.md')).toContain('grey placeholder photo');
+    const { status, printed } = checked(uncropped.files);
+    expect(status).toBe(1);
+    expect(printed).toContain('a placeholder photo');
+    expect(printed).not.toContain('still example wording');
+    expect(printed).not.toContain('not set');
   });
 });
