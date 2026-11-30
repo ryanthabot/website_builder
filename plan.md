@@ -26003,7 +26003,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 6 | Featured and list | page | few | One item in a large card, and the rest as a compact list beside it |
 | 7 | Image-led grid | surface | few | A grid of square photos with the name and the price |
 | 8 | Alternating rows | page | few | Photo and text, alternating left and right, for up to five items |
-| 9 | Price table | surface | many | A table of name, description and price. It scrolls inside itself on a phone |
+| 9 | Price table | surface | many | A table of name, description and price, in a box that scrolls inside itself where it is wider than the page. On a phone each row is a block: the price beside the name, the line under, and nothing scrolls sideways. Redesigned for the Gardener template (issue #355): before, the table kept its three columns on a phone and scrolled inside itself |
 | 10 | Carousel | page | few | Cards in a row that moves with arrows |
 
 ### `about`

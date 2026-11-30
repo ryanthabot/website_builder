@@ -47,7 +47,7 @@
   /* The line joins the edge of this node to the edge of the next. */
   .s-process-3-join {
     top: calc(var(--s-process-3-dot) / 2);
-    right: 0;
+    right: calc(0px - var(--space-gap));
     bottom: auto;
     left: calc(var(--s-process-3-dot) + var(--space-gap));
     width: auto;

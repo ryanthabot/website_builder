@@ -1,8 +1,10 @@
 .s-gallery-4-inner { display: grid; gap: var(--space-content); }
 .s-gallery-4-pairs { display: grid; gap: var(--space-content); }
-/* A pair: two photos side by side, of one height. The pair is the reference of the arrow at its seam. */
-.s-gallery-4-pair { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-gap); }
-.s-gallery-4-shot { min-width: 0; }
+/* A pair: two photos side by side, of one height, in the second row of the pair. The first row is empty: the arrow of a pair is placed by the rule below. */
+.s-gallery-4-pair { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-gap); align-items: start; }
+.s-gallery-4-shot { min-width: 0; grid-row: 2; }
+.s-gallery-4-shot:first-of-type { grid-column: 1; }
+.s-gallery-4-shot:last-of-type { grid-column: 2; }
 .s-gallery-4-shot .ui-photo { display: block; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
 /* The label stands under the photo, never on it. "After" carries the colour of the action: it is the result. */
 .s-gallery-4-label {
@@ -21,8 +23,7 @@
 .s-gallery-4-arrow {
   position: relative;
   z-index: 1;
-  grid-column: 1 / -1;
-  grid-row: 1;
+  grid-area: 2 / 1 / 3 / -1;
   align-self: center;
   justify-self: center;
   display: grid;

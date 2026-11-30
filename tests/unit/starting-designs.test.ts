@@ -178,14 +178,22 @@ const twins = (starters: Starter[]): string[] => {
 
 const empty = (value: unknown): boolean => value === undefined || value === null || value === '';
 
-/** Every place a rule says a fact is, where something is written. An item in a list of only facts is one. */
+/**
+ * A sample photograph of the library's sample set (issue #350), as the examples of a starting design name it in a photo
+ * slot: `{ sample, alt, focus }` and no id of a photo. It is a photograph of the library, free of rights, and not a fact
+ * the client typed; `applyStarter` gives it an id of its own when the design is chosen.
+ */
+const isSample = (value: unknown): boolean => typeof value === 'object' && value !== null && !Array.isArray(value) && typeof (value as { sample?: unknown }).sample === 'string' && (value as { photoId?: unknown }).photoId === undefined;
+
+/** Every place a rule says a fact is, where something is written. An item in a list of only facts is one. A sample photograph of the set is not written. */
 const filledFacts = (starters: Starter[]): string[] => {
   const problems: string[] = [];
   const read = (starter: Starter, where: string, root: unknown, rules: FieldRule[]): void => {
     for (const field of rules) {
       if (field.kind !== 'fact') continue;
       for (const place of expand(root, field.path)) {
-        if (!empty(place.value)) problems.push(`${starter.id} ${where}:${place.where || field.path} holds ${JSON.stringify(place.value)}`);
+        if (empty(place.value) || (field.type === 'photo' && isSample(place.value))) continue;
+        problems.push(`${starter.id} ${where}:${place.where || field.path} holds ${JSON.stringify(place.value)}`);
       }
     }
   };
@@ -310,9 +318,9 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
     const used = layoutsUsed(STARTERS);
     console.log(`The twenty starting designs use ${used.size} different layouts.`);
     expect(used.size).toBeGreaterThanOrEqual(60);
-    // Known-bad: every section on its first layout leaves one layout for each type the twenty use.
+    // Known-bad: every section on its first layout leaves one layout for each type the twenty use. Since the redesign of home-services/2 (issue #355) the gardener also carries a gallery, an offers, a location and a FAQ section, so their first layouts stand here too.
     const flat = STARTERS.map((starter) => withDesign(starter, (design) => design.sections.forEach((section) => (section.layout = 1))));
-    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'footer-1', 'header-1', 'hero-1', 'about-1', 'process-1'].sort());
+    expect([...layoutsUsed(flat)].sort()).toEqual(['contact-1', 'cta-1', 'faq-1', 'footer-1', 'gallery-1', 'header-1', 'hero-1', 'location-1', 'offers-1', 'about-1', 'process-1'].sort());
   });
 
   it('the two of one industry differ in theme and in at least four layouts', () => {
@@ -368,6 +376,19 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
       sectionOf<'hero'>(examples, 'hero').facts = [{ value: '12', label: 'Years in business' }];
     });
     expect(filledFacts(instead(figured))).toEqual(['home-services/1 hero:facts.0.value holds "12"']);
+    // (Issue #350.) A sample photograph of the set in a photo slot is not a typed fact; a photograph the visitor added is, and so is a sample that carries an id.
+    const sampled = withExamples(one('home-services/1'), (examples) => {
+      sectionOf<'hero'>(examples, 'hero').photo = { sample: 'home-services-1', alt: 'A gardener with a barrow' } as unknown as ContentOf<'hero'>['photo'];
+    });
+    expect(filledFacts(instead(sampled))).toEqual([]);
+    const typed = withExamples(sampled, (examples) => {
+      sectionOf<'hero'>(examples, 'hero').photo = { photoId: 'p-1', alt: 'A photograph the visitor added' };
+    });
+    expect(filledFacts(instead(typed))).toEqual(['home-services/1 hero:photo holds {"photoId":"p-1","alt":"A photograph the visitor added"}']);
+    const identified = withExamples(sampled, (examples) => {
+      sectionOf<'hero'>(examples, 'hero').photo = { sample: 'home-services-1', photoId: 'p-1', alt: 'A sample with an id' } as unknown as ContentOf<'hero'>['photo'];
+    });
+    expect(filledFacts(instead(identified))).toEqual(['home-services/1 hero:photo holds {"sample":"home-services-1","photoId":"p-1","alt":"A sample with an id"}']);
   });
 
   it('no sentence is verbatim in more than two designs, and no words on a button in more than three', () => {

@@ -25,14 +25,14 @@
     "sections": {
       "header": {
         "announcement": "Now booking the first cut of spring",
-        "button": { "label": "Ask for a quote", "target": "#contact" },
+        "button": { "label": "Get a quote", "target": "#contact" },
         "showPhone": true
       },
       "hero": {
         "eyebrow": "Two gardeners. One diary.",
         "headline": "A garden you want to sit in.",
         "subheadline": "We draw the plan before we touch a blade, come the same day each week, and take the clippings with us. You put the kettle on.",
-        "primaryButton": { "label": "Ask for a quote", "target": "#contact" },
+        "primaryButton": { "label": "Get a quote", "target": "#contact" },
         "secondaryButton": { "label": "Before and after", "target": "#gallery" },
         "photo": { "sample": "home-services-8", "alt": "A gardener in a cap trimming the edge of a lawn with a strimmer, irises in flower in the bed beside him", "focus": { "x": 62, "y": 40 } },
         "facts": [
@@ -61,7 +61,7 @@
           { "description": "A bed replanted with what will thrive there, not only with what looks good today." }
         ],
         "footnote": "A small garden starts at the price of one weekly visit. A one-off job is priced in writing after one look.",
-        "cta": { "label": "Ask for a quote", "target": "#contact" }
+        "cta": { "label": "Get a quote", "target": "#contact" }
       },
       "process": {
         "heading": "The gardening year",
@@ -72,7 +72,7 @@
           { "title": "Autumn, September to November", "text": "Leaves gathered every week, perennials cut back, bulbs planted and the lawn fed for the winter.", "icon": "scissors" },
           { "title": "Winter, December to February", "text": "The garden rests. We clean and sharpen every blade, and draw the plan for spring with you.", "icon": "clock" }
         ],
-        "cta": { "label": "Ask for a quote", "target": "#contact" }
+        "cta": { "label": "Get a quote", "target": "#contact" }
       },
       "about": {
         "heading": "The one who still cuts every lawn",
@@ -100,7 +100,8 @@
       "cta": {
         "heading": "Send a photo of your garden.",
         "text": "One picture from a window tells us a lot. We come back with a day to visit and a price.",
-        "button": { "label": "Ask for a quote", "target": "#contact" }
+        "button": { "label": "Get a quote", "target": "#contact" },
+        "secondaryButton": { "label": "See the year", "target": "#process" }
       },
       "contact": {
         "heading": "Tell us about your garden",
@@ -111,7 +112,7 @@
           { "title": "We come and walk it", "text": "Half an hour, with you or without you. We measure, and we listen." },
           { "title": "You get a plan and a price", "text": "In writing, with nothing left vague. Nothing starts until you say yes." }
         ],
-        "successText": "Thank you. We have your message and will call you back today."
+        "successText": "Got it. We have your message and will call you back today."
       },
       "footer": { "tagline": "Gardens kept, so you can sit in them." }
     }
