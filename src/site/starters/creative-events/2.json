@@ -28,9 +28,9 @@
         "showPhone": false
       },
       "hero": {
-        "eyebrow": "Weddings and corporate events, Toronto",
+        "eyebrow": "Weddings and corporate events",
         "headline": "Your day, hour by hour.",
-        "subheadline": "We plan weddings and corporate events for up to two hundred guests, and run them to the minute. On the day, you are a guest.",
+        "subheadline": "A Toronto planner for weddings and corporate events of up to two hundred guests. Run to the minute, so that on the day you are a guest.",
         "primaryButton": { "label": "Book a first call", "target": "#contact" },
         "secondaryButton": { "label": "One day, hour by hour", "target": "#process" },
         "photo": {

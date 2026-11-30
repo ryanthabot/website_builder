@@ -74,5 +74,9 @@
 .s-about-5-by { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
 
 @media (min-width: 880px) {
-  .s-about-5-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--space-section); align-items: start; }
+  /* The story and the quotation stand at the left, one under the other; the line takes the whole height at the right. */
+  .s-about-5-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: 'side main' 'quote main'; column-gap: var(--space-section); align-items: start; }
+  .s-about-5-side { grid-area: side; }
+  .s-about-5-main { grid-area: main; }
+  .s-about-5-quote { grid-area: quote; }
 }

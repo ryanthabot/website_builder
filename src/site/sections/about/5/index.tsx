@@ -94,16 +94,16 @@ export default function About5({ section, content, ctx }: LayoutProps) {
                 })}
               </ol>
             ) : null}
-            {quotation ? (
-              /* What a client said, in their words, and who said it. */
-              <blockquote class="s-about-5-quote">
-                <p class="s-about-5-said" {...isSample(ctx, section.id, 'pullQuote.text', quotation)}>
-                  {quotation}
-                </p>
-                {attribution ? <footer class="s-about-5-by">{attribution}</footer> : null}
-              </blockquote>
-            ) : null}
           </div>
+          {quotation ? (
+            /* What a client said, in their words, and who said it: under the story at the left, and under the line on a phone. */
+            <blockquote class="s-about-5-quote">
+              <p class="s-about-5-said" {...isSample(ctx, section.id, 'pullQuote.text', quotation)}>
+                {quotation}
+              </p>
+              {attribution ? <footer class="s-about-5-by">{attribution}</footer> : null}
+            </blockquote>
+          ) : null}
         </div>
       </Container>
     </Section>

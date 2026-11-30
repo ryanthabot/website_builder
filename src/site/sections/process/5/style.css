@@ -14,7 +14,7 @@
   column-gap: var(--space-gap);
   row-gap: var(--space-gap);
   align-items: baseline;
-  padding-block: var(--space-content);
+  padding-block: var(--space-gap) var(--space-content);
   border-block-end: var(--border-w) var(--border-style) var(--line-strong);
 }
 .s-process-5-step:last-child { padding-block-end: 0; border-block-end: 0; }
@@ -29,7 +29,7 @@
   grid-template-columns: subgrid;
   align-items: baseline;
 }
-/* An hour is read down the column: the digits are of one width. */
+/* An hour is read down the column: the digits are of one width, and an hour never breaks. */
 .s-process-5-when {
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -38,13 +38,15 @@
   letter-spacing: var(--tracking-heading);
   color: var(--action-text);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .s-process-5-says { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
 .s-process-5-text { grid-column: 2; max-width: 60ch; color: var(--body); overflow-wrap: anywhere; }
 .s-process-5-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 
 @media (min-width: 880px) {
-  .s-process-5-step { grid-template-columns: 9.5rem minmax(0, 1fr) minmax(0, 1.4fr); column-gap: var(--space-content); }
+  /* The column of the hours is as wide as an hour of five digits at its size here, with room to spare. */
+  .s-process-5-step { grid-template-columns: 10.5rem minmax(0, 1fr) minmax(0, 1.4fr); column-gap: var(--space-content); }
   .s-process-5-title { grid-column: 1 / 3; }
   .s-process-5-when { font-size: var(--text-2xl); }
   .s-process-5-text { grid-column: 3; }

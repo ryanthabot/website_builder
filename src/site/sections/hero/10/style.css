@@ -32,7 +32,11 @@
 
 /* The words: the headline, the sentence, the buttons, and the figures on a rule. */
 .s-hero-10 .s-hero-10-words { display: grid; gap: var(--space-gap); justify-items: start; align-content: center; max-width: none; padding-block: var(--space-content) 0; }
-.s-hero-10-title { max-width: 16ch; }
+/*
+ * The headline is set so that a line of thirteen characters, "HOUR BY HOUR.", stands on one line in the column of the
+ * words at the widest, and that the two lines of the headline balance: a word alone on the last line is never a headline.
+ */
+.s-hero-10-title { max-width: 16ch; font-size: clamp(2.4rem, 1rem + 4.3vw, 4.2rem); }
 .s-hero-10-lede { max-width: 46ch; font-size: var(--text-lg); color: var(--body); }
 .s-hero-10-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); padding-block-start: var(--space-gap); }
 .s-hero-10-facts {
@@ -50,10 +54,10 @@
 @media (min-width: 880px) {
   .s-hero-10 { padding-block: 0; }
   /*
-   * The photograph takes 45vw from the left edge of the page, the width its slot names. The words take the rest: they
+   * The photograph takes 42vw from the left edge of the page, the width its slot names. The words take the rest: they
    * begin a little right of the photograph and end where the container of the page ends, at any width of a window.
    */
-  .s-hero-10-split { grid-template-columns: minmax(0, 45vw) minmax(0, 1fr); align-items: stretch; }
+  .s-hero-10-split { grid-template-columns: minmax(0, 42vw) minmax(0, 1fr); align-items: stretch; }
   .s-hero-10-media .ui-photo { height: 100%; }
   .s-hero-10-media .ui-photo > img { height: 100%; min-height: 30rem; aspect-ratio: auto; }
   .s-hero-10 .s-hero-10-words {

@@ -12,7 +12,7 @@ export const meta: LayoutMeta = {
       name: 'photo',
       shapes: [
         { shape: 'hero-phone', media: '(max-width: 879px)', sizes: '100vw' },
-        { shape: 'hero-tall', sizes: '(min-width: 880px) 45vw' },
+        { shape: 'hero-tall', sizes: '(min-width: 880px) 42vw' },
       ],
     },
   ],
