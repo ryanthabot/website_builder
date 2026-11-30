@@ -52,7 +52,8 @@
           { "title": "Your music", "text": "We learn through the pieces you want to play." },
           { "title": "Any age", "text": "Children, adults and people returning after a long break." },
           { "title": "No pressure", "text": "Exams only if you ask for them." }
-        ]
+        ],
+        "photo": { "sample": "teaching-5", "alt": "A child's hand resting on piano keys" }
       },
       "cta": {
         "heading": "Ready to sit down and play?",

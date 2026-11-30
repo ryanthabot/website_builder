@@ -29,7 +29,8 @@
         "headline": "A showroom shine in your own drive.",
         "subheadline": "We bring the water, the power and the patience. Interior deep cleans, paint correction and ceramic protection at your door.",
         "primaryButton": { "label": "Get a quote", "target": "#contact" },
-        "secondaryButton": { "label": "How a booking goes", "target": "#process" }
+        "secondaryButton": { "label": "How a booking goes", "target": "#process" },
+        "photo": { "sample": "auto-6", "alt": "A detailer polishing the door of a black car" }
       },
       "about": {
         "heading": "Why we come to you",
@@ -42,13 +43,15 @@
           { "title": "At your door", "text": "Home, work or the gym car park, wherever it is parked." },
           { "title": "Our own water", "text": "Nothing needed from you but the keys." },
           { "title": "Checked twice", "text": "A walk round the car with you before we leave." }
-        ]
+        ],
+        "photo": { "sample": "auto-4", "alt": "A detailer polishing a car's roof with a machine polisher" }
       },
       "cta": {
         "heading": "Your car, without leaving home.",
         "text": "Send us the details and we will give you a price and a time.",
         "button": { "label": "Get a quote", "target": "#contact" },
-        "secondaryButton": { "label": "About us", "target": "#about" }
+        "secondaryButton": { "label": "About us", "target": "#about" },
+        "photo": { "sample": "auto-7", "alt": "A hand polishing a car's headlight with a machine polisher" }
       },
       "process": {
         "heading": "How a booking goes",
