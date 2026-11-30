@@ -1,0 +1,443 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { WORDS, builderMarks } from '../../src/builder/marks';
+import { photosIn, dropPhoto, draftPhotos, keepSamples, photo, photoUrl } from '../../src/builder/photos/store';
+import { type Encoder, photoOf } from '../../src/builder/photos/process';
+import { cardDocument } from '../../src/builder/starters/card';
+import { applyStarter, withoutPhotos, type SampleUse } from '../../src/builder/state/actions';
+import { content, design, industry, startFromStarter, starterId, step } from '../../src/builder/state';
+import { previewDocument } from '../../src/shared/preview/context';
+import { PHOTO_SHAPES } from '../../src/site/contract/section';
+import { generateProject, type ProjectFile } from '../../src/site/generator/project';
+import { STARTERS, type Starter } from '../../src/site/starters';
+import { sampleSet } from '../../src/site/starters/samples';
+import { SECTION_RULES, SITE_RULES, type FieldRule } from '../../src/site/spec/schema';
+import { validateContent } from '../../src/site/spec/validate';
+import { TEST_WEBP, projectInput } from '../fixtures/input';
+import { testStarter } from '../fixtures/starter';
+import { textOf, writeProject } from '../helpers/project';
+
+/**
+ * Issue #350. A starting design carries sample photographs: in its examples a photo slot may hold a `SampleRef`, which
+ * names a photograph of the library's sample set. `applyStarter` makes each a photo of the wording under an id of its
+ * own; the builder keeps the file in its photo store when the design is chosen, by the path of a draft's photographs;
+ * the preview shows it, a slot left empty keeps its mark, a download carries it and `HANDOFF.md` names it; and nothing
+ * of the set is on the first screen (the last is read in a browser, tests/e2e/sample-photos.spec.ts).
+ *
+ * Each reading is given a known-bad: a copy of a design with the fault put in memory, which it must report.
+ * The two designs being redesigned on their own branches (`home-services/1`, `food/1`) are left to their designers,
+ * who give them their photographs from this set after they merge it: the readings of the designs leave them out.
+ */
+
+const LEFT_TO_THEIR_DESIGNERS = ['home-services/1', 'food/1'];
+const GIVEN = STARTERS.filter((starter) => !LEFT_TO_THEIR_DESIGNERS.includes(starter.id));
+const ROOT = process.cwd();
+const one = (id: string): Starter => STARTERS.find((starter) => starter.id === id)!;
+
+/** A copy of a starting design whose sections are changed by `change`. Nothing on disk is touched. */
+const withExamples = (starter: Starter, change: (sections: Record<string, Record<string, unknown>>) => void): Starter => {
+  const sections = structuredClone(starter.examples.sections) as unknown as Record<string, Record<string, unknown>>;
+  change(sections);
+  return { ...starter, examples: { ...starter.examples, sections } as unknown as Starter['examples'] };
+};
+
+// ---------- where the examples hold a sample, and where a layout draws a photograph ----------
+
+/** Every sample of the examples, with where it stands: "site" or the id of its section, and the path inside it as a form knows it ("steps.0.photo"). */
+function samplesIn(examples: unknown): { sectionId: string; path: string; sample: Record<string, unknown> }[] {
+  const out: { sectionId: string; path: string; sample: Record<string, unknown> }[] = [];
+  const walk = (value: unknown, sectionId: string, path: string): void => {
+    if (Array.isArray(value)) return value.forEach((item, at) => walk(item, sectionId, `${path}.${at}`));
+    if (typeof value !== 'object' || value === null) return;
+    const object = value as Record<string, unknown>;
+    if (typeof object.sample === 'string') {
+      out.push({ sectionId, path, sample: object });
+      return;
+    }
+    for (const [key, inner] of Object.entries(object)) walk(inner, sectionId, path === '' ? key : `${path}.${key}`);
+  };
+  const root = examples as { site?: unknown; sections?: Record<string, unknown> };
+  walk(root.site, 'site', '');
+  for (const [sectionId, section] of Object.entries(root.sections ?? {})) walk(section, sectionId, '');
+  return out;
+}
+
+/** The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo". */
+function ruleOf(starter: Starter, sectionId: string, path: string): FieldRule | undefined {
+  const rules = sectionId === 'site' ? SITE_RULES : SECTION_RULES[starter.design.sections.find((section) => section.id === sectionId)!.type].fields;
+  return rules.find((rule) => rule.path === path.replace(/\.\d+\./g, '.*.'));
+}
+
+/** What a layout's `Photo` part is given, as the path of its section's wording that it reads. */
+const READS: Record<string, string> = {
+  'hero.photo': 'photo', 'about.photo': 'photo', 'step.photo': 'steps.*.photo', 'item.photo': 'items.*.photo', 'featured.photo': 'items.*.photo', 'person.photo': 'team.*.photo',
+  'cta.photo': 'photo', 'contact.photo': 'photo', 'footer.photo': 'photo',
+};
+
+/**
+ * The photo slots a layout draws, as the paths of its section's wording. Read from the layout's own source: every
+ * photograph it draws comes through its `Photo` part. A logo is a brand's mark and not a photograph, so the logo of
+ * the site and the logos of a trust section are not slots a sample fills.
+ */
+function slotsOf(type: string, layout: number): string[] {
+  const source = readFileSync(join(ROOT, 'src', 'site', 'sections', type, String(layout), 'index.tsx'), 'utf8');
+  const read = [...source.matchAll(/<Photo\s[^>]*?\bphoto=\{([^}]+)\}/g)].map((found) => found[1]!.trim());
+  return [...new Set(read.flatMap((expression) => {
+    if (expression === 'site.logo' || expression === 'logo') return [];
+    if (['photo', 'before', 'after'].includes(expression)) return [type === 'gallery' ? 'photos.*' : 'photo'];
+    const path = READS[expression];
+    return path ? [path] : [];
+  }))];
+}
+
+/** The photo slots of a design: every one its layouts draw, with the section it is in. */
+const slotsOfDesign = (starter: Starter): { sectionId: string; path: string }[] =>
+  starter.design.sections.flatMap((section) => slotsOf(section.type, section.layout).map((path) => ({ sectionId: section.id, path })));
+
+/** Whether the wording at a path holds something: "steps.*.photo" holds when any step does. */
+function filled(wording: unknown, path: string): boolean {
+  let at: unknown[] = [wording];
+  for (const key of path.split('.')) {
+    at = at.flatMap((value) => (key === '*' ? (Array.isArray(value) ? value : []) : [typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[key] : undefined]));
+  }
+  return at.some((value) => typeof value === 'object' && value !== null);
+}
+
+/** What is wrong with the samples of designs: one that does not stand in a photo slot, that names no photograph of the set or one of another industry, whose description is not the set's, or a photo slot of a design that holds none. Nothing wrong gives an empty list. */
+async function sampleFaults(starters: Starter[]): Promise<string[]> {
+  const set = new Map((await sampleSet()).map((photo) => [photo.name, photo] as const));
+  const out: string[] = [];
+  for (const starter of starters) {
+    for (const { sectionId, path, sample } of samplesIn(starter.examples)) {
+      const rule = ruleOf(starter, sectionId, path);
+      const name = String(sample.sample);
+      if (!rule || rule.type !== 'photo') out.push(`${starter.id} ${sectionId}:${path}: a sample stands where the rules want no photograph`);
+      const photo = set.get(name);
+      if (!photo) out.push(`${starter.id} ${sectionId}:${path}: there is no photograph "${name}" in the sample set`);
+      else {
+        if (!name.startsWith(`${starter.industry}-`)) out.push(`${starter.id} ${sectionId}:${path}: "${name}" is a photograph of another industry`);
+        if (sample.alt !== photo.alt) out.push(`${starter.id} ${sectionId}:${path}: its description is not the set's`);
+      }
+      const focus = sample.focus as { x: number; y: number } | undefined;
+      if (focus && ![focus.x, focus.y].every((n) => Number.isFinite(n) && n >= 0 && n <= 100)) out.push(`${starter.id} ${sectionId}:${path}: its focus is not a point in the frame`);
+    }
+    const sections = (starter.examples as unknown as { sections: Record<string, Record<string, unknown>> }).sections;
+    for (const { sectionId, path } of slotsOfDesign(starter)) {
+      if (!filled(sections[sectionId] ?? {}, path)) out.push(`${starter.id} ${sectionId}:${path}: the layout draws a photograph and the design gives none`);
+    }
+  }
+  return out;
+}
+
+// ---------- the browser's work with a photograph, doubled ----------
+
+/** The browser's work with a photograph, written down: one size, a thumbnail written at each quality until it fits, and a photograph it may not be able to read. */
+function doubleBrowser(given: { width: number; height: number; unreadable?: boolean }): { encoder: Encoder; writes: { width: number; height: number }[] } {
+  const writes: { width: number; height: number }[] = [];
+  const encoder: Encoder = {
+    async decode() {
+      if (given.unreadable) throw new Error('The source image could not be decoded.');
+      return { width: given.width, height: given.height, close: () => undefined } as ImageBitmap;
+    },
+    format: async () => 'image/webp',
+    async encode(_source, width, height, type) {
+      writes.push({ width, height });
+      return new Blob([new Uint8Array(1000)], { type });
+    },
+  };
+  return { encoder, writes };
+}
+
+/** A photograph of the set as the page gets it from the server. */
+const fromDisk = async (name: string): Promise<Blob> => new Blob([new Uint8Array(readFileSync(join(ROOT, 'src', 'site', 'starters', 'samples', `${name}.webp`)))], { type: 'image/webp' });
+
+const kept: string[] = [];
+afterEach(() => {
+  for (const id of kept.splice(0)) dropPhoto(id);
+});
+/** Forgets every photograph of the store when the test ends. */
+const remember = (ids: readonly string[]): void => {
+  kept.push(...ids);
+};
+
+describe('the format: a starting design may carry sample photographs (issue #350)', () => {
+  it('names a sample only where the rules want a photograph, each of its own industry and with the set\'s description, and gives one to every photo slot its layouts draw', async () => {
+    expect(await sampleFaults(GIVEN)).toEqual([]);
+    // Sixteen designs carry photographs: every slot their layouts draw. The two left to their designers carry none on this branch.
+    expect(GIVEN.filter((starter) => samplesIn(starter.examples).length > 0)).toHaveLength(16);
+    for (const starter of STARTERS.filter((design) => LEFT_TO_THEIR_DESIGNERS.includes(design.id))) expect(samplesIn(starter.examples), starter.id).toEqual([]);
+
+    // Known-bad: a sample put on a headline.
+    const onAHeadline = withExamples(one('home-services/2'), (sections) => void (sections.hero!.headline = { sample: 'home-services-1', alt: 'A garden' }));
+    expect(await sampleFaults([onAHeadline])).toEqual(['home-services/2 hero:headline: a sample stands where the rules want no photograph', "home-services/2 hero:headline: its description is not the set's"]);
+    // Known-bad: a photograph that is not in the set, and one of another industry.
+    expect(await sampleFaults([withExamples(one('home-services/2'), (sections) => void (sections.hero!.photo = { sample: 'home-services-99', alt: 'A gardener in green overalls wheeling a barrow across a lawn' }))])).toEqual(['home-services/2 hero:photo: there is no photograph "home-services-99" in the sample set']);
+    expect(await sampleFaults([withExamples(one('home-services/2'), (sections) => void (sections.hero!.photo = { sample: 'food-1', alt: 'A gardener in green overalls wheeling a barrow across a lawn' }))])).toEqual([
+      'home-services/2 hero:photo: "food-1" is a photograph of another industry',
+      "home-services/2 hero:photo: its description is not the set's",
+    ]);
+    // Known-bad: a slot the layout draws, left empty.
+    expect(await sampleFaults([withExamples(one('home-services/2'), (sections) => void delete sections.hero!.photo)])).toEqual(['home-services/2 hero:photo: the layout draws a photograph and the design gives none']);
+  });
+
+  it('changes nothing for a wording that carries no sample: the rules read a photograph by its id as before, and read no sample in a client\'s wording', () => {
+    const { design: page, content: wording } = projectInput();
+    expect(JSON.stringify(wording)).not.toContain('"sample"');
+    const hero = page.sections.find((section) => section.type === 'hero')!;
+    const before = validateContent(wording, page);
+    expect(before.some((issue) => issue.sectionId === hero.id && issue.path === 'photo')).toBe(false);
+    // The format reading accepts a sample in the examples of a starting design alone: in a client's wording the slot reads as empty, as it did before the name existed.
+    const withASample = structuredClone(wording) as unknown as { sections: Record<string, Record<string, unknown>> };
+    withASample.sections[hero.id]!.photo = { sample: 'home-services-1', alt: 'A garden' };
+    expect(validateContent(withASample as unknown as typeof wording, page)).toEqual(expect.arrayContaining([expect.objectContaining({ sectionId: hero.id, path: 'photo', code: 'REQUIRED' })]));
+  });
+});
+
+describe('applyStarter', () => {
+  it('gives every sample an id of its own, writes it down for the builder, and makes the wording hold it as any photograph', () => {
+    for (const starter of GIVEN) {
+      const before = JSON.stringify(starter.examples);
+      const applied = applyStarter(starter);
+      // The starter itself is never changed.
+      expect(JSON.stringify(starter.examples), starter.id).toBe(before);
+      const named = samplesIn(starter.examples);
+      expect(applied.samples, starter.id).toHaveLength(named.length);
+      const ids = new Set<string>();
+      for (const { sample } of named) {
+        const use = applied.samples.find((candidate) => candidate.sample === sample.sample && candidate.alt === sample.alt)!;
+        expect(use, starter.id).toBeDefined();
+        expect(ids.has(use.photoId), `${starter.id}: two slots share one id`).toBe(false);
+        ids.add(use.photoId);
+        // The wording and the examples hold the photograph under that id, with its description; its point in frame is kept.
+        expect(JSON.stringify(applied.content).includes(`"photoId":"${use.photoId}","alt":"${use.alt}"`), `${starter.id} ${use.sample}`).toBe(true);
+        expect(JSON.stringify(applied.examples).includes(`"photoId":"${use.photoId}"`), `${starter.id} ${use.sample}`).toBe(true);
+        if (sample.focus) expect(use.focus, `${starter.id} ${use.sample}`).toEqual(sample.focus);
+      }
+      // No sample is left in the wording, and where the rules want a photograph the wording is complete.
+      expect(JSON.stringify(applied.content), starter.id).not.toContain('"sample"');
+      expect(validateContent(applied.content, applied.design).filter((issue) => ruleOf(starter, issue.sectionId, issue.path)?.type === 'photo'), starter.id).toEqual([]);
+    }
+    // Known-bad: a wording from which a photograph is taken no longer holds it, and the design's own still does.
+    const applied = applyStarter(one('home-services/2'));
+    const { photoId } = applied.samples[0]!;
+    expect(JSON.stringify(withoutPhotos(applied.content, [photoId])).includes(`"photoId":"${photoId}"`)).toBe(false);
+    expect(JSON.stringify(applied.content).includes(`"photoId":"${photoId}"`)).toBe(true);
+  });
+
+  it('changes nothing for a design that carries no sample', () => {
+    const applied = applyStarter(testStarter);
+    expect(applied.samples).toEqual([]);
+    expect(applied.content.sections['faq']).toEqual(applied.examples.sections['faq']);
+    expect(applied.content.site).toEqual({ businessName: '' });
+    expect(JSON.stringify(applied.content)).not.toContain('photoId');
+  });
+});
+
+describe('the preview', () => {
+  it('shows each sample photograph of a design in its slot, with its description, and no quiet slot where a photograph stands', () => {
+    for (const starter of GIVEN) {
+      const applied = applyStarter(starter);
+      const page = previewDocument({ design: applied.design, content: applied.content, examples: applied.examples, marks: builderMarks(applied.design), photoUrl: (id) => `blob:${id}` });
+      for (const use of applied.samples) {
+        expect(page, `${starter.id} ${use.sample}`).toContain(`src="blob:${use.photoId}"`);
+        expect(page, `${starter.id} ${use.sample}`).toContain(`alt="${use.alt}"`);
+      }
+      // No slot of the design is left a quiet slot: the class of the quiet slot is written on an element alone, never followed by a quote in the page's styles.
+      expect(page.includes('ui-photo-placeholder"'), `${starter.id}: every slot has its photograph`).toBe(false);
+    }
+  });
+
+  it('keeps the mark of a slot a design leaves empty: the quiet slot with the words of the builder, and the grey placeholder without them', () => {
+    const bare = withExamples(one('home-services/2'), (sections) => void delete sections.hero!.photo);
+    const applied = applyStarter(bare);
+    expect(applied.samples).toEqual([]);
+    const inTheBuilder = previewDocument({ design: applied.design, content: applied.content, examples: applied.examples, marks: builderMarks(applied.design), photoUrl: () => 'blob:none' });
+    expect(inTheBuilder).toContain(`data-ph-word="${WORDS.photo}"`);
+    expect(inTheBuilder).toContain('ui-photo-placeholder"');
+    // As a visitor of the finished site sees it: the grey placeholder of a download, and no words.
+    const asAVisitor = previewDocument({ design: applied.design, content: applied.content });
+    expect(asAVisitor).not.toContain('data-ph-word');
+    expect(asAVisitor).toContain('placeholder-');
+    // Known-bad for the reading of the design as it is: the same page with its photograph has no quiet slot.
+    const whole = applyStarter(one('home-services/2'));
+    expect(previewDocument({ design: whole.design, content: whole.content, examples: whole.examples, marks: builderMarks(whole.design), photoUrl: (id) => `blob:${id}` }).includes('ui-photo-placeholder"')).toBe(false);
+  });
+});
+
+describe('the photo store', () => {
+  it('keeps each sample under the id its wording knows it by, as a draft\'s master is kept: the file as it is, with a thumbnail, and an address of the browser', async () => {
+    const applied = applyStarter(one('food/2'));
+    const ids = applied.samples.map((use) => use.photoId);
+    remember(ids);
+    const asked: string[] = [];
+    const browser = doubleBrowser({ width: 1200, height: 800 });
+    expect(await keepSamples(applied.samples, async (name) => (asked.push(name), fromDisk(name)), browser.encoder)).toEqual([]);
+    expect(asked).toEqual(applied.samples.map((use) => use.sample));
+    for (const use of applied.samples) {
+      const held = photo(use.photoId)!;
+      expect(held, use.sample).toBeDefined();
+      expect(new Uint8Array(await held.blob.arrayBuffer())).toEqual(new Uint8Array(await (await fromDisk(use.sample)).arrayBuffer()));
+      expect([held.width, held.height, use.sample]).toEqual([1200, 800, use.sample]);
+      expect(held.bytes).toBe(held.blob.size);
+      expect(held.thumb.type).toBe('image/webp');
+      expect(photoUrl(use.photoId)).toMatch(/^blob:/);
+    }
+    // The thumbnail is 320 on its longest side, written once: the file is small enough at the first quality.
+    expect(browser.writes).toEqual(applied.samples.map(() => ({ width: 320, height: 213 })));
+    // What the local draft keeps holds the file, with its description and its point in frame.
+    const drafted = draftPhotos(applied.content);
+    for (const use of applied.samples) expect(drafted[use.photoId]).toEqual({ file: photo(use.photoId)!.blob, alt: use.alt, ...(use.focus ? { focus: use.focus } : {}) });
+    // Keeping them again asks for nothing twice.
+    asked.length = 0;
+    expect(await keepSamples(applied.samples, async (name) => (asked.push(name), fromDisk(name)), browser.encoder)).toEqual([]);
+    expect(asked).toEqual([]);
+    // Known-bad: an id the store was never given.
+    expect(photo('never-kept')).toBeUndefined();
+  });
+
+  it('answers the samples that could not be loaded, and keeps the others', async () => {
+    const uses: SampleUse[] = [
+      { photoId: 'sample-a', sample: 'health-1', alt: 'A' },
+      { photoId: 'sample-b', sample: 'health-2', alt: 'B' },
+    ];
+    remember(uses.map((use) => use.photoId));
+    const noSecond = async (name: string): Promise<Blob> => (name === 'health-2' ? Promise.reject(new Error('404')) : fromDisk(name));
+    // A browser that cannot read the first, and a second file that is not there: neither is kept, and both are answered.
+    expect(await keepSamples(uses, noSecond, doubleBrowser({ width: 1200, height: 800, unreadable: true }).encoder)).toEqual(['sample-a', 'sample-b']);
+    expect(photo('sample-a')).toBeUndefined();
+    // With a browser that reads: the first is kept, and the second answered.
+    expect(await keepSamples(uses, noSecond, doubleBrowser({ width: 1200, height: 800 }).encoder)).toEqual(['sample-b']);
+    expect(photo('sample-a')).toBeDefined();
+    expect(photo('sample-b')).toBeUndefined();
+  });
+
+  it('reads a master of the set as any master: `photoOf` keeps the file and writes a thumbnail of 320', async () => {
+    const browser = doubleBrowser({ width: 1200, height: 800 });
+    const made = await photoOf(await fromDisk('retail-1'), browser.encoder);
+    expect(made.blob.type).toBe('image/webp');
+    expect([made.width, made.height, made.bytes]).toEqual([1200, 800, made.blob.size]);
+    expect(browser.writes).toEqual([{ width: 320, height: 213 }]);
+  });
+});
+
+describe('choosing a starting design', () => {
+  afterEach(() => {
+    starterId.value = undefined;
+    industry.value = undefined;
+  });
+
+  it('keeps the sample photographs first, then starts the design with them in its wording', async () => {
+    const gardener = one('home-services/2');
+    const order: string[] = [];
+    const before = { step: step.value, content: content.value };
+    let given: readonly SampleUse[] = [];
+    await startFromStarter(gardener, async (uses) => {
+      given = uses;
+      order.push('kept');
+      // Nothing of the visit has changed while the photographs are kept.
+      expect({ step: step.value, content: content.value }).toEqual(before);
+      return [];
+    });
+    order.push('started');
+    expect(order).toEqual(['kept', 'started']);
+    remember(given.map((use) => use.photoId));
+    expect(given.map((use) => use.sample)).toEqual(['home-services-1']);
+    expect(starterId.value).toBe('home-services/2');
+    expect(industry.value).toBe('home-services');
+    expect(step.value).toBe('design');
+    expect(design.value.starter).toBe('home-services/2');
+    // The wording names the photograph under the id the keep was given, in the slot the design gives it.
+    expect(photosIn(content.value).map((ref) => ref.photoId)).toEqual([given[0]!.photoId]);
+    const hero = content.value.sections['hero'] as unknown as Record<string, unknown>;
+    expect(Object.keys(hero)).toEqual(Object.keys(applyStarter(gardener).content.sections['hero'] as object));
+    expect(hero.photo).toEqual(given[0]!.photoId === undefined ? undefined : { photoId: given[0]!.photoId, alt: given[0]!.alt, focus: { x: 45, y: 50 } });
+  });
+
+  it('leaves out of the wording a sample that could not be kept, so its slot is empty with its mark', async () => {
+    const gardener = one('home-services/2');
+    // Every photograph is answered as not kept.
+    await startFromStarter(gardener, async (uses) => uses.map((use) => use.photoId));
+    expect(photosIn(content.value)).toEqual([]);
+    expect(content.value.sections['hero']).toEqual({ ...applyStarter(gardener).content.sections['hero'], photo: undefined });
+  });
+
+  it('starts a design without samples as it did before', async () => {
+    await startFromStarter(testStarter, async () => []);
+    expect(starterId.value).toBe('test/1');
+    expect(step.value).toBe('design');
+    expect(JSON.stringify(content.value)).not.toContain('photoId');
+  });
+});
+
+describe('the card', () => {
+  it('is drawn as a visitor of the finished site sees the design: its photographs, no underlined example, no words in a slot, and the card\'s name for the business', () => {
+    for (const starter of STARTERS) {
+      const applied = applyStarter(starter);
+      const page = cardDocument(applied, starter.name, (id) => `blob:${id}`);
+      // A mark is read on an element (`data-sample=""`), never in the page's styles, which name it.
+      expect(page, starter.id).not.toContain('data-sample=""');
+      expect(page, starter.id).not.toContain(`data-ph-word="${WORDS.photo}"`);
+      expect(page, starter.id).not.toContain(WORDS.businessName);
+      expect(page, starter.id).toContain(starter.name);
+      for (const use of applied.samples) expect(page, `${starter.id} ${use.sample}`).toContain(`src="blob:${use.photoId}"`);
+      // A design that has a photograph for every slot shows no quiet slot.
+      if (!LEFT_TO_THEIR_DESIGNERS.includes(starter.id)) expect(page.includes('ui-photo-placeholder"'), `${starter.id}: every slot has its photograph`).toBe(false);
+      // Known-bad: the builder's own document of the same design, with its marks, is not clean.
+      const inTheBuilder = previewDocument({ design: applied.design, content: applied.content, examples: applied.examples, marks: builderMarks(applied.design) });
+      expect(inTheBuilder.includes('data-sample=""') || inTheBuilder.includes(`data-ph-word="${WORDS.photo}"`), starter.id).toBe(true);
+    }
+  });
+});
+
+describe('a download', () => {
+  /** The project of a design as the admin writes it: a rendition of every photograph at every shape, and the samples named as the admin names them, by their bytes. */
+  async function downloadOf(starter: Starter): Promise<{ files: ProjectFile[]; samples: { photoId: string; name: string; alt: string }[] }> {
+    const applied = applyStarter(starter);
+    const base = projectInput();
+    const set = await sampleSet();
+    const samples = applied.samples.map((use) => ({ photoId: use.photoId, name: use.sample, alt: set.find((photo) => photo.name === use.sample)!.alt }));
+    const renditions = samples.flatMap((one) => Object.values(PHOTO_SHAPES).flatMap((shape) => shape.srcset.map((width) => ({ photoId: one.photoId, shapeId: shape.id, width, data: TEST_WEBP }))));
+    const files = await generateProject({ ...base, design: applied.design, content: { ...applied.content, site: { ...applied.content.site, businessName: base.content.site.businessName } }, examples: applied.examples, renditions, samples });
+    return { files, samples };
+  }
+  const pathsOf = (files: ProjectFile[]): string[] => files.map((file) => file.path).sort();
+  const textIn = (files: ProjectFile[], path: string): string => textOf(files.find((file) => file.path === path)!.data);
+
+  it('carries each sample photograph like any other, HANDOFF.md lists them under one line, and check-site.mjs does not fail for them', async () => {
+    const { files, samples } = await downloadOf(one('food/2'));
+    const home = textIn(files, 'public/index.html');
+    const handoff = textIn(files, 'HANDOFF.md');
+    expect(samples).toHaveLength(3);
+    expect(handoff).toContain("Photographs from the sample set (Unsplash licence): keep, or replace with the client's own.");
+    for (const one of samples) {
+      expect(pathsOf(files).some((path) => path.startsWith(`public/images/${one.photoId}-`)), one.name).toBe(true);
+      expect(home, one.name).toContain(`images/${one.photoId}-`);
+      expect(handoff, one.name).toContain(`- ${one.name}, "${one.alt}": public/images/${one.photoId}-`);
+    }
+    // A sample photograph is a licensed photograph, not a placeholder: nothing of it is to fix.
+    expect(pathsOf(files).filter((path) => path.includes('placeholder-'))).toEqual([]);
+    expect(handoff).not.toContain('grey placeholder photo');
+    const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-350-')), files);
+    try {
+      const run = spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
+      const printed = `${run.stdout}${run.stderr}`;
+      expect(printed).not.toContain('a placeholder photo');
+      expect(printed).not.toContain(samples[0]!.photoId);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('says that there are none when a download carries none, and a slot left empty is as it was: the grey placeholder, named in HANDOFF.md', async () => {
+    expect(textIn((await downloadOf(testStarter)).files, 'HANDOFF.md')).toContain('Photographs from the sample set: none.');
+    // Known-bad: a download whose wording names a photograph nobody gave writes the grey placeholder there, as before.
+    const base = projectInput();
+    const applied = applyStarter(one('home-services/2'));
+    const without = await generateProject({ ...base, design: applied.design, content: applied.content, examples: applied.examples, renditions: [] });
+    expect(pathsOf(without).some((path) => path.includes('placeholder-'))).toBe(true);
+    expect(textIn(without, 'HANDOFF.md')).toContain('grey placeholder photo');
+  });
+});

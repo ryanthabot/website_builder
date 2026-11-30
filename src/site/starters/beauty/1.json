@@ -29,7 +29,12 @@
         "headline": "Leave with hair you can actually do at home.",
         "subheadline": "Cuts, colour and care that suit your life, with proper advice on how to keep it looking good between visits.",
         "primaryButton": { "label": "Book an appointment", "target": "#contact" },
-        "secondaryButton": { "label": "What to expect", "target": "#process" }
+        "secondaryButton": { "label": "What to expect", "target": "#process" },
+        "photo": {
+          "sample": "beauty-1",
+          "alt": "A hairdresser drying a client's hair with a round brush",
+          "focus": { "x": 40, "y": 50 }
+        }
       },
       "about": {
         "heading": "Why people sit in our chairs",
@@ -48,9 +53,24 @@
         "heading": "Your appointment, step by step",
         "intro": "From the hello at the door to the blow-dry at the end.",
         "steps": [
-          { "title": "We talk it through", "text": "Your hair, your routine and how much time you really have.", "icon": "heart" },
-          { "title": "We cut and colour", "text": "With a running commentary, so you always know why.", "icon": "scissors" },
-          { "title": "We show you the finish", "text": "How to style it yourself, with no fancy tools needed.", "icon": "sparkles" }
+          {
+            "title": "We talk it through",
+            "text": "Your hair, your routine and how much time you really have.",
+            "icon": "heart",
+            "photo": { "sample": "beauty-6", "alt": "A stylist putting a cape over a laughing client in a salon" }
+          },
+          {
+            "title": "We cut and colour",
+            "text": "With a running commentary, so you always know why.",
+            "icon": "scissors",
+            "photo": { "sample": "beauty-2", "alt": "A hairdresser cutting a client's hair with scissors" }
+          },
+          {
+            "title": "We show you the finish",
+            "text": "How to style it yourself, with no fancy tools needed.",
+            "icon": "sparkles",
+            "photo": { "sample": "beauty-5", "alt": "A hairdresser curling a client's hair" }
+          }
         ],
         "cta": { "label": "Book an appointment", "target": "#contact" }
       },

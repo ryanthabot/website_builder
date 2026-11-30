@@ -9,10 +9,11 @@ const { installApiMock } = await library<typeof import('../helpers/api')>('/test
 
 /**
  * The picker of the starting designs (issue #236), for what only a browser shows: the grid of the twenty cards on the
- * start screen, four in a row on a desk and two on a phone, with the cards of a row ending level; every card one
- * target of 44px at least, with a picture that has its size; nothing scrolling sideways; no accessibility violation
- * once the cards are drawn; and the choice of a card starting that design on the design step. What the markup holds
- * is read in Node (tests/unit/starter-picker.test.tsx).
+ * start screen, three in a row on a desk (issue #350: four made each card too small to show a design with its
+ * photographs) and two on a phone, with the cards of a row ending level; every card one target of 44px at least, with a
+ * picture that has its size; nothing scrolling sideways; no accessibility violation once the cards are drawn; and the
+ * choice of a card starting that design on the design step. What the markup holds is read in Node
+ * (tests/unit/starter-picker.test.tsx).
  */
 
 /** The cards of the picker, in the order a visitor reads them. */
@@ -81,16 +82,17 @@ async function openStart(page: Page): Promise<void> {
   await expect(cards(page)).toHaveCount(20);
 }
 
-test('the start screen shows the twenty starting designs as cards: four in a row on a desk and two on a phone, each one target of 44px at least', async ({ page }, testInfo) => {
+test('the start screen shows the twenty starting designs as cards: three in a row on a desk and two on a phone, each one target of 44px at least', async ({ page }, testInfo) => {
   await openStart(page);
   const desk = testInfo.project.name !== 'e2e-phone';
   const laid = await page.evaluate(rows);
-  expect({ rows: laid.rows, first: laid.first }, `on ${testInfo.project.name}`).toEqual({ rows: desk ? 5 : 10, first: desk ? 4 : 2 });
+  // Twenty designs make seven rows of three on a desk and ten rows of two on a phone.
+  expect({ rows: laid.rows, first: laid.first }, `on ${testInfo.project.name}`).toEqual({ rows: desk ? 7 : 10, first: desk ? 3 : 2 });
   expect(laid.least, `the smallest card on ${testInfo.project.name}`).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(cardFaults), `on ${testInfo.project.name}`).toEqual([]);
   // The pictures of the first row have arrived: each is a picture of a design, not an empty frame. They are asked for
   // only as they come into view, so the reading waits for them.
-  const inTheFirstRow = desk ? 4 : 2;
+  const inTheFirstRow = desk ? 3 : 2;
   const widths = (): Promise<number[]> => cards(page).locator('img').evaluateAll((all, count: number) => all.slice(0, count).map((one) => (one as HTMLImageElement).naturalWidth), inTheFirstRow);
   await expect.poll(async () => (await widths()).every((width) => width > 0), { message: 'the pictures of the first row have arrived' }).toBe(true);
   expect(await widths()).toHaveLength(inTheFirstRow);
