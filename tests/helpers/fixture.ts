@@ -17,9 +17,10 @@ import { test as base, type BrowserContextOptions } from '@playwright/test';
  * `runBeforeCreate*Context` hooks of `_setupArtifacts`). The `headers` of one call still win over it, so a helper
  * that passes `testKey()` keeps a key of its own.
  *
- * What it does not reach: a context a spec opens by hand (`browser.newContext`), and a key it would replace: a
- * `use.extraHTTPHeaders` of the configuration or of a `test.use`. `tests/unit/rate-key-fixture.test.ts` reads that
- * neither is found in a spec that calls a counted route.
+ * What it does not reach: a context a spec opens by hand (`browser.newContext`). And it disagrees with an
+ * `extraHTTPHeaders` set elsewhere: a `test.use` of a spec would replace the key, and one in the configuration's `use`
+ * is ignored by every spec that takes this fixture (seen under the real runner: the configuration's header reached
+ * nothing). `tests/unit/rate-key-fixture.test.ts` reads that neither is set.
  */
 
 /** A key drawn by chance for each test, as `testKey` draws one for each call: two tests never share a bucket, and a retry starts clean. */

@@ -13,9 +13,10 @@ import { headersOfThisTest } from '../helpers/fixture';
  * What is read here: the spec files of the suite under tests/e2e. A spec that names a counted route, or an admin page
  * that calls one from the browser (the sign-in, the setup, the pages of a one-time link), takes its `test` from the
  * suite's fixture (`tests/helpers/fixture.ts`), which puts a rate key of the test's own on every request the page,
- * `context.request` and `request` make. And nothing replaces that key: the configuration sets no `extraHTTPHeaders`,
- * and no spec calls `test.use` with one. The reading fails as soon as a spec calls a counted route on the bare
- * `test` of Playwright, which is the shape of the fault.
+ * `context.request` and `request` make. And no `extraHTTPHeaders` is set elsewhere: one in a spec's `test.use` would
+ * replace the key, and one in the configuration's `use` is ignored by every spec that takes the fixture, so the two
+ * would disagree. The reading fails as soon as a spec calls a counted route on the bare `test` of Playwright, which is
+ * the shape of the fault.
  */
 
 const ROOT = process.cwd();
@@ -48,7 +49,7 @@ function wrongIn(all: [string, string][], config: string): string[] {
     if (BY_HAND.test(spec) && (COUNTED.test(spec) || /\/admin\//.test(spec))) wrong.push(`${path} opens a context by hand, which carries no rate key, and names an admin page or a counted route.`);
     if (/extraHTTPHeaders/.test(spec)) wrong.push(`${path} sets \`extraHTTPHeaders\` of its own, which replaces the rate key of the fixture.`);
   }
-  if (/extraHTTPHeaders/.test(config)) wrong.push('playwright.config.ts sets `extraHTTPHeaders`, which replaces the rate key of the fixture.');
+  if (/extraHTTPHeaders/.test(config)) wrong.push('playwright.config.ts sets `extraHTTPHeaders`, which every spec that takes the fixture ignores: the two would disagree.');
   return wrong;
 }
 
@@ -71,11 +72,11 @@ describe('no test of the browser suite calls a counted route without a rate key 
     ]);
   });
 
-  it('reads a key replaced: an extraHTTPHeaders of the configuration, or of a spec', () => {
+  it('reads an extraHTTPHeaders set by the configuration, or by a spec', () => {
     const own = "import { test } from '../helpers/fixture';\ntest.use({ extraHTTPHeaders: { 'x-test-rate-key': 'one-for-all' } });\n";
     expect(wrongIn([['tests/e2e/admin-pages.spec.ts', own]], 'use: { extraHTTPHeaders: {} }')).toEqual([
       "tests/e2e/admin-pages.spec.ts sets `extraHTTPHeaders` of its own, which replaces the rate key of the fixture.",
-      'playwright.config.ts sets `extraHTTPHeaders`, which replaces the rate key of the fixture.',
+      'playwright.config.ts sets `extraHTTPHeaders`, which every spec that takes the fixture ignores: the two would disagree.',
     ]);
   });
 
