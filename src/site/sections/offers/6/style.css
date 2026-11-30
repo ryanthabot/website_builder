@@ -33,6 +33,8 @@
 .s-offers-6-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-content); }
 .s-offers-6-price {
   flex: none;
+  /* At the end of its row, on the line of the name or, when a long name pushes it under, at the end of its own. */
+  margin-inline-start: auto;
   padding-block-end: 0.4rem;
   font-family: var(--font-display);
   font-size: var(--text-2xl);

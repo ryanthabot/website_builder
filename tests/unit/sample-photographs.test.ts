@@ -217,7 +217,7 @@ function useFaults(starter: Starter, applied: AppliedStarter): string[] {
     if (other !== undefined) problems.push(`${starter.id}: the slots ${other} and ${at} share one id`);
     slotsOf.set(use.photoId, at);
     if (!JSON.stringify(applied.content).includes(`"photoId":"${use.photoId}","alt":"${use.alt}"`)) problems.push(`${starter.id}: the wording does not hold the photograph of the use at ${at}`);
-    if (slot.focus && JSON.stringify(use.focus) !== JSON.stringify(slot.focus)) problems.push(`${starter.id}: the use at ${at} lost its point in frame`);
+    if (slot?.focus && JSON.stringify(use.focus) !== JSON.stringify(slot.focus)) problems.push(`${starter.id}: the use at ${at} lost its point in frame`);
   });
   return problems;
 }
