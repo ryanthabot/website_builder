@@ -1,4 +1,4 @@
-import { Button, Container, Icon, Section, SectionHeading, isSample, shown } from '../../../parts';
+import { Button, Container, Section, SectionHeading, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf, OfferItem, Price } from '../../../spec/content';
 import { meta } from './meta';
@@ -49,21 +49,17 @@ export default function Offers5({ section, content, ctx }: LayoutProps) {
   const marked = items.findIndex((item) => item.highlighted);
   const row = ({ item, index }: Entry) => {
     const description = shown(item.description);
-    // The first tag of an item stands in the column at the left of its row, in tabular numerals: the hour of a class, the number of a session. The rest follow its line.
+    // The first tag of an item stands first, in tabular numerals: the hour of a class, the number of a session. The rest follow the name.
     const [when, ...tags] = item.tags ?? [];
     const price = item.price ? priceText(item.price) : undefined;
+    const first = shown(when);
     return (
       <li class="s-offers-5-item" key={index}>
-        {shown(when) ? <p class="s-offers-5-when">{when}</p> : null}
+        {first ? <p class="s-offers-5-when">{first}</p> : null}
         <p class="s-offers-5-name">{item.name}</p>
         {price ? (
           <p class={`s-offers-5-price${index === marked ? ' s-offers-5-marked' : ''}`}>
             <span class="s-offers-5-amount">{price}</span>
-          </p>
-        ) : null}
-        {description ? (
-          <p class="s-offers-5-line" {...isSample(ctx, section.id, `items.${index}.description`, description)}>
-            {description}
           </p>
         ) : null}
         {tags.length > 0 ? (
@@ -73,49 +69,45 @@ export default function Offers5({ section, content, ctx }: LayoutProps) {
             ))}
           </ul>
         ) : null}
+        {description ? (
+          <p class="s-offers-5-line" {...isSample(ctx, section.id, `items.${index}.description`, description)}>
+            {description}
+          </p>
+        ) : null}
       </li>
     );
   };
   return (
     <Section section={section} meta={meta}>
-      {/*
-        Three parts: the heading and its sentence, the lists, and the foot with the note and the button. On a phone they stand in that
-        order. From 880px the heading and the foot stand at the left, in view while the lists scroll, and the lists at the right: a
-        timetable is read down, and the words that introduce it stay beside it (issue #360).
-      */}
       <Container class="s-offers-5-inner">
-        <div class="s-offers-5-side">
-          <div class="s-offers-5-aside">
-            <div class="s-offers-5-head">
-              <SectionHeading id={section.id} section={section} ctx={ctx} heading={offers.heading} intro={offers.intro} />
-            </div>
-            {footnote || offers.cta ? (
-              <div class="s-offers-5-foot">
-                {footnote ? (
-                  <p class="s-offers-5-note" {...isSample(ctx, section.id, 'footnote', footnote)}>
-                    {footnote}
-                  </p>
-                ) : null}
-                {offers.cta ? <Button href={address(ctx, offers.cta.target)}>{offers.cta.label}</Button> : null}
+        <SectionHeading id={section.id} section={section} ctx={ctx} heading={offers.heading} intro={offers.intro} />
+        {/* The items with no category stand in a list, in the order the client listed them. */}
+        {loose ? <ul class="s-offers-5-list s-offers-5-loose">{loose.entries.map(row)}</ul> : null}
+        {/*
+          The categories side by side, one column each, in the order the client listed them: the days of a week, each with its
+          rows under its name. From 880px the columns share the width of the page. On a phone they stand in a row that
+          scrolls sideways inside itself, one day at a time, so the page itself stays short and never scrolls sideways.
+        */}
+        {named.length > 0 ? (
+          <div class="s-offers-5-week" tabindex="0" role="region" aria-label={offers.heading}>
+            {named.map((group) => (
+              <div class="s-offers-5-day" key={group.name}>
+                <h3 class="s-offers-5-day-name">{group.name}</h3>
+                <ul class="s-offers-5-list">{group.entries.map(row)}</ul>
               </div>
-            ) : null}
+            ))}
           </div>
-        </div>
-        <div class="s-offers-5-body">
-          {/* The items with no category stand in a list that is always open, before the categories. */}
-          {loose ? <ul class="s-offers-5-list s-offers-5-loose">{loose.entries.map(row)}</ul> : null}
-          {/* Each category is a box a visitor opens and closes, and its control is the name of the category. The first
-              stands open. It works with no script. */}
-          {named.map((group, at) => (
-            <details class="s-offers-5-group" open={at === 0 ? true : undefined} key={group.name}>
-              <summary class="s-offers-5-toggle">
-                <h3 class="s-offers-5-group-name">{group.name}</h3>
-                <Icon name="plus" class="s-offers-5-icon" />
-              </summary>
-              <ul class="s-offers-5-list">{group.entries.map(row)}</ul>
-            </details>
-          ))}
-        </div>
+        ) : null}
+        {footnote || offers.cta ? (
+          <div class="s-offers-5-foot">
+            {footnote ? (
+              <p class="s-offers-5-note" {...isSample(ctx, section.id, 'footnote', footnote)}>
+                {footnote}
+              </p>
+            ) : null}
+            {offers.cta ? <Button href={address(ctx, offers.cta.target)}>{offers.cta.label}</Button> : null}
+          </div>
+        ) : null}
       </Container>
     </Section>
   );

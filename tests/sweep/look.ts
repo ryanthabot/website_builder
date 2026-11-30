@@ -549,7 +549,7 @@ const KNOWN_BAD_LOGOS: Numbers = { logos: 7, perRow: [3, 3, 1], first: 115, last
  */
 export function rowsOf(layout: string): Numbers {
   // The last word of the class of the grid: ".s-about-4-values" is "values".
-  const grids: Record<string, string> = { 'about-4': 'values', 'about-7': 'grid', 'faq-4': 'groups', 'features-6': 'groups', 'pricing-9': 'grid' };
+  const grids: Record<string, string> = { 'about-1': 'team', 'about-4': 'values', 'about-7': 'grid', 'faq-4': 'groups', 'features-6': 'groups', 'pricing-9': 'grid' };
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const grid = root.querySelector(`.s-${layout}-${grids[layout]}`)!;
   const box = grid.getBoundingClientRect();
@@ -1788,6 +1788,74 @@ const LOOK_314: Probe[] = [
   }),
 ];
 PROBES.push(...LOOK_314);
+
+/*
+ * Issue #360: the redesign of the yoga studio (health/2). Three of its layouts were drawn anew, and each has a reading of its own: hero-7,
+ * whose bar of words now lies over the lower edge of its photo and, on a phone, brings the first button before the sentence; offers-5,
+ * whose categories now stand side by side as the days of a week; and about-1, whose team stands over the tinted block (its rows are read by
+ * `rowsOf`, as about-7's are). None of the three stood as it does on main, so each reading's known-bad is planted: the numbers of the fault
+ * it was written for. They stand last, so that they run after every reading that came before.
+ */
+
+/**
+ * The hero on a phone: how tall its photo stands, and where its first button ends, from the top of the section. Runs in the page.
+ */
+export function firstScreenOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const top = root.getBoundingClientRect().top;
+  const photo = root.querySelector('img')!.getBoundingClientRect();
+  const button = root.querySelector('.ui-btn');
+  return { photo: Math.round(photo.height * 2) / 2, button: button ? Math.round(button.getBoundingClientRect().bottom - top) : 0 };
+}
+
+/** The upper half of a phone's first screen, 390 by 844. */
+const FIRST_HALF = 422;
+
+/** What is wrong with a hero on a phone: a photo taller than a band of the first screen, or a first button that ends under its upper half. */
+const firstScreenFaults =
+  ({ photo, button }: Numbers): string[] =>
+    [
+      ...((photo as number) > 200 ? [`the photo stands ${photo}px tall on a phone: more than a band of the first screen`] : []),
+      ...((button as number) === 0 ? ['no button was found under the layout (0 read)'] : []),
+      ...((button as number) > FIRST_HALF ? [`the first button ends ${button}px under the top of the hero on a phone, past the upper half of a first screen (${FIRST_HALF}px)`] : []),
+    ];
+
+/**
+ * The columns of the week of offers-5: how many stand on the page, the width of each, and how far the widest stands from the narrowest.
+ * Runs in the page.
+ */
+export function daysOf(layout: string): Numbers {
+  const days = [...document.querySelectorAll(`[class^="s-${layout} "] .s-${layout}-day`)];
+  const widths = days.map((day) => Math.round(day.getBoundingClientRect().width * 2) / 2);
+  return { days: days.length, widths, spread: spread(widths) };
+}
+
+/** What is wrong with the columns of a week: none read, or columns not of one width. */
+const dayFaults =
+  ({ days, widths, spread: apart }: Numbers): string[] =>
+    [
+      ...((days as number) === 0 ? ['no column was found under the layout (0 read)'] : []),
+      ...((apart as number) > 1 ? [`the columns of the week are not of one width: ${list(widths as number[])}`] : []),
+    ];
+
+const LOOK_360: Probe[] = [
+  {
+    layout: 'hero-7', width: 390, issue: 360, title: 'on a phone the photo is a band of the first screen, and the first button ends inside its upper half', probe: firstScreenOf, faults: firstScreenFaults,
+    // Planted: a photo as tall as a desk's, and the sentence before the buttons, which carried the first button past the half.
+    knownBad: { numbers: { photo: 560, button: 640 }, faults: 2 },
+  },
+  ...[1280, 390].map((width): Probe => ({
+    layout: 'offers-5', width, issue: 360, title: 'the columns of the week are of one width, wherever the page is read', probe: daysOf, faults: dayFaults,
+    // Planted: on main each category was a row of the full width; three stood 139px, 139px and 190.5px wide as columns in a narrower page.
+    knownBad: { numbers: { days: 3, widths: [139, 139, 190.5], spread: 51.5 }, faults: 1 },
+  })),
+  ...[1280, 390].map((width): Probe => ({
+    layout: 'about-1', width, issue: 360, title: 'the team closes around what it is given: no row leaves an empty cell at one of its ends', probe: rowsOf, faults: rowFaults,
+    // Planted: three people two and one, the third at the left with half its row empty, as about-7 stood on main at 390px.
+    knownBad: { numbers: { items: 3, perRow: [2, 1], widths: [169.5, 169.5, 169.5], before: [0, 0], after: [0, 180.5] }, faults: 1 },
+  })),
+];
+PROBES.push(...LOOK_360);
 
 /*
  * Issue #314, item 27 of #245: the quiet button (`.ui-btn-ghost`, whose side room is half a button's) stood 39px wide with a label of two

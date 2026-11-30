@@ -1,81 +1,30 @@
-/*
- * Three parts in one grid: the heading, the lists and the foot. On a phone they stand one under another: the side and its inner box make
- * no box of their own, and the heading and the foot are laid out as if they stood straight in the grid. From 880px the heading and the
- * foot stand at the left, in one box that stays in view while the lists scroll, and the lists take the rest of the row: a timetable is read down.
- */
-.s-offers-5-inner {
-  display: grid;
-  grid-template-areas:
-    "head"
-    "body"
-    "foot";
-  align-content: start;
-  align-items: start;
-  gap: var(--space-content);
-}
-.s-offers-5-side, .s-offers-5-aside { display: contents; }
-.s-offers-5-head { grid-area: head; }
-.s-offers-5-body { grid-area: body; display: grid; }
-.s-offers-5-foot { grid-area: foot; display: grid; justify-items: start; gap: var(--space-gap); }
-
-@media (min-width: 880px) {
-  .s-offers-5-inner {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    grid-template-areas: "side body";
-    column-gap: var(--space-section);
-  }
-  .s-offers-5-side { display: block; grid-area: side; align-self: stretch; }
-  .s-offers-5-aside { display: grid; align-content: start; gap: var(--space-content); position: sticky; top: 6rem; }
-}
-
-/* Each category is a box that opens and closes, with a line above it and under the last. It works with no script. */
-.s-offers-5-group { border-block-start: var(--border-w) var(--border-style) var(--line); }
-.s-offers-5-group:last-of-type { border-block-end: var(--border-w) var(--border-style) var(--line); }
-.s-offers-5-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-gap);
-  min-height: var(--tap-min);
-  padding-block: var(--pad-item);
-  cursor: pointer;
-  list-style: none;
-}
-.s-offers-5-toggle::-webkit-details-marker { display: none; }
-.s-offers-5-toggle:focus-visible { outline-offset: -3px; }
-.s-offers-5-group-name { font-size: var(--text-lg); }
-.s-offers-5-icon { flex: none; color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
-.s-offers-5-group[open] > .s-offers-5-toggle .s-offers-5-icon { rotate: 45deg; }
+.s-offers-5-inner { display: grid; gap: var(--space-content); }
 
 /*
- * A row is a line of a ledger. The first tag of the item, when there is one, stands in a column at the left, in tabular
- * numerals: every "7:00" of a timetable stands under the last, and its figures are of one width. The name and the price
- * stand on the first line, the line and the other tags under the name. A row with no first tag has no column at the left.
+ * A row is a line of a ledger. The first tag of the item, when there is one, stands first, in tabular numerals: every "7:00" of a
+ * timetable stands under the last, and its figures are of one width. The name and the price stand on one line, the other tags under
+ * the name, and the line under them.
  */
 .s-offers-5-list { display: grid; }
-.s-offers-5-loose { margin-block-end: var(--space-gap); }
 .s-offers-5-item {
   display: grid;
-  grid-template-areas: "when name price" "when line line" "when tags tags";
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) minmax(0, max-content);
+  grid-template-areas:
+    "when  when"
+    "name  price"
+    "tags  tags"
+    "line  line";
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
   align-items: baseline;
   column-gap: var(--pad-item);
   row-gap: 0.25rem;
-  padding-block: var(--pad-item);
 }
-.s-offers-5-item:not(:has(.s-offers-5-when)) {
-  grid-template-areas: "name price" "line line" "tags tags";
-  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
-}
-.s-offers-5-item + .s-offers-5-item { border-block-start: var(--border-w) var(--border-style) var(--line); }
 .s-offers-5-when {
   grid-area: when;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   line-height: var(--leading-snug);
-  color: var(--muted);
+  color: var(--action-text);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 .s-offers-5-name { grid-area: name; font-weight: var(--weight-bold); color: var(--ink); overflow-wrap: anywhere; }
 .s-offers-5-price {
@@ -87,10 +36,10 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.s-offers-5-line { grid-area: line; color: var(--body); max-width: 48ch; }
-.s-offers-5-tags { grid-area: tags; display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; padding-block-start: 0.25rem; font-size: var(--text-sm); color: var(--muted); }
+.s-offers-5-tags { grid-area: tags; display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: var(--text-sm); color: var(--muted); }
 .s-offers-5-tags li { display: inline-flex; align-items: center; gap: 0.6rem; }
 .s-offers-5-tags li + li::before { content: "·"; }
+.s-offers-5-line { grid-area: line; font-size: var(--text-sm); color: var(--body); overflow-wrap: anywhere; }
 /* The one thing the highlight colour marks in this layout: the price of the item the client asked to highlight. The
    mark has room above and below the words, which stand taller than their line under a display font. */
 .s-offers-5-amount {
@@ -103,5 +52,58 @@
 }
 .s-offers-5-marked .s-offers-5-amount { background: var(--highlight); color: var(--on-highlight); }
 
+/* The items with no category: a list of rows the full width of the page, with a hairline between two rows. */
+.s-offers-5-loose { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-offers-5-loose .s-offers-5-item { padding-block: var(--pad-item); }
+.s-offers-5-loose .s-offers-5-item + .s-offers-5-item { border-block-start: var(--border-w) var(--border-style) var(--line); }
+
+/*
+ * The categories side by side, one column each. On a phone the columns stand in a row that scrolls sideways inside itself: one
+ * day at a time, most of a screen wide, and the next one peeks in at the edge. The page itself never scrolls sideways.
+ * From 880px the columns share the width of the page, seven at the most, each a card over a hairline with its name at the top and its
+ * rows under it; each card is as tall as what it holds. The type of a card is a step smaller than the page's: a name of eleven letters
+ * must stand on one line in a seventh of the page.
+ */
+.s-offers-5-week {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(76vw, 20rem);
+  align-items: start;
+  gap: var(--space-gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  padding-block-end: 0.25rem;
+  scrollbar-width: thin;
+}
+.s-offers-5-day {
+  display: grid;
+  align-content: start;
+  gap: var(--pad-item);
+  min-width: 0;
+  padding: var(--pad-item);
+  border: var(--border-w) var(--border-style) var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  scroll-snap-align: start;
+}
+.s-offers-5-day-name { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-offers-5-day .s-offers-5-name { font-size: var(--text-sm); line-height: var(--leading-snug); }
+.s-offers-5-day .s-offers-5-item { padding-block: var(--pad-item); }
+.s-offers-5-day .s-offers-5-item:first-child { padding-block-start: 0; }
+.s-offers-5-day .s-offers-5-item + .s-offers-5-item { border-block-start: var(--border-w) var(--border-style) var(--line); }
+
+@media (min-width: 880px) {
+  /* From 880px every column takes an equal share of the page, up to seven side by side; with fewer, each takes a seventh at the least. */
+  .s-offers-5-week {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc((100% - 6 * var(--space-gap)) / 7)), 1fr));
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
+  .s-offers-5-day { padding: var(--space-gap) 0.75rem 0.75rem; }
+}
+
 /* The foot: the note, then the button under it, both at the left. */
+.s-offers-5-foot { display: grid; justify-items: start; gap: var(--space-gap); }
 .s-offers-5-note { font-size: var(--text-sm); color: var(--muted); max-width: 44ch; }

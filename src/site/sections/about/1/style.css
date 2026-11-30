@@ -67,7 +67,7 @@
 @media (min-width: 640px) {
   .s-about-1-frame > .ui-photo { aspect-ratio: 4 / 5; object-position: 50% 50%; }
   /* Three from 640px, and four where the frame is wide enough for four; the row closes around fewer. */
-  .s-about-1-team { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+  .s-about-1-team { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.75rem), 1fr)); }
   /* The rule of two gives way: in three the third fills its row. */
   .s-about-1-person:last-child:nth-child(odd):not(:only-child) { grid-column: auto; justify-self: stretch; width: auto; }
   /* In three: the fourth, the seventh, each alone under a full row, in the middle and as wide as the others. */

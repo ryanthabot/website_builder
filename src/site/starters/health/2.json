@@ -44,14 +44,14 @@
         "heading": "The week, hour by hour",
         "intro": "Seven days, two rooms. Every class names its teacher and its level, so you know before you come.",
         "items": [
-          { "description": "A steady hour of standing poses and long holds. An easier and a harder way into every pose." },
-          { "description": "Forty-five minutes in the middle of the day. Leave your desk, move, and come back awake." },
-          { "description": "Six weeks from the beginning, with the same teacher and the same people each time." },
-          { "description": "Long holds on the floor, with blankets and blocks. Nobody talks for the last half hour." },
-          { "description": "The classical poses, held and repeated. Slow enough to learn them and strong enough to feel." },
-          { "description": "The quietest hour of the week. Most of it is spent lying down, and none of it is a test." },
-          { "description": "A slow hour for the end of the day. We fold forward, we breathe out, and then we go home." },
-          { "description": "An hour of poses, then a pot of tea in the front room. Stay as long as you like." }
+          { "description": "Standing poses and long holds. An easier way into every pose." },
+          { "description": "Forty-five minutes at noon. Leave your desk and come back awake." },
+          { "description": "Six weeks from the beginning, with the same teacher and people." },
+          { "description": "Long holds on the floor, with blankets and blocks. Hardly any talking." },
+          { "description": "The classical poses, held and repeated. Slow enough to learn them." },
+          { "description": "The quietest hour of the week. Most of it is spent lying down." },
+          { "description": "A slow hour for the end of the day. We fold forward and go home." },
+          { "description": "An hour of poses, then a pot of tea in the front room." }
         ],
         "footnote": "Every class is open to beginners. The level tells you how much of the hour is spent resting.",
         "cta": { "label": "Book a class", "target": "#contact" }
@@ -74,9 +74,18 @@
         ],
         "pullQuote": { "text": "I came for my back. I stay for the hour of quiet." },
         "team": [
-          { "bio": "Hatha and Slow Flow. Nine years of seven o'clock classes, and a slower way into every pose." },
-          { "bio": "Yin and the lunch hour. Long holds, warm blankets and hardly any talking." },
-          { "bio": "The beginners' course and Restorative. She has an easier way into everything, and will show you." }
+          {
+            "bio": "Hatha and Slow Flow. Nine years of seven o'clock classes, and a slower way into every pose.",
+            "photo": { "sample": "health-26", "alt": "A young woman with long hair seated cross-legged on a wooden floor", "focus": { "x": 55, "y": 25 } }
+          },
+          {
+            "bio": "Yin and the lunch hour. Long holds, warm blankets and hardly any talking.",
+            "photo": { "sample": "health-25", "alt": "A woman with her eyes closed and her hands together in front of her chest", "focus": { "x": 50, "y": 20 } }
+          },
+          {
+            "bio": "The beginners' course and Restorative. She has an easier way into everything, and will show you.",
+            "photo": { "sample": "health-24", "alt": "A smiling woman in a yellow sweatshirt holding an incense stick", "focus": { "x": 50, "y": 20 } }
+          }
         ]
       },
       "process": {

@@ -4,7 +4,7 @@ export const meta: LayoutMeta = {
   type: 'offers',
   layout: 5,
   name: 'Grouped lists',
-  description: 'Categories that open and close; an item\u2019s first tag stands at the left, tabular.',
+  description: 'The categories side by side, a column each with its rows: a week. A phone scrolls them.',
   band: 'page',
   behaviours: [],
   slots: [],

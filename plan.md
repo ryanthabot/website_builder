@@ -25986,7 +25986,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 4 | Split colour block | page | One half in the tint colour holding the text. The other half a photo from edge to edge |
 | 5 | Centred stack | page | The small label, the headline, the sentence and two buttons in the middle, then a wide photo |
 | 6 | Card on photo | dark | A photo background with a solid card holding the headline and the buttons to one side |
-| 7 | Slideshow | dark | Two or three photos that cross-fade, with the text still |
+| 7 | Slideshow | dark | The photo from edge to edge in two framings that cross-fade slowly, and a solid bar lying over its lower edge: at the left the small label, the headline and the sentence, at the right two buttons. On a phone the photo is a band of the first screen, the buttons stand before the sentence and each the full width of the bar, and the first button ends inside the upper half of the screen (issue #360) |
 | 8 | Phone-first stack | page | The photo on top, then the headline, buttons the full width of the screen, and the figures |
 | 9 | Editorial | page | A narrow column of text, a small portrait, and a line in the owner's name. A lot of space |
 | 10 | Offer-led | page | A block in the highlight colour with the offer at the top, the headline under it, and two buttons |
@@ -26014,7 +26014,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 2 | Numbered rows | surface | many | Full-width rows with a number, the name, a line and the price |
 | 3 | Menu list | page | many | Two columns of rows with dotted leaders, grouped under their category headings |
 | 4 | Icon tiles | tint | few | A grid of tiles with an icon, the name and a line |
-| 5 | Grouped lists | page | many | Each category is a list that opens and closes |
+| 5 | Grouped lists | page | many | The categories side by side, a column each with its name and its rows: the days of a week. From 880px the columns share the width of the page, seven at the most, each a card as tall as what it holds; on a phone they stand in a row that scrolls sideways inside itself, a day at a time. The first tag of an item stands first, in tabular numerals (the hour), the name under it, the other tags and the line under the name. Items with no category stand in a list of rows above (issue #360) |
 | 6 | Featured and list | page | few | One item in a large card, and the rest as a compact list beside it |
 | 7 | Image-led grid | surface | few | A grid of square photos with the name and the price |
 | 8 | Alternating rows | page | few | Photo and text, alternating left and right, for up to five items |
@@ -26025,7 +26025,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 
 | # | Name | Band | What it is |
 |---|---|---|---|
-| 1 | Portrait over tint block | page | A portrait with an offset block in the tint colour, the heading, the story and the figures |
+| 1 | Team over a tint block | page | At the left a tinted block with what the section is given standing over it: the people of the team, each with a portrait, a name, a role and a line (two side by side on a phone, three from 640px, and a last one alone in the middle of its row); or, where there is no team, the one portrait of the section. At the right the heading, the story, a line a client said set large over a hairline, and the figures (issue #360) |
 | 2 | Story columns | surface | The story in two columns, with a quotation pulled out |
 | 3 | Compact band | page | A small portrait, a short story and the badges in one row |
 | 4 | Split with values | page | The story on one side and the values with icons on the other |
