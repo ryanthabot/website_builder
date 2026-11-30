@@ -4,7 +4,7 @@ export const meta: LayoutMeta = {
   type: 'gallery',
   layout: 4,
   name: 'Before and after',
-  description: 'Pairs of photos, before and after, with an arrow between. The first pair is large. The rest sit behind Show more.',
+  description: 'Pairs of photos, before and after, with an arrow between. The first pair is large.',
   band: 'surface',
   behaviours: [],
   slots: [

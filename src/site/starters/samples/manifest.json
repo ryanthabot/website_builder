@@ -28,7 +28,7 @@
   },
   {
     "name": "home-services-4",
-    "alt": "A gardener kneeling to plant in a bed of mulch",
+    "alt": "A gardener kneeling with his hands in a bed of mulch",
     "width": 1200,
     "height": 800,
     "bytes": 91924,
@@ -73,7 +73,7 @@
   },
   {
     "name": "home-services-9",
-    "alt": "Hands fixing a water heater with a spanner",
+    "alt": "A person's hands tightening the waste pipe under a white basin by hand",
     "width": 1200,
     "height": 900,
     "bytes": 38954,
@@ -82,16 +82,16 @@
   },
   {
     "name": "home-services-10",
-    "alt": "An engineer servicing a boiler on a wall",
+    "alt": "A water heater on the wall above a small sink, with its pipes to the tap",
     "width": 1200,
-    "height": 900,
-    "bytes": 50888,
-    "sha256": "7ff965665b6148925a98e01a9994a0e2134b86fcc02d1fb623015448ca8c764e",
-    "source": "https://unsplash.com/photos/a-man-is-putting-something-in-a-cooler-eqGB4f-WHWA"
+    "height": 800,
+    "bytes": 57356,
+    "sha256": "6500468f47ca68eac07613adb2c0568c4ce8d41648c2062a01f013cdb2ea0d5f",
+    "source": "https://unsplash.com/photos/water-heater-on-wall-above-sink-ii5IRyypPhs"
   },
   {
     "name": "home-services-11",
-    "alt": "Hands tightening a pipe in an open sink cabinet",
+    "alt": "A man in a red shirt fitting the white waste pipe inside an open sink cabinet",
     "width": 960,
     "height": 1265,
     "bytes": 39220,
@@ -100,7 +100,7 @@
   },
   {
     "name": "home-services-12",
-    "alt": "A white bathroom with a pedestal basin and a plant",
+    "alt": "A white bathroom with a pedestal basin, a toilet and a black and white checked floor",
     "width": 960,
     "height": 1439,
     "bytes": 55734,
@@ -109,7 +109,7 @@
   },
   {
     "name": "home-services-13",
-    "alt": "An open toolbox on a floor",
+    "alt": "An open grey toolbox of screwdrivers and sockets on a wooden kitchen floor",
     "width": 1200,
     "height": 800,
     "bytes": 61222,
@@ -307,7 +307,7 @@
   },
   {
     "name": "beauty-6",
-    "alt": "A stylist draping a cape over a client in a salon",
+    "alt": "A stylist putting a cape over a laughing client in a salon",
     "width": 1200,
     "height": 800,
     "bytes": 42682,
@@ -325,7 +325,7 @@
   },
   {
     "name": "beauty-8",
-    "alt": "A hairdresser trimming the hair at a client's neck",
+    "alt": "A barber trimming the hair at a client's neck with clippers",
     "width": 1200,
     "height": 800,
     "bytes": 66656,

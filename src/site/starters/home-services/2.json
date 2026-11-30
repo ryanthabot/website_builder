@@ -34,7 +34,7 @@
         "subheadline": "We draw the plan before we touch a blade, come the same day each week, and take the clippings with us. You put the kettle on.",
         "primaryButton": { "label": "Get a quote", "target": "#contact" },
         "secondaryButton": { "label": "Before and after", "target": "#gallery" },
-        "photo": { "sample": "home-services-8", "alt": "A gardener in a cap trimming the edge of a lawn with a strimmer, irises in flower in the bed beside him", "focus": { "x": 62, "y": 40 } },
+        "photo": { "sample": "home-services-8", "alt": "A gardener trimming the edge of a lawn with a strimmer", "focus": { "x": 62, "y": 40 } },
         "facts": [
           { "label": "Years in the garden" },
           { "label": "Gardens kept weekly" },
@@ -44,10 +44,10 @@
       "gallery": {
         "heading": "Before, and after",
         "photos": [
-          { "sample": "home-services-1", "alt": "A bed of dry grasses half cleared, a gardener in green overalls wheeling a barrow across the lawn", "focus": { "x": 50, "y": 50 } },
-          { "sample": "home-services-6", "alt": "A brick path between a border in flower and clipped shrubs, a bench in the shade", "focus": { "x": 50, "y": 55 } },
-          { "sample": "home-services-4", "alt": "A bare bed of dark mulch, a young plant going in by hand", "focus": { "x": 50, "y": 55 } },
-          { "sample": "home-services-3", "alt": "A lawn edged sharp beside a brick path, a table and two chairs set out behind it", "focus": { "x": 60, "y": 55 } }
+          { "sample": "home-services-1", "alt": "A gardener in green overalls wheeling a barrow across a lawn", "focus": { "x": 50, "y": 50 } },
+          { "sample": "home-services-6", "alt": "A garden path between flower beds and clipped shrubs", "focus": { "x": 50, "y": 55 } },
+          { "sample": "home-services-4", "alt": "A gardener kneeling with his hands in a bed of mulch", "focus": { "x": 50, "y": 55 } },
+          { "sample": "home-services-3", "alt": "A gardener trimming the edge of a lawn beside a brick path", "focus": { "x": 60, "y": 55 } }
         ]
       },
       "offers": {
