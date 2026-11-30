@@ -11,6 +11,8 @@ export default function About9({ section, content, ctx }: LayoutProps) {
   // An optional text that is blank counts as missing (E.4), so each one is asked for before it is drawn.
   const quote = shown(about.pullQuote?.text);
   const source = shown(about.pullQuote?.attribution);
+  // The name the owner signs with (issue #356): asked for in the same way, and drawn only where the wording holds one.
+  const owner = shown(about.ownerName);
   return (
     <Section section={section} meta={meta}>
       <Container class="s-about-9-inner">
@@ -23,6 +25,8 @@ export default function About9({ section, content, ctx }: LayoutProps) {
               </p>
             ))}
           </div>
+          {/* The story is signed under its last paragraph with the name the owner signs with, where the wording holds one. */}
+          {owner ? <p class="s-about-9-signature">{owner}</p> : null}
           {figures.length > 0 ? (
             <ul class="s-about-9-figures">
               {figures.map((figure, index) => (

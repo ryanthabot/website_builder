@@ -4,6 +4,16 @@
 .s-about-9-story { display: grid; gap: var(--space-content); }
 .s-about-9-paragraphs { display: grid; gap: var(--pad-item); }
 .s-about-9-para { max-width: 55ch; color: var(--body); overflow-wrap: anywhere; }
+/* The signature under the story: the name the owner signs with, in the display font at the size of its quotation, where the wording holds one (issue #356). */
+.s-about-9-signature {
+  max-width: 55ch;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
 /* The figures under the story, on one row behind a hairline, their numbers in the figures of the display face. */
 .s-about-9-figures {
   display: grid;
@@ -101,7 +111,7 @@
 }
 
 /* The colours of the dark band, under that band alone. The heading takes its own there from the base. */
-.ui-band-dark .s-about-9-para, .ui-band-dark .s-about-9-bio { color: var(--on-dark-soft); }
+.ui-band-dark .s-about-9-para, .ui-band-dark .s-about-9-bio, .ui-band-dark .s-about-9-signature { color: var(--on-dark-soft); }
 .ui-band-dark .s-about-9-frame { border-color: var(--on-dark-30); }
 .ui-band-dark .s-about-9-quote-text { color: var(--on-dark); }
 .ui-band-dark .s-about-9-quote-mark, .ui-band-dark .s-about-9-number { color: var(--action-light); }

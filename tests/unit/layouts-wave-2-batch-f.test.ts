@@ -163,8 +163,8 @@ const DRAWS: Record<Key, Entry> = {
   'about-7': { draws: ['heading', 'team.*.name', 'team.*.role', 'team.*.photo'], leaves: ['paragraphs.*', 'dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.bio', 'badges.*'] },
   // The heading, the story and the small portrait, signed with the owner's name where the wording holds one (issue #217).
   'about-8': { draws: [...ABOUT_STORY.draws, 'ownerName'], leaves: ABOUT_STORY.leaves.filter((path) => path !== 'ownerName') },
-  // The story with its figures, the portrait with a client's line under it, and the people by the place they take (issue #357). No dates, no owner's name, no values, no photograph of a person and no badges.
-  'about-9': { draws: ['heading', 'paragraphs.*', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'team.*.name', 'team.*.role', 'team.*.bio'], leaves: ['dates.*', 'ownerName', 'values.*.title', 'values.*.text', 'team.*.photo', 'badges.*'] },
+  // The story with its figures, the portrait with a client's line under it, and the people by the place they take (issue #357), the story signed with the owner's name where the wording holds one (issue #356). No dates, no values, no photograph of a person and no badges.
+  'about-9': { draws: ['heading', 'paragraphs.*', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'team.*.name', 'team.*.role', 'team.*.bio', 'ownerName'], leaves: ['dates.*', 'values.*.title', 'values.*.text', 'team.*.photo', 'badges.*'] },
   // The figures and the story: no photo, no dates and no owner's name.
   'about-10': { draws: ['heading', 'paragraphs.*', 'figures.*.value', 'figures.*.label'], leaves: ['dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.photo', 'team.*.bio', 'badges.*'] },
   // The steps by their number: the icon and the photograph a client may choose for a step are not drawn.
@@ -711,6 +711,16 @@ describe('the eighteen layouts of wave 2, batch F', () => {
     expect(pageWith('about-8', 'min', (_section, content) => {
       content.site.businessName = 'Another business';
     })).toContain('<p class="s-about-8-name">Another business</p>');
+    // Since issue #356 about-9 signs its story too, under its last paragraph: with the name of the owner where the wording holds one, and with nothing where it holds none (the one name every site has stands for about-8 alone).
+    expect(pageOf('about-9', 'default', wording)).toContain(`<p class="s-about-9-signature">${escaped(owner)}</p>`);
+    expect(pageOf('about-9', 'default', wording)).not.toContain(`<p class="s-about-9-signature">${escaped(business)}</p>`);
+    expect(pageWith('about-9', 'min', (_section, content) => {
+      content.site.businessName = 'Another business';
+    })).not.toContain('s-about-9-signature');
+    // The reading says the signature of about-9 taken off the page, as the layout stood before issue #356.
+    const unsigned = pageOf('about-9', 'default', wording).replace(`<p class="s-about-9-signature">${escaped(owner)}</p>`, '');
+    expect(unsigned).not.toBe(pageOf('about-9', 'default', wording));
+    expect(unsigned).not.toContain('s-about-9-signature');
   });
 
   it('process-6 draws each chevron with two elements of borders, and no pseudo-element', () => {

@@ -26033,7 +26033,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 6 | Big photo band | surface | A photo the full width, with a text card over one corner |
 | 7 | Team grid | page | The heading, then a grid of people with a photo, a name and a role |
 | 8 | A note from the owner | page | A narrow column of text, a small portrait, and the owner's name |
-| 9 | Story, portrait and people | dark | The heading, the story and its figures behind a hairline; the portrait at the side in a frame with one line from a client under it; then the people, each by the number of the place they take, with a name, a role and a line (issue #357) |
+| 9 | Story, portrait and people | dark | The heading, the story and its figures behind a hairline, signed under its last paragraph with the name of the owner where the wording holds one (issue #356); the portrait at the side in a frame with one line from a client under it; then the people, each by the number of the place they take, with a name, a role and a line (issue #357) |
 | 10 | Figures and story | page | Figures in a row above a story in two columns. No photo |
 
 ### `process`
