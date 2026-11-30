@@ -11,7 +11,7 @@
     {
       "binding": "DB",
       "database_name": "website-creator",
-      "database_id": "REPLACE_WITH_DATABASE_ID",
+      "database_id": "6784b3c8-02b6-4025-9386-584621fd8145",
       "migrations_dir": "migrations"
     }
   ],
@@ -27,6 +27,6 @@
     "ENV": "production",
     "TURNSTILE_SITE_KEY": "",
     "TURNSTILE_EXPECTED_HOST": "",
-    "ADMIN_NOTIFY_EMAIL": ""
+    "MAIL_FROM": "onboarding@resend.dev"
   }
 }
