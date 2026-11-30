@@ -14,8 +14,8 @@ import { STARTERS, type Starter } from '../../src/site/starters';
  * photograph behind a dark card) holds 245 colours, and the event planner's, which shows none in its top, 528. So the
  * reading is a rise: the picture of each design whose hero shows a sample photograph holds at least a tenth more
  * distinct colours than the picture of the same design drawn with no photograph, as `main` had it (`ON_MAIN`, read on
- * 61c66e7). Measured on this branch, the twelve rise 1.18 to 4.77 times; the eight that show none in their hero,
- * 0.95 to 1.42.
+ * 61c66e7). Measured on this branch, the thirteen rise 1.18 to 4.77 times (the Plumber's, `home-services/1`, 3.17: it
+ * joined them with issue #352); the seven that show none in their hero, 0.95 to 1.42.
  *
  * Each reading is given a known-bad: main's own counts, put back in memory, which the rise must report; and a card
  * of one flat colour, which the counting must read as one colour.
@@ -104,14 +104,15 @@ describe('the picture of a card shows the photographs of its design (issue #350)
   it('holds, for each design whose hero shows a sample photograph, well more distinct colours than its picture with no photograph', async () => {
     const read: Record<string, number> = {};
     for (const starter of STARTERS) read[starter.id] = await colours(pictureOf(starter));
-    // Twelve designs show a photograph in their hero; the reading is made of each.
-    expect(STARTERS.filter(heroShows).map((starter) => starter.id).sort()).toEqual(['auto/1', 'auto/2', 'beauty/1', 'creative-events/1', 'food/2', 'health/1', 'home-services/2', 'pets/2', 'professional/1', 'professional/2', 'retail/2', 'teaching/2']);
+    // Thirteen designs show a photograph in their hero (the Plumber since issue #352); the reading is made of each.
+    expect(STARTERS.filter(heroShows).map((starter) => starter.id).sort()).toEqual(['auto/1', 'auto/2', 'beauty/1', 'creative-events/1', 'food/2', 'health/1', 'home-services/1', 'home-services/2', 'pets/2', 'professional/1', 'professional/2', 'retail/2', 'teaching/2']);
     expect(faultsIn(STARTERS, read)).toEqual([]);
     for (const starter of STARTERS.filter(heroShows)) console.log(`${starter.id}: ${read[starter.id]} distinct colours, ${ON_MAIN[starter.id]} with no photograph, rise ${(read[starter.id]! / ON_MAIN[starter.id]!).toFixed(2)}`);
-    // Known-bad for the rise: main's own counts, put back in memory as the pictures, are reported for the twelve.
+    // Known-bad for the rise: main's own counts, put back in memory as the pictures, are reported for the thirteen, the Plumber first.
     const reported = faultsIn(STARTERS, ON_MAIN);
-    expect(reported).toHaveLength(12);
-    expect(reported[0]).toBe('home-services/2: its card holds 223 distinct colours, under 246, a tenth more than the 223 of its picture with no photograph');
+    expect(reported).toHaveLength(13);
+    expect(reported[0]).toBe('home-services/1: its card holds 272 distinct colours, under 300, a tenth more than the 272 of its picture with no photograph');
+    expect(reported[1]).toBe('home-services/2: its card holds 223 distinct colours, under 246, a tenth more than the 223 of its picture with no photograph');
   }, 60_000);
 
   it('counts what is in a picture: one colour for a card of one colour, and more for a photograph of the set', async () => {
