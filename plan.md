@@ -25948,7 +25948,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 
 | # | Name | Band | What it is |
 |---|---|---|---|
-| 1 | Text beside a photo | page | Two columns. The small label, the headline, the sentence, two buttons and three figures on the left. The photo on the right. Built in Stage 1 |
+| 1 | Text beside a photo | page | Two columns. On the left, the small label as a sticker in the highlight colour, the headline, the sentence, two buttons and three figures on a hairline, each in a column of one width. On the right, a tall photo in an arch: the corner of a pill at the top and the large corner at the foot. Built in Stage 1; redrawn for the Plumber template (issue #352) |
 | 2 | Full-bleed image | dark | A photo across the whole width with a scrim, and the headline in the middle |
 | 3 | Giant headline | page | A very large headline over a row of figures. No photo |
 | 4 | Split colour block | page | One half in the tint colour holding the text. The other half a photo from edge to edge |
