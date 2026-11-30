@@ -65,10 +65,10 @@ function samplesIn(examples: unknown): { sectionId: string; path: string; sample
   return out;
 }
 
-/** The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo". */
+/** The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo", and "photos.2" the rule "photos.*": a list of photographs at the root of a section (a gallery, issue #366). */
 function ruleOf(starter: Starter, sectionId: string, path: string): FieldRule | undefined {
   const rules = sectionId === 'site' ? SITE_RULES : SECTION_RULES[starter.design.sections.find((section) => section.id === sectionId)!.type].fields;
-  return rules.find((rule) => rule.path === path.replace(/\.\d+\./g, '.*.'));
+  return rules.find((rule) => rule.path === path.replace(/\.\d+\./g, '.*.').replace(/\.\d+$/, '.*'));
 }
 
 /** What a layout's `Photo` part is given, as the path of its section's wording that it reads. */
@@ -166,8 +166,8 @@ const remember = (ids: readonly string[]): void => {
 describe('the format: a starting design may carry sample photographs (issue #350)', () => {
   it('names a sample only where the rules want a photograph, each of its own industry and with the set\'s description, and gives one to every photo slot its layouts draw', async () => {
     expect(await sampleFaults(GIVEN)).toEqual([]);
-    // Sixteen designs carry photographs: every slot their layouts draw. The two left to their designers carry none on this branch.
-    expect(GIVEN.filter((starter) => samplesIn(starter.examples).length > 0)).toHaveLength(16);
+    // Seventeen designs carry photographs: every slot their layouts draw. The two left to their designers carry none on this branch. From issue #365 the hero of the Event planner draws a photograph (hero-10), and with it the hero of the Florist, which shares the layout: seventeen where there were sixteen.
+    expect(GIVEN.filter((starter) => samplesIn(starter.examples).length > 0)).toHaveLength(17);
     for (const starter of STARTERS.filter((design) => LEFT_TO_THEIR_DESIGNERS.includes(design.id))) expect(samplesIn(starter.examples), starter.id).toEqual([]);
 
     // Known-bad: a sample put on a headline.
@@ -181,6 +181,9 @@ describe('the format: a starting design may carry sample photographs (issue #350
     ]);
     // Known-bad: a slot the layout draws, left empty.
     expect(await sampleFaults([withExamples(one('home-services/2'), (sections) => void delete sections.hero!.photo)])).toEqual(['home-services/2 hero:photo: the layout draws a photograph and the design gives none']);
+    // Known-bad (issue #366, from the Event planner's gallery, issue #365): a list of photographs standing at the root of a section whose rules want none. The reading reads such a list by its number, as it reads "steps.0.photo".
+    const photographsOnThePrices = withExamples(one('creative-events/2'), (sections) => void (sections.pricing!.photos = [{ sample: 'creative-events-18', alt: 'A bride and groom from behind under a floral arch of white flowers, with the officiant facing them' }]));
+    expect(await sampleFaults([photographsOnThePrices])).toEqual(['creative-events/2 pricing:photos.0: a sample stands where the rules want no photograph']);
   });
 
   it('changes nothing for a wording that carries no sample: the rules read a photograph by its id as before, and read no sample in a client\'s wording', () => {

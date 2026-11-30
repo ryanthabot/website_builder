@@ -1,16 +1,33 @@
 .s-gallery-8-inner { display: grid; gap: var(--space-content); }
-/* The cards, each turned a little from the one before, the other way by turns. */
-.s-gallery-8-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-gap); padding-inline: 0.5rem; }
-.s-gallery-8-cards > li { min-width: 0; transition: rotate 0.3s var(--ease-out); }
-.s-gallery-8-cards > li:nth-child(odd) { rotate: -2deg; }
-.s-gallery-8-cards > li:nth-child(even) { rotate: 1.5deg; }
-.s-gallery-8-card { margin: 0; }
-.s-gallery-8-card .ui-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-sm); }
-/* The caption stands on the card, under the photo. */
-.s-gallery-8-caption { padding-block-start: var(--pad-item); font-size: var(--text-sm); color: var(--body); text-align: center; }
 
-/* The rest of the cards, behind a box a visitor opens and closes. It works with no script. */
-.s-gallery-8-more { display: grid; justify-items: center; }
+/*
+ * The plates of a catalogue. On a phone they stand one under the other, four by three. From 880px a wide plate and a
+ * narrow one make a row of six columns: the wide takes four and the narrow two, and each is cut to the height of the
+ * other, so a row closes on one line. A last plate alone under a full row takes the whole row.
+ */
+.s-gallery-8-plates { display: grid; gap: var(--space-content) var(--space-gap); align-items: start; }
+.s-gallery-8-plate { display: grid; gap: var(--space-gap); min-width: 0; }
+.s-gallery-8-plate .ui-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+
+/* The caption under a rule: the number of the plate, then what the photo shows, as the client described it. */
+.s-gallery-8-caption {
+  display: grid;
+  gap: 0.2rem;
+  padding-block-start: var(--space-gap);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+}
+.s-gallery-8-number {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-wide);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums;
+}
+.s-gallery-8-says { color: var(--body); overflow-wrap: anywhere; }
+
+/* The rest of the plates, behind a box a visitor opens and closes. It works with no script. */
+.s-gallery-8-more { display: grid; justify-items: start; }
 .s-gallery-8-toggle {
   display: inline-flex;
   align-items: center;
@@ -31,15 +48,12 @@
 .s-gallery-8-more[open] > .s-gallery-8-toggle { margin-block-end: var(--space-content); }
 .s-gallery-8-more[open] > .s-gallery-8-toggle .s-gallery-8-more-icon { rotate: 45deg; }
 
-/* A card straightens under the pointer. */
-@media (hover: hover) {
-  .s-gallery-8-cards > li:hover { rotate: 0deg; }
-}
-
-@media (min-width: 640px) {
-  .s-gallery-8-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-@media (min-width: 1024px) {
-  .s-gallery-8-cards { gap: var(--space-content) var(--space-gap); }
+@media (min-width: 880px) {
+  .s-gallery-8-plates { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--space-gap); }
+  .s-gallery-8-plate { grid-column: span 4; }
+  .s-gallery-8-plate:nth-child(even) { grid-column: span 2; }
+  /* A narrow plate is as tall as the wide one beside it: nine by fourteen stands to four by three as two columns stand to four. */
+  .s-gallery-8-plate:nth-child(even) .ui-photo { aspect-ratio: 9 / 14; }
+  .s-gallery-8-plate:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .s-gallery-8-plate:last-child:nth-child(odd) .ui-photo { aspect-ratio: 2 / 1; }
 }

@@ -1,39 +1,63 @@
-.s-hero-10-inner { display: grid; gap: var(--space-gap); }
-.s-hero-10-grid { display: grid; gap: var(--space-content); margin-block-start: var(--space-gap); }
 /*
- * The block in the highlight colour. Every word in it takes the colour that is verified on the highlight, the headline
- * included, and the ring of the keyboard focus too.
+ * The hero stands close under the header, as the kit's own hero does (01-design-system.md, section 5): the photograph
+ * opens the page at its top edge, and the room of a section stands under the words, so the next section does not touch
+ * them (issue #235). On a phone the photograph comes first, four by three: never more than half of the first screen,
+ * so the headline and the first button stand inside it.
  */
-.s-hero-10-block {
-  display: grid;
-  gap: var(--space-gap);
-  justify-items: start;
-  padding: var(--space-content);
+.s-hero-10 { padding-block: 0 var(--space-section); }
+.s-hero-10-split { display: grid; }
+.s-hero-10-media { position: relative; display: grid; }
+/*
+ * The photo comes at two shapes, so it is a picture that holds the image. The crop is written on the image, which is what
+ * a browser crops: on the picture it only sized the box around it, and the photograph stood in it whole (issue #287). The
+ * picture keeps the place of a slot left empty in the builder, whose mark wraps it and carries the class of the photo.
+ */
+.s-hero-10-media .ui-photo { display: block; grid-area: 1 / 1; width: 100%; border-radius: 0; }
+.s-hero-10-media .ui-photo > img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; }
+
+/*
+ * The label on the corner of the photograph: the one thing the highlight colour marks in this layout. Every word in it
+ * takes the colour that is verified on the highlight. It stands on the photograph alone, at the edge of the gutter.
+ */
+.s-hero-10-media .s-hero-10-label {
+  position: absolute;
+  left: var(--gutter);
+  bottom: var(--space-content);
+  max-width: min(22rem, calc(100% - 2 * var(--gutter)));
+  padding: 0.6rem 0.9rem;
   background: var(--highlight);
   color: var(--on-highlight);
-  border-radius: var(--radius-lg);
+  line-height: var(--leading-snug);
 }
-.s-hero-10-block .ui-figure { gap: 0.25rem; }
-.s-hero-10-block .ui-figure-value { font-size: var(--text-3xl); color: var(--on-highlight); }
-.s-hero-10-block .ui-figure-label { font-size: var(--text-sm); color: var(--on-highlight); }
-.s-hero-10-title { max-width: 18ch; color: var(--on-highlight); }
+
+/* The words: the headline, the sentence, the buttons, and the figures on a rule. */
+.s-hero-10 .s-hero-10-words { display: grid; gap: var(--space-gap); justify-items: start; align-content: center; max-width: none; padding-block: var(--space-content) 0; }
+.s-hero-10-title { max-width: 16ch; }
+.s-hero-10-lede { max-width: 46ch; font-size: var(--text-lg); color: var(--body); }
 .s-hero-10-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); padding-block-start: var(--space-gap); }
-/* In the block the second button is an outline in the colour of the block's words. */
-.s-hero-10-block .ui-btn-secondary { color: var(--on-highlight); border-color: var(--on-highlight); }
-.s-hero-10-block .ui-btn-secondary:hover { background: transparent; text-decoration: underline; text-underline-offset: 0.2em; }
-.s-hero-10-block :focus-visible { outline-color: var(--on-highlight); }
-.s-hero-10-aside { display: grid; gap: var(--space-content); align-content: center; }
-.s-hero-10-lede { max-width: 44ch; font-size: var(--text-lg); color: var(--body); }
 .s-hero-10-facts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--pad-item) var(--space-content);
-  padding-block-start: var(--space-content);
+  width: 100%;
+  margin-block-start: var(--space-gap);
+  padding-block-start: var(--space-gap);
   border-block-start: var(--border-w) var(--border-style) var(--line);
 }
+/* A figure is a number a visitor compares with the next: the digits stand one under the other. */
+.s-hero-10-facts .ui-figure-value { font-variant-numeric: tabular-nums; }
 
 @media (min-width: 880px) {
-  .s-hero-10-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; }
-  /* The block is a panel: from 880px its headline is a step smaller than a banner's, so it keeps to two lines. */
-  .s-hero-10-title { font-size: var(--text-2xl); }
+  .s-hero-10 { padding-block: 0; }
+  /*
+   * The photograph takes 45vw from the left edge of the page, the width its slot names. The words take the rest: they
+   * begin a little right of the photograph and end where the container of the page ends, at any width of a window.
+   */
+  .s-hero-10-split { grid-template-columns: minmax(0, 45vw) minmax(0, 1fr); align-items: stretch; }
+  .s-hero-10-media .ui-photo { height: 100%; }
+  .s-hero-10-media .ui-photo > img { height: 100%; min-height: 30rem; aspect-ratio: auto; }
+  .s-hero-10 .s-hero-10-words {
+    padding-block: var(--space-section);
+    padding-inline: clamp(1.5rem, 4vw, 3rem) max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
+  }
 }

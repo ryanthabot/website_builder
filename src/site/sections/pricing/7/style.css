@@ -1,28 +1,43 @@
 .s-pricing-7-inner { display: grid; gap: var(--space-content); }
 
-/* A row per plan. On a phone the name stands over the price, what it is for and the button; from 760px the name is on
-   one side and they are on the other, as wide as they need, so a price never breaks. */
+/*
+ * A ledger: a row per plan, a hairline between two. On a phone the name stands over the line of the plan, and under it
+ * the price, what it is for and the button; from 760px the name, the line and the price stand in three columns of the
+ * row, and the price takes the room it needs, so it never breaks.
+ */
 .s-pricing-7-list { border-block-start: var(--border-w) var(--border-style) var(--line); }
 .s-pricing-7-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-gap);
-  padding-block: var(--pad-item);
+  padding-block: var(--space-content);
   border-block-end: var(--border-w) var(--border-style) var(--line);
 }
-.s-pricing-7-name { font-size: var(--text-xl); }
+.s-pricing-7-name {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-pricing-7-body { display: grid; gap: var(--space-gap); min-width: 0; }
+.s-pricing-7-text { max-width: 48ch; color: var(--body); overflow-wrap: anywhere; }
 .s-pricing-7-price { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem var(--space-gap); min-width: 0; }
 .s-pricing-7-amount {
   font-family: var(--font-display);
-  font-size: var(--text-xl);
+  font-size: var(--text-2xl);
   font-weight: var(--weight-display);
   line-height: var(--leading-tight);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-/* The one thing the highlight colour marks in this layout: the price of the plan that is marked, as the kit marks the
-   figure in a form. The mark follows the words when they wrap, and has room above and below the words, which stand
-   taller than their line under a display font. */
+/*
+ * The one thing the highlight colour marks in this layout: the price of the plan that is marked, as the kit marks the
+ * figure in a form. The mark follows the words when they wrap, and has room above and below the words, which stand
+ * taller than their line under a display font.
+ */
 .s-pricing-7-marked .s-pricing-7-amount {
   padding-block: 0.3em;
   padding-inline: 0.4rem;
@@ -42,10 +57,9 @@
 }
 /* A second button stands on its own here, with no fill, so it keeps the line of a button under every theme. */
 .s-pricing-7-btn.ui-btn-secondary { border-width: var(--border-w); }
-
-.s-pricing-7-note { font-size: var(--text-sm); color: var(--muted); text-align: center; }
+.s-pricing-7-note { max-width: 70ch; font-size: var(--text-sm); color: var(--muted); }
 
 @media (min-width: 760px) {
-  .s-pricing-7-row { grid-template-columns: minmax(0, 1fr) minmax(0, max-content); align-items: center; column-gap: var(--space-content); }
+  .s-pricing-7-row { grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, max-content); column-gap: var(--space-section); align-items: start; }
   .s-pricing-7-price { justify-content: flex-end; text-align: end; }
 }

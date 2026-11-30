@@ -3,14 +3,14 @@ import type { LayoutMeta } from '../../../contract/section';
 export const meta: LayoutMeta = {
   type: 'gallery',
   layout: 8,
-  name: 'Tilted cards',
-  description: 'Photos in cards turned a little by turns, with a caption. The rest sit behind Show more.',
+  name: 'Plates in a catalogue',
+  description: 'Photos in a staggered grid, each with its description under a rule, like a catalogue.',
   band: 'tint',
   behaviours: [],
   slots: [
     {
       name: 'photo',
-      shapes: [{ shape: 'portrait', sizes: '(max-width: 639px) 42vw, (max-width: 1023px) 30vw, 24vw' }],
+      shapes: [{ shape: 'card', sizes: '(max-width: 879px) 90vw, 60vw' }],
     },
   ],
   density: 'few',

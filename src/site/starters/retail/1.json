@@ -29,7 +29,12 @@
         "headline": "Bring a little of the outdoors in.",
         "subheadline": "Hand-tied bunches, wedding flowers and the bunch you buy yourself on a Tuesday. All made up in our little shop.",
         "primaryButton": { "label": "Order flowers", "target": "#contact" },
-        "secondaryButton": { "label": "How ordering works", "target": "#process" }
+        "secondaryButton": { "label": "How ordering works", "target": "#process" },
+        "photo": {
+          "sample": "retail-5",
+          "alt": "Buckets of flowers on the pavement outside a florist",
+          "focus": { "x": 50, "y": 68 }
+        }
       },
       "process": {
         "heading": "From stem to vase",

@@ -139,19 +139,15 @@
             "text": "Rain, a late cake, a band in traffic: each has its backup, written before it happens."
           }
         ],
-        "photo": {
-          "sample": "creative-events-25",
-          "alt": "A smiling woman in a pale pink blouse writing at a table, with flowers behind her",
-          "focus": { "x": 55, "y": 38 }
-        }
+        "pullQuote": { "text": "\u201cWe were guests at our own wedding.\u201d" }
       },
       "faq": {
         "heading": "What people ask before they book",
         "items": []
       },
       "cta": {
-        "heading": "\u201cWe were guests at our own wedding.\u201d",
-        "text": "What a bride wrote the week after her September wedding in Niagara-on-the-Lake.",
+        "heading": "The first call is free.",
+        "text": "Thirty minutes on the phone, this week. Bring your date and your budget, and leave with an honest answer.",
         "button": { "label": "Book a first call", "target": "#contact" },
         "secondaryButton": { "label": "One day, hour by hour", "target": "#process" }
       },

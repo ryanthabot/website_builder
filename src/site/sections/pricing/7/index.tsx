@@ -37,23 +37,31 @@ export default function Pricing7({ section, content, ctx }: LayoutProps) {
     <Section section={section} meta={meta}>
       <Container class="s-pricing-7-inner">
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={pricing.heading} intro={pricing.intro} />
-        {/* A ledger: each plan is a term, and its definition holds its price, what the price is for and its button. */}
+        {/* A ledger: each plan is a term, and its definition holds its line, its price, what the price is for and its button. */}
         <dl class="s-pricing-7-list">
           {plans.map((plan, index) => {
             const marked = index === mark;
             const period = shown(plan.period);
+            const text = shown(plan.text);
             return (
               <div class={`s-pricing-7-row${marked ? ' s-pricing-7-marked' : ''}`} key={index}>
                 <dt class="s-pricing-7-name">{plan.name}</dt>
-                <dd class="s-pricing-7-price">
-                  {/* The one thing the highlight colour marks in this layout: the price of the plan that is marked. */}
-                  <span class="s-pricing-7-amount">{priceText(plan.price)}</span>
-                  {period ? <span class="s-pricing-7-period">{period}</span> : null}
-                  {plan.cta ? (
-                    <Button variant={marked ? 'primary' : 'secondary'} href={address(ctx, plan.cta.target)} class="s-pricing-7-btn">
-                      {plan.cta.label}
-                    </Button>
+                <dd class="s-pricing-7-body">
+                  {text ? (
+                    <p class="s-pricing-7-text" {...isSample(ctx, section.id, `plans.${index}.text`, text)}>
+                      {text}
+                    </p>
                   ) : null}
+                  <p class="s-pricing-7-price">
+                    {/* The one thing the highlight colour marks in this layout: the price of the plan that is marked. */}
+                    <span class="s-pricing-7-amount">{priceText(plan.price)}</span>
+                    {period ? <span class="s-pricing-7-period">{period}</span> : null}
+                    {plan.cta ? (
+                      <Button variant={marked ? 'primary' : 'secondary'} href={address(ctx, plan.cta.target)} class="s-pricing-7-btn">
+                        {plan.cta.label}
+                      </Button>
+                    ) : null}
+                  </p>
                 </dd>
               </div>
             );

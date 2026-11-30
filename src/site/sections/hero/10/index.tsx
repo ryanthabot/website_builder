@@ -1,4 +1,4 @@
-import { Button, Container, Figure, Section, isSample, shown } from '../../../parts';
+import { Button, Container, Photo, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { Button as ButtonContent, ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -14,9 +14,12 @@ const ready = (button: ButtonContent | undefined): button is ButtonContent =>
 
 export default function Hero10({ section, content, ctx }: LayoutProps) {
   const hero = content as ContentOf<'hero'>;
-  const facts = hero.facts ?? [];
-  // The offer is the first figure; the rest stand beside the block.
-  const [offer, ...rest] = facts;
+  // Up to three figures, and only those that stand with their value: a label alone says nothing. Each keeps its own
+  // number, so the label is marked at the path the rules know it by.
+  const facts = (hero.facts ?? [])
+    .map((fact, at) => ({ fact, at }))
+    .filter(({ fact }) => shown(fact.value))
+    .slice(0, 3);
   // An optional text that is blank counts as missing (E.4), so each one is asked for before it is drawn.
   const eyebrow = shown(hero.eyebrow);
   const subheadline = shown(hero.subheadline);
@@ -24,44 +27,47 @@ export default function Hero10({ section, content, ctx }: LayoutProps) {
   const secondary = ready(hero.secondaryButton) ? hero.secondaryButton : undefined;
   return (
     <Section section={section} meta={meta}>
-      <Container class="s-hero-10-inner">
-        {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
-        <div class="s-hero-10-grid">
-          {/* The block in the highlight colour: the offer, the headline and the buttons. It is the one thing the highlight marks here. */}
-          <div class="s-hero-10-block">
-            {offer ? (
-              <Figure value={offer.value} label={offer.label} {...isSample(ctx, section.id, 'facts.0.label', offer.label)} />
-            ) : null}
-            <h1 id={section.id + '-heading'} class="s-hero-10-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
-              {hero.headline}
-            </h1>
-            {primary || secondary ? (
-              <div class="s-hero-10-actions" data-action-watch="button">
-                {primary ? <Button href={address(ctx, primary.target)}>{primary.label}</Button> : null}
-                {secondary ? <Button variant="secondary" href={address(ctx, secondary.target)}>{secondary.label}</Button> : null}
-              </div>
-            ) : null}
-          </div>
-          {/* Beside the block, or under it on a phone: the sentence and the other figures. */}
-          <div class="s-hero-10-aside">
-            {subheadline ? (
-              <p class="s-hero-10-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
-            ) : null}
-            {rest.length > 0 ? (
-              <ul class="s-hero-10-facts">
-                {rest.map((fact, index) => (
-                  <li class="ui-figure" key={index}>
-                    <span class="ui-figure-value">{fact.value}</span>
-                    <span class="ui-figure-label" {...isSample(ctx, section.id, `facts.${index + 1}.label`, fact.label)}>
-                      {fact.label}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
+      <div class="s-hero-10-split">
+        {/*
+          * The photograph runs in from the left edge of the page. The small label stands on its corner in the highlight
+          * colour: it is the one thing the highlight marks in this layout.
+          */}
+        <div class="s-hero-10-media">
+          <Photo ctx={ctx} photo={hero.photo} slot={meta.slots[0]} />
+          {eyebrow ? (
+            <p class="ui-eyebrow s-hero-10-label" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>
+              {eyebrow}
+            </p>
+          ) : null}
         </div>
-      </Container>
+        {/* The words at the right: the headline, the sentence, the buttons and the figures. */}
+        <Container class="s-hero-10-words">
+          <h1 id={section.id + '-heading'} class="s-hero-10-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
+            {hero.headline}
+          </h1>
+          {subheadline ? (
+            <p class="s-hero-10-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
+          ) : null}
+          {primary || secondary ? (
+            <div class="s-hero-10-actions" data-action-watch="button">
+              {primary ? <Button href={address(ctx, primary.target)}>{primary.label}</Button> : null}
+              {secondary ? <Button variant="secondary" href={address(ctx, secondary.target)}>{secondary.label}</Button> : null}
+            </div>
+          ) : null}
+          {facts.length > 0 ? (
+            <ul class="s-hero-10-facts">
+              {facts.map(({ fact, at }) => (
+                <li class="ui-figure" key={at}>
+                  <span class="ui-figure-value">{fact.value}</span>
+                  <span class="ui-figure-label" {...isSample(ctx, section.id, `facts.${at}.label`, fact.label)}>
+                    {fact.label}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </Container>
+      </div>
     </Section>
   );
 }
