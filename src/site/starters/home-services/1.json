@@ -34,7 +34,7 @@
         "secondaryButton": { "label": "How a visit goes", "target": "#process" },
         "photo": {
           "sample": "home-services-11",
-          "alt": "Hands tightening a pipe in an open sink cabinet",
+          "alt": "A man in a red shirt fitting the white waste pipe inside an open sink cabinet",
           "focus": { "x": 50, "y": 50 }
         },
         "facts": [
@@ -63,7 +63,7 @@
         "pullQuote": { "text": "If we would not put up with it at home, we will not leave it with you." },
         "photo": {
           "sample": "home-services-11",
-          "alt": "Hands tightening a pipe in an open sink cabinet",
+          "alt": "A man in a red shirt fitting the white waste pipe inside an open sink cabinet",
           "focus": { "x": 45, "y": 62 }
         }
       },
@@ -85,17 +85,17 @@
         "photos": [
           {
             "sample": "home-services-9",
-            "alt": "Hands fixing a water heater with a spanner",
+            "alt": "A person's hands tightening the waste pipe under a white basin by hand",
             "focus": { "x": 45, "y": 50 }
           },
           {
             "sample": "home-services-12",
-            "alt": "A white bathroom with a pedestal basin and a plant",
+            "alt": "A white bathroom with a pedestal basin, a toilet and a black and white checked floor",
             "focus": { "x": 50, "y": 62 }
           },
           {
             "sample": "home-services-13",
-            "alt": "An open toolbox on a floor",
+            "alt": "An open grey toolbox of screwdrivers and sockets on a wooden kitchen floor",
             "focus": { "x": 50, "y": 55 }
           }
         ]
