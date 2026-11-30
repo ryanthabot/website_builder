@@ -405,6 +405,96 @@
     "source": "https://unsplash.com/photos/a-smiling-woman-with-glasses-and-curly-hair-xqh4jSh5930"
   },
   {
+    "name": "beauty-14",
+    "alt": "The back of a man's head with a freshly cut crop and a faded nape",
+    "width": 999,
+    "height": 1499,
+    "bytes": 37734,
+    "sha256": "c6d58b4703379f81eb1a17801501a65bbc4424f389ef4abe11d31757f33ef7eb",
+    "source": "https://unsplash.com/photos/back-of-mans-head-with-messy-hair-in-city-fmbnp_Oy1-I"
+  },
+  {
+    "name": "beauty-15",
+    "alt": "A man in profile with a spiked-up crop, a skin fade and a thick beard",
+    "width": 999,
+    "height": 1499,
+    "bytes": 97568,
+    "sha256": "9e7672ffa9ffbbfed2628addcfd73eed47d2304413a2b45d7c665c8f3473b3a5",
+    "source": "https://unsplash.com/photos/man-with-beard-and-dark-hair-S3GxGKyGPWM"
+  },
+  {
+    "name": "beauty-16",
+    "alt": "A man in profile with a swept-up crop, a skin fade and a long shaped beard",
+    "width": 999,
+    "height": 1499,
+    "bytes": 87432,
+    "sha256": "fde1a086e74387da253d98f39967e316be3e4964c2d03f8da52c97057ad62ace",
+    "source": "https://unsplash.com/photos/topless-man-with-black-beard-zAsMbiVW5-M"
+  },
+  {
+    "name": "beauty-17",
+    "alt": "A straight razor lying open on a grey cloth",
+    "width": 960,
+    "height": 1440,
+    "bytes": 55452,
+    "sha256": "626869ce812930d82436f1d15b55db1d1354d1c5e1f283b8e22f4086d659e9b7",
+    "source": "https://unsplash.com/photos/brown-handle-knife-on-blue-textile-gOS7gg6P9PA"
+  },
+  {
+    "name": "beauty-18",
+    "alt": "A barber's tattooed hands edging a man's sideburn with a razor",
+    "width": 999,
+    "height": 1497,
+    "bytes": 114108,
+    "sha256": "c45aeb04530ef47752793d42cea9dc826147b9b336849f093839f05f223bf8d9",
+    "source": "https://unsplash.com/photos/barber-trimming-hair-with-straight-razor-1Pmp9uxK8X8"
+  },
+  {
+    "name": "beauty-19",
+    "alt": "A barber trimming the hair above a man's ear with clippers and a comb",
+    "width": 999,
+    "height": 1499,
+    "bytes": 66636,
+    "sha256": "d2e3c24948030de52eb5c0cd52a3215d64234d87e3ddc164113b8d94e20cbf1c",
+    "source": "https://unsplash.com/photos/a-close-up-of-a-person-cutting-another-persons-hair-MRCdF3qUbp0"
+  },
+  {
+    "name": "beauty-20",
+    "alt": "A barber in a hat and braces cutting a man's crop",
+    "width": 960,
+    "height": 1200,
+    "bytes": 76366,
+    "sha256": "660faec9357b061179c06e413a196d809eddf4d298e2999560926ca50ce49936",
+    "source": "https://unsplash.com/photos/a-man-getting-his-hair-cut-by-a-barber-8HkPnJhC5Ic"
+  },
+  {
+    "name": "beauty-21",
+    "alt": "A man in an orange and black checked shirt standing in a barbershop",
+    "width": 960,
+    "height": 1200,
+    "bytes": 106204,
+    "sha256": "389681294dd57b5d64bb14f8526a66bdf345a37979addb2d02930bd6111f2d51",
+    "source": "https://unsplash.com/photos/man-in-orange-plaid-shirt-and-jeans-in-barbershop-LzCcC6crTD0"
+  },
+  {
+    "name": "beauty-22",
+    "alt": "A barber trimming a man's hair with scissors in a dark barbershop",
+    "width": 960,
+    "height": 1200,
+    "bytes": 72276,
+    "sha256": "f02cd3814a75f9af1da53b76c2b7048fa037724e3691460f77e6958d50925ea8",
+    "source": "https://unsplash.com/photos/man-hair-trimming-mans-hair--ucnC7PMDqE"
+  },
+  {
+    "name": "beauty-23",
+    "alt": "A barbershop with black chairs and its walls covered in pictures",
+    "width": 1200,
+    "height": 800,
+    "bytes": 101408,
+    "sha256": "ce37446c1f38c48b3f91be338602c5cec4a06537942812905e0d529dd2501a20",
+    "source": "https://unsplash.com/photos/a-barber-shop-with-chairs-and-pictures-on-the-wall-HuQaeOjOLeE"
+  },
+  {
     "name": "health-1",
     "alt": "A physiotherapist examining a patient's knee on a treatment mat",
     "width": 1200,
