@@ -33,3 +33,12 @@ Left aside: health-6 (a grey studio: the clinic's world), health-5 (the clinic u
 - `shipped-1280.png`, `shipped-390.png`, `shipped-390-first-screen.png`, `shipped-card.png`: the design as it holds, its facts empty.
 - `final-<width>-<n>-<section>.png`, `shipped-<width>-<n>-<section>.png`: each section on its own.
 - The script: `artifacts/health-2/pictures.mjs` (ignored, never committed): `node artifacts/health-2/pictures.mjs <round>`.
+
+## The project manager's decisions (2026-11-30)
+- A class's teacher lives in the class's own line, as wording ("With Elin."): no new field. The first tag of an item is drawn as the hour.
+- Each sample photograph is named once in a design: the reading of main stands.
+- The Plumber moves to about-8 on its own branch (#352), so about-1 touches no redesigned template.
+
+## Left for the factory's builder
+- The look sweep for hero-7, offers-5 and about-1 on a quiet machine, and the starters sweep for health/2.
+- hero-7 at 390 under Creative & Artistic with a long headline: the first button reaches 470px, past the half.
