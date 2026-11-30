@@ -18,6 +18,8 @@ export interface Reading {
 }
 
 type Numbers = Record<string, number | number[]>;
+/** The wording of a page: that of one size of the fixture (B.5). */
+export type FixtureWording = 'default' | 'long' | 'min' | 'many';
 /** A reading that runs in the page: `layout` is the name of the layout, as "header-2". */
 export type InPage = (layout: string) => Numbers;
 /** What a reading gave before its fix, under one theme, and how many faults `faults` must say of it. */
@@ -46,6 +48,17 @@ export interface Probe {
   size?: 'default' | 'long' | 'min' | 'many';
   /** The row is read with one, two or three items (issue #283). Two is the page of the minimum; one is kept from it. */
   items?: 1 | 2 | 3;
+  /**
+   * The reading is taken on a built page, not on the gallery's: the project of the fixture with the layout of the probe in
+   * the place of its type, scrolled until the text of a section lies under the header (issue #314, item 30). `look.spec.ts`
+   * serves it through `built`.
+   */
+  built?: boolean;
+  /**
+   * The reading is taken on the sheet's look of the page (issue #265): the layout as the builder draws it, with the marks of
+   * what a slot leaves empty (issue #314, item 37). The gallery serves it at `<size>-sheet.html`.
+   */
+  sheet?: boolean;
 }
 
 /** Waits for the fonts and the images of the page. Runs in the page. */
@@ -536,7 +549,7 @@ const KNOWN_BAD_LOGOS: Numbers = { logos: 7, perRow: [3, 3, 1], first: 115, last
  */
 export function rowsOf(layout: string): Numbers {
   // The last word of the class of the grid: ".s-about-4-values" is "values".
-  const grids: Record<string, string> = { 'about-4': 'values', 'about-7': 'grid', 'faq-4': 'groups' };
+  const grids: Record<string, string> = { 'about-4': 'values', 'about-7': 'grid', 'faq-4': 'groups', 'features-6': 'groups', 'pricing-9': 'grid' };
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const grid = root.querySelector(`.s-${layout}-${grids[layout]}`)!;
   const box = grid.getBoundingClientRect();
@@ -1610,16 +1623,255 @@ const LOOK_287: Probe[] = [
 ];
 PROBES.push(...LOOK_287);
 
-/** What the reading of one probe gives on the page it names: the page of its layout on the gallery, at its width and with its wording. */
-export async function read(page: Page, probe: Probe, theme: string): Promise<Reading> {
+/**
+ * Issue #314, item 30 of #245: the bar of a header that sticks lets the text under it show through. Seven themes filled the
+ * header with a see-through step of a role (`--bg-90`, `--surface-90`, `--bg-85`), as the kit's own bar is filled, and the kit
+ * blurs what stands behind its bar; no rule of the library did. So on a page that scrolled, the words of a section that passed
+ * under the bar stayed readable behind the business name. It was seen on a BUILT page (`artifacts/layout-holes/pictures.mjs`,
+ * item 30): the same as in the builder's preview, so the cure is where the fault is, in the token of the theme: the fill is opaque.
+ * The reading is taken on a built page because only there does something pass under the bar: on the gallery's page the layout
+ * is alone. Header-3 and header-8 stand on the surface band and never paint the token, and three themes fill it with an opaque
+ * role already: for them the reading held nothing to fix, and their known-bad is planted.
+ */
+
+/**
+ * The bar of a header that sticks, on a page scrolled until the text of a section lies under it: how many lines of text lie
+ * under the bar, where its top stands (0 at the top of the window), the share of its computed background that is opaque (1 when
+ * it hides what is under it), and the blur behind it in px (0 when none). Runs in the page.
+ */
+export function barOf(layout: string): Numbers {
+  const bar = document.querySelector(`[class^="s-${layout} "]`)!;
+  const box = bar.getBoundingClientRect();
+  let under = 0;
+  for (const el of document.querySelectorAll('main *, footer *')) {
+    if (el.children.length > 0 || (el.textContent ?? '').trim() === '') continue;
+    const one = el.getBoundingClientRect();
+    if (one.width > 0 && one.height > 0 && one.bottom > box.top + 2 && one.top < box.bottom - 2 && one.right > box.left && one.left < box.right) under++;
+  }
+  const style = getComputedStyle(bar);
+  // A colour with a share, as "color(srgb 0.98 0.98 0.97 / 0.9)" or "rgba(0, 0, 0, 0)", gives its share; one without is opaque.
+  const share = /\/\s*([\d.]+)\s*\)$/.exec(style.backgroundColor);
+  const blur = /blur\(([\d.]+)px\)/.exec(style.backdropFilter);
+  return { under, top: Math.round(box.top * 2) / 2, alpha: share ? Number(share[1]) : 1, blur: blur ? Number(blur[1]) : 0 };
+}
+
+/** What is wrong with a bar that sticks while text lies under it: nothing read under it, a bar that is not stuck, and a fill that lets it show through. */
+const barFaults =
+  ({ under, top, alpha, blur }: Numbers): string[] => [
+    ...((under as number) === 0 ? ['nothing lies under the bar: 0 lines of text were read under it'] : []),
+    ...((top as number) !== 0 ? [`the bar is not stuck at the top of the window: its top stands at ${top}px`] : []),
+    ...((alpha as number) < 1 && (blur as number) < 8 ? [`the bar\u2019s fill is see-through (alpha ${alpha}) and no blur stands behind it (${blur}px), with ${under} lines of text under it`] : []),
+  ];
+
+/** What `barOf` gave on main before the fix (349d9a3, read on 29 November 2026 by artifacts/layout-holes/pictures.mjs): header-1 under Sunlit, at 1280px. */
+const KNOWN_BAD_BAR: Numbers = { under: 9, top: 0, alpha: 0.9, blur: 0 };
+/** The headers that paint the token of the theme, and so showed the fault under those themes. */
+const PAINTING = ['header-1', 'header-2', 'header-4', 'header-5', 'header-6', 'header-7', 'header-9', 'header-10'];
+
+/**
+ * The lines of the fields of a form's row: how many lines, how many fields on each, and how far the last field of each line ends
+ * short of the row's right edge. Runs in the page.
+ */
+export function fieldLinesOf(layout: string): Numbers {
+  const row = document.querySelector(`[class^="s-${layout} "] .s-${layout}-row`)!;
+  const box = row.getBoundingClientRect();
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const fields = [...row.querySelectorAll(':scope > .ui-field')].map((field) => field.getBoundingClientRect());
+  const lines: DOMRect[][] = [];
+  for (const field of fields) {
+    const line = lines.at(-1);
+    if (line && Math.abs(field.top - line[0]!.top) <= 1) line.push(field);
+    else lines.push([field]);
+  }
+  return { fields: fields.length, lines: lines.length, perLine: lines.map((line) => line.length), empty: lines.map((line) => round(box.right - Math.max(...line.map((field) => field.right)))) };
+}
+
+/** What is wrong with the lines of a row of fields: a line that ends short of the row, which leaves an empty cell beside its last field. */
+const fieldLineFaults =
+  ({ fields, lines, perLine, empty }: Numbers): string[] =>
+    (empty as number[]).flatMap((room, at) => (room > 1 ? [`line ${at + 1} of the fields ends ${room}px short of the row: an empty cell stands beside its last field (${fields} fields on ${lines} lines of ${(perLine as number[]).join(', ')})`] : []));
+
+/** What is wrong with the texts of a layout: a run of text that wraps onto a last line of three characters or fewer. */
+const orphanFaults =
+  ({ orphans }: Numbers): string[] =>
+    ((orphans as number) > 0 ? [`${orphans} runs of text wrap onto a last line of three characters or fewer`] : []);
+
+/**
+ * The two halves of the split colour block of hero-4 while its photo slot stands empty, on the sheet's look of its page: whether the
+ * slot is marked as empty, how far the fill of the empty half stands from the fill of the half with the words (a contrast of two
+ * colours, 1 when they are one colour), and how far its words stand from their fill. Runs in the page.
+ */
+export function halvesOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const slot = root.querySelector('.ui-photo-placeholder');
+  if (!slot) return { marked: 0, split: 0, words: 0 };
+  // The relative luminance of a colour as the browser computes it: "rgb(251, 250, 247)", "rgba(...)" or "color(srgb 0.98 0.98 0.97 / 1)".
+  const luminance = (colour: string): number => {
+    const modern = /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/.exec(colour);
+    const [red, green, blue] = modern ? [modern[1], modern[2], modern[3]].map(Number) : /rgba?\(([^)]+)\)/.exec(colour)![1]!.split(',').slice(0, 3).map((one) => Number(one) / 255);
+    const channel = (one: number): number => (one <= 0.03928 ? one / 12.92 : ((one + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * channel(red!) + 0.7152 * channel(green!) + 0.0722 * channel(blue!);
+  };
+  const contrast = (one: string, other: string): number => {
+    const [light = 0, dark = 0] = [luminance(one), luminance(other)].sort((x, y) => y - x);
+    return Math.round(((light + 0.05) / (dark + 0.05)) * 100) / 100;
+  };
+  const style = getComputedStyle(slot);
+  const fill = getComputedStyle(root.querySelector('.s-hero-4-text')!).backgroundColor;
+  return { marked: 1, split: contrast(style.backgroundColor, fill), words: contrast(style.color, style.backgroundColor) };
+}
+
+/**
+ * What is wrong with the halves of hero-4 while its slot is empty: a slot that is not marked (nothing was read), two halves that are
+ * not told apart (under 1.1:1, what a white surface stands from a tint under the light themes), and words that cannot be read.
+ */
+const halfFaults =
+  ({ marked, split, words }: Numbers): string[] => [
+    ...((marked as number) === 0 ? ['the photo slot is not marked as empty on this page (0 read): the halves were not read'] : []),
+    ...((marked as number) === 1 && (split as number) < 1.1 ? [`the empty half of the photo stands ${(split as number).toFixed(2)}:1 from the half with the words: the two halves are not told apart`] : []),
+    ...((marked as number) === 1 && (words as number) < 4.5 ? [`the words of the empty half stand ${words}:1 on its fill, under 4.5:1`] : []),
+  ];
+
+/** What is wrong with the rows of plans: a row that leaves an empty cell, and plans not of one width, as a last one alone must be as wide as the others. */
+const planRowFaults =
+  (numbers: Numbers): string[] =>
+    [...rowFaults(numbers), ...(spread(numbers.widths as number[]) > 1 ? [`the plans are not of one width: ${list(numbers.widths as number[])}`] : [])];
+
+const LOOK_314: Probe[] = [
+  // Item 24: three groups of features-6 stood two and one, the third 526px wide with 574px of its row empty at 1280px, under the ten themes.
+  {
+    layout: 'features-6', width: 1280, issue: 314, title: 'the groups close around what the layout is given: no row leaves an empty cell at one of its ends', probe: rowsOf, faults: rowFaults,
+    knownBad: { numbers: { items: 3, perRow: [2, 1], widths: [526, 526, 526], before: [0, 0], after: [0, 574] }, faults: 1 },
+  },
+  // Item 28: with three plans from 560px the third stood alone in a row of two, and with four from 880px the fourth under three, under the ten themes.
+  ...([['default', 768], ['many', 1024]] as [FixtureWording, number][]).map(([size, width]): Probe => ({
+    layout: 'pricing-9', width, size, issue: 314, title: 'a last plan alone under a full row stands in the middle of its row, as wide as the others', probe: rowsOf, faults: planRowFaults,
+    knownBad: { numbers: size === 'default' ? { items: 3, perRow: [2, 1], widths: [347.5, 347.5, 347.5], before: [0, 0], after: [0, 359.5] } : { items: 4, perRow: [3, 1], widths: [304.5, 304.5, 304.5, 304.5], before: [0, 0], after: [0, 639.5] }, faults: 1 },
+  })),
+  // Item 21: the message of contact-8 wrapped alone onto a second line of a grid of four, with three cells empty beside it (837px of 1100px), under the ten themes.
+  {
+    layout: 'contact-8', width: 1280, issue: 314, title: 'the fields close around what the content asks for: no line of the row leaves a cell empty', probe: fieldLinesOf, faults: fieldLineFaults,
+    knownBad: { numbers: { fields: 5, lines: 2, perLine: [4, 1], empty: [0, 837] }, faults: 1 },
+  },
+  /*
+   * Item 20: a line broke before the digit of an example. location-9 broke the name of a place under Sunlit, Warm & Inviting and Nature &
+   * Organic at 1280px (three places, three orphans), and under Luxury & Elegant every row of its hours broke into three lines, because the
+   * cell of the hours had 43px for its words; location-10 broke a line of the address under Warm & Inviting and under Creative & Artistic.
+   */
+  {
+    layout: 'location-9', width: 1280, issue: 314, title: 'no name, no line of the address and no row of the hours ends on a line of its own that holds a lone digit', probe: orphansOf, faults: orphanFaults,
+    knownBad: [
+      { theme: 'sunlit', numbers: { orphans: 3 }, faults: 1 },
+      { theme: 'luxury', numbers: { orphans: 18 }, faults: 1 },
+    ],
+  },
+  {
+    layout: 'location-10', width: 1280, issue: 314, title: 'no line of the address ends on a line of its own that holds a lone digit', probe: orphansOf, faults: orphanFaults,
+    knownBad: { theme: 'warm', numbers: { orphans: 1 }, faults: 1 },
+  },
+  // Item 37: with its slot empty, the two halves of hero-4 were one colour under the ten themes (1:1), and the split did not show.
+  {
+    layout: 'hero-4', width: 1280, sheet: true, issue: 314, title: 'with its photo slot empty, the half of the photo is a block of its own, and its words can be read on it', probe: halvesOf, faults: halfFaults,
+    knownBad: { theme: 'sunlit', numbers: { marked: 1, split: 1, words: 4.96 }, faults: 1 },
+  },
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((number): Probe => {
+    const layout = `header-${number}`;
+    // What the reading gave on main under a theme: the fault where the theme's token was see-through and the header paints it; the numbers of the fault where it stood right, so that its known-bad is planted.
+    const seen = PAINTING.includes(layout);
+    return {
+      layout, width: 1280, built: true, issue: 314, title: 'the bar that sticks hides the text that passes under it: its fill is opaque, or a blur stands behind it', probe: barOf, faults: barFaults,
+      // Red on main under Sunlit, Warm & Inviting, Luxury & Elegant, Playful & Fun and Nature & Organic (alpha 0.9) and under Bold & Edgy and Creative & Artistic (0.85); held as they stood under the other three themes, and by header-3 and header-8 under all ten.
+      knownBad: seen
+        ? [{ theme: 'sunlit', numbers: { ...KNOWN_BAD_BAR, alpha: 0.9 }, faults: 1 }, { theme: 'bold', numbers: { ...KNOWN_BAD_BAR, alpha: 0.85 }, faults: 1 }]
+        : { numbers: KNOWN_BAD_BAR, faults: 1 },
+    };
+  }),
+];
+PROBES.push(...LOOK_314);
+
+/*
+ * Issue #314, item 27 of #245: the quiet button (`.ui-btn-ghost`, whose side room is half a button's) stood 39px wide with a label of two
+ * letters, and PR #289 gave cta-1 and cta-6 a least width of their own. On main (349d9a3) only three layouts draw that button: cta-1
+ * and cta-6, 44px to 45.5px, and hero-9, whose two quiet buttons carry an arrow and stand 62.7px to 73.1px under the ten themes; no
+ * other `.ui-btn` of the library is under 44px wide at 390px (artifacts/layout-holes/pictures.mjs, item 27b). So the least width is
+ * given to the shared button (D.3), where no layout has to remember it, and held by ONE reading across the library: every button and
+ * link of every layout, at 390px, is 44px in width and in height at least. The reading found three faults of the same rule on main,
+ * each cured at its cause: the link of the logo in header-8, 32px square; the legal link "Terms" of every footer, 43px wide under
+ * Luxury & Elegant; and the links to write of contact-1 and footer-1, 25px to 33px tall in a row of 44px. It stands in look.spec.ts,
+ * as one test for each theme that visits every layout: a reading of one layout cannot hold the library.
+ */
+
+/**
+ * Every button and link of the page that has a box as the page stands (a menu shut, a box closed): how many were read, the least
+ * width of one and the least height of one. Runs in the page.
+ */
+export function targetSize(): Numbers {
+  // What a shut box holds has a box of its own in a browser, and nobody can reach it until the box opens: the summary that opens it stays.
+  const shut = (el: Element): boolean => {
+    for (let p = el.parentElement; p; p = p.parentElement) if (p instanceof HTMLDetailsElement && !p.open && !el.closest('summary')) return true;
+    return false;
+  };
+  const boxes = [...document.querySelectorAll('.ui-btn, a[href], button, summary')].filter((el) => !shut(el)).map((el) => el.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  return { targets: boxes.length, narrowest: boxes.length > 0 ? round(Math.min(...boxes.map((box) => box.width))) : 0, shortest: boxes.length > 0 ? round(Math.min(...boxes.map((box) => box.height))) : 0 };
+}
+
+/** The buttons and links under the least size, each named by its tag, its classes and its words: for a report to quote. Runs in the page. */
+export function narrowOnes(): string[] {
+  return [...document.querySelectorAll('.ui-btn, a[href], button, summary')]
+    .map((el) => ({ el, box: el.getBoundingClientRect() }))
+    .filter(({ box }) => box.width > 0 && box.height > 0 && (box.width < 44 || box.height < 44))
+    .map(({ el, box }) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.') || '-'} "${(el.textContent ?? '').trim().slice(0, 24)}" ${Math.round(box.width * 10) / 10}x${Math.round(box.height * 10) / 10}`);
+}
+
+/** What is wrong with the targets of a page: one narrower than 44px, one shorter than 44px. A layout that draws no button and no link has nothing to hold: the reading of the library holds that it read many, not that each layout has one. */
+export const targetFaults =
+  ({ targets, narrowest, shortest }: Numbers): string[] => [
+    ...((targets as number) > 0 && (narrowest as number) < 44 ? [`a button or a link is ${narrowest}px wide, under the least target of 44px (the narrowest of ${targets})`] : []),
+    ...((targets as number) > 0 && (shortest as number) < 44 ? [`a button or a link is ${shortest}px tall, under the least target of 44px (the shortest of ${targets})`] : []),
+  ];
+
+/** What `targetSize` gave for header-8 on main before the fix, at 390px under Sunlit: the link of the logo alone, 32px square. */
+export const KNOWN_BAD_TARGETS: Numbers = { targets: 9, narrowest: 32, shortest: 32 };
+
+/**
+ * Prepares the built page of a reading that needs one (issue #314): serves the project of the fixture with the layout of the
+ * probe in the place of its type, under the theme, and opens it. Given by `look.spec.ts`, which loads the generator through Vite.
+ */
+export type Built = (page: Page, layout: string, theme: string) => Promise<void>;
+
+/** What the reading of one probe gives on the page it names: the page of its layout on the gallery, at its width and with its wording; or its built page. */
+export async function read(page: Page, probe: Probe, theme: string, built?: Built): Promise<Reading> {
   await page.setViewportSize({ width: probe.width, height: 800 });
-  // The page of the wording the reading names, the default one otherwise; the page of the minimum when it names one or two items. Three
-  // plans of pricing-6 with no period are read on the page of the minimum too, with its last plan written once more.
-  const least = probe.items === 1 || probe.items === 2 || (probe.items === 3 && probe.layout === 'pricing-6');
-  await page.goto(`http://site.test/${probe.layout}/${theme}/${least ? 'min' : (probe.size ?? 'default')}.html`);
-  if (probe.items === 1) await page.evaluate(keepFirst, probe.layout);
-  if (probe.layout === 'pricing-6' && probe.items === 3) await page.evaluate(writeAgain);
-  await page.evaluate(settle);
+  if (probe.built) {
+    await built!(page, probe.layout, theme);
+    await page.evaluate(settle);
+    // The page is scrolled until the heading of the contact section lies under the bar, and the page is given two frames to draw: the script of a header marks it as scrolled on the scroll event, which comes with the next frame.
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          const heading = document.querySelector('main > section:nth-of-type(3) h2')!;
+          window.scrollTo({ top: heading.getBoundingClientRect().top + window.scrollY - 24, behavior: 'instant' });
+          requestAnimationFrame(() =>
+            // A header that changes its fill once the page has scrolled (header-4) draws that change as a transition: the reading waits until the transitions of the header have run, never a fixed time. An animation is not waited for: a drawer's may never start while its panel is shut.
+            Promise.all(
+              [...document.querySelectorAll('header')]
+                .flatMap((one) => one.getAnimations({ subtree: true }))
+                .filter((animation) => animation instanceof CSSTransition)
+                .map((animation) => animation.finished.catch(() => undefined)),
+            ).then(() => done()),
+          );
+        }),
+    );
+  } else {
+    // The page of the wording the reading names, the default one otherwise; the page of the minimum when it names one or two items. Three
+    // plans of pricing-6 with no period are read on the page of the minimum too, with its last plan written once more.
+    const least = probe.items === 1 || probe.items === 2 || (probe.items === 3 && probe.layout === 'pricing-6');
+    await page.goto(`http://site.test/${probe.layout}/${theme}/${probe.sheet ? `${probe.size ?? 'default'}-sheet` : least ? 'min' : (probe.size ?? 'default')}.html`);
+    if (probe.items === 1) await page.evaluate(keepFirst, probe.layout);
+    if (probe.layout === 'pricing-6' && probe.items === 3) await page.evaluate(writeAgain);
+    await page.evaluate(settle);
+  }
   const numbers = (await page.evaluate(probe.probe, probe.layout)) as Numbers;
   return { numbers, faults: probe.faults(numbers) };
 }

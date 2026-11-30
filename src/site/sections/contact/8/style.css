@@ -1,13 +1,27 @@
 .s-contact-8-inner { display: grid; gap: var(--space-content); }
 
-/* The form stands on the page band with no card around it. In its row the fields stand one under another on a phone, two
-   abreast from 760px, and four abreast from 1024px. A question the content asks for joins the row and wraps onto the next
-   line when the row is full. The send button takes a row of its own under the last field, at the start of it from 760px and
-   the whole width on a phone: it stood beside the message, in the next cell of its row (issue #268, decision B). */
+/* The form stands on the page band with no card around it. */
 .s-contact-8-form { min-width: 0; }
 .s-contact-8 .ui-form-card { display: grid; gap: var(--pad-item); }
-.s-contact-8-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pad-item); }
-.s-contact-8-send { grid-column: 1 / -1; }
+/*
+ * The fields stand in a flex row that closes around what the content asks for (issue #314, item 21 of #245). Each field takes an equal
+ * share of its line: the whole line on a phone, and from 760px as many as fit, two abreast and four on a wide screen. A question the
+ * content asks for joins the row and wraps onto the next line when the row is full, and the fields of the last line grow to fill it.
+ * Before, the row was a grid of four columns: with five fields the message wrapped alone onto a second line, and three cells stood
+ * empty beside it, under every theme. The room under a line is the margin of each field: the row keeps no gap between its lines,
+ * because the send button has a line of its own between the fields and it.
+ */
+.s-contact-8-row { display: flex; flex-wrap: wrap; column-gap: var(--pad-item); }
+.s-contact-8-row > .ui-field { flex: 1 1 100%; margin-block-end: var(--pad-item); }
+/*
+ * The send button stands on a line of its own under the last field: it stood beside the message, in the next cell of its row (issue #268,
+ * decision B), and in a row that wraps it would stand beside the last field of a line that is not full. An empty item as wide as the row
+ * ends the lines of the fields: it comes after them and before the button, which the order of the row places after it. The order is for
+ * the eye alone; the keyboard and a reader go from the last field to the button, as the page is written. The button takes the whole
+ * width on a phone, and its own width at the start of its line from 760px.
+ */
+.s-contact-8-row::after { content: ''; order: 1; flex: 0 0 100%; }
+.s-contact-8-send { order: 2; flex: 1 1 100%; }
 .s-contact-8 textarea { resize: vertical; }
 .s-contact-8 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
 
@@ -19,10 +33,10 @@
 .s-contact-8-hours { display: inline-flex; align-items: center; min-height: var(--tap-min); overflow-wrap: anywhere; }
 
 @media (min-width: 760px) {
-  .s-contact-8-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .s-contact-8-send { justify-self: start; }
+  .s-contact-8-row > .ui-field { flex-basis: 15rem; }
+  .s-contact-8-send { flex: 0 0 auto; }
 }
 
 @media (min-width: 1024px) {
-  .s-contact-8-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .s-contact-8-row > .ui-field { flex-basis: 12rem; }
 }

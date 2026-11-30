@@ -13,8 +13,7 @@
   font-size: var(--text-lg);
   line-height: var(--leading-normal);
 }
-/* The quiet link is a target of the kit's least size in width as in height: with two letters it was 39px wide. */
-.s-cta-6 .ui-btn-ghost { min-width: var(--tap-min); }
+/* The quiet link's least width, as every button's, is the shared button's own (D.3): with two letters it was 39px wide. */
 
 /* On a phone the large button is as wide as the page; from 560px it keeps to its words, and the two ways to go stand on one row. */
 @media (max-width: 559px) {

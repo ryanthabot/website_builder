@@ -19,11 +19,16 @@
 .ui-band-dark .ui-eyebrow { color: var(--action-light); }
 .ui-band-dark .ui-card .ui-eyebrow { color: var(--eyebrow-color); }
 
+/* A button is a target of the least size in width and in height (the kit's own rule, --tap-min). The height was always held; the
+   width was not, and a quiet button with two letters stood 39px wide (issue #269 gave cta-1 and cta-6 a least width of their own;
+   issue #314, item 27 of #245, gives it to every button here, so that no layout has to remember it). tests/sweep/look.ts reads the
+   least width and height of every button and link of the library at 390px. */
 .ui-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5em;
+  min-width: var(--tap-min);
   min-height: var(--tap-min);
   padding: var(--pad-btn-y) var(--pad-btn-x);
   border: var(--btn-border-w) solid transparent;
@@ -98,6 +103,10 @@
 .ui-photo { width: 100%; height: auto; object-fit: cover; background: var(--tint); }
 .ui-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); }
 .ui-nav a { display: inline-flex; align-items: center; min-height: var(--tap-min); font-weight: var(--weight-medium); color: var(--header-ink); }
+/* A link of a footer is a target of the least size in width too: under Luxury & Elegant the legal link "Terms" stood 43px wide
+   (issue #314, item 27 of #245). In a header the links stand in a row, where a wider box would part them unevenly, so the rule is
+   the footer's alone: there the words of a link stand at the start of a box that is never narrower than a target. */
+footer .ui-nav a { min-width: var(--tap-min); }
 
 .ui-field { display: grid; gap: 0.4rem; }
 .ui-field label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink); }

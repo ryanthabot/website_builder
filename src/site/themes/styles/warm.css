@@ -53,7 +53,8 @@
   --chip-border: var(--line-strong);
   --field-radius: var(--radius-md);
   --field-pad: 0.9rem 1.1rem;
-  --header-bg: var(--surface-90);
+  /* Opaque: the header sticks, and a see-through fill let the text scrolled under it show through the bar (issue #314). */
+  --header-bg: var(--surface);
   --header-ink: var(--ink);
   --reveal-distance: 14px;
   --reveal-time: 0.6s;
