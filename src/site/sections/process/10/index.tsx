@@ -26,18 +26,13 @@ export default function Process10({ section, content, ctx }: LayoutProps) {
             // The icon the client chose, or a tick where there is none.
             const icon = step.icon !== undefined && step.icon.trim() !== '' ? step.icon : 'check';
             return (
-              <li class="s-process-10-step" key={index} data-reveal={index < REVEALED ? '' : undefined}>
+              <li class={`s-process-10-step${step.photo ? '' : ' s-process-10-tile'}`} key={index} data-reveal={index < REVEALED ? '' : undefined}>
                 {/*
-                  The frame of the step holds the photograph the client chose, filling it (issue #217); where there is none the frame is
-                  a short tile and holds the icon of the step, where a picture would stand. The first step's photograph comes at the
-                  portrait shape, as the largest one on a wide page; the others at the card shape.
+                  The frame of the step holds the photograph the client chose, filling it (issue #217); where there is none the step is a tile and
+                  its frame is short, and holds the icon of the step, where a picture would stand. The photograph comes at the kit's card shape.
                 */}
-                <div class={`s-process-10-frame${step.photo ? '' : ' s-process-10-tile'}`}>
-                  {step.photo ? (
-                    <Photo ctx={ctx} photo={step.photo} slot={meta.slots[index === 0 ? 0 : 1]} class="s-process-10-photo" />
-                  ) : (
-                    <Icon name={icon} class="s-process-10-icon" />
-                  )}
+                <div class="s-process-10-frame">
+                  {step.photo ? <Photo ctx={ctx} photo={step.photo} slot={meta.slots[0]} class="s-process-10-photo" /> : <Icon name={icon} class="s-process-10-icon" />}
                 </div>
                 <div class="s-process-10-body">
                   {/* The number of the step. It is drawn, and says nothing: the list gives the order. */}
