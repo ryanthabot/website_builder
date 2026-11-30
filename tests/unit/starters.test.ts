@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { applyStarter } from '../../src/builder/state/actions';
 import { INDUSTRIES, STARTERS } from '../../src/site/starters';
 import { validateDesign } from '../../src/site/spec/design';
 import { catalog } from '../../src/site/contract/catalog';
@@ -27,8 +28,10 @@ describe('the starting designs', () => {
       if (field) return field.kind === 'fact';
       return !fields.some((x) => x.path.startsWith(`${issuePath}.`) && x.kind !== 'fact');
     };
+    // (Issue #350.) The wording is read as the builder holds it once the design is chosen: the examples may name a
+    // sample photograph of the library's set in a photo slot, and `applyStarter` makes each a photo of the wording.
     for (const starter of STARTERS) {
-      for (const issue of validateContent(starter.examples, starter.design)) {
+      for (const issue of validateContent(applyStarter(starter).content, starter.design)) {
         expect(aboutAFact(starter, issue.path, issue.sectionId), `${starter.id} ${issue.sectionId}:${issue.path}`).toBe(true);
       }
     }

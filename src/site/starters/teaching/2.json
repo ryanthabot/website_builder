@@ -29,7 +29,12 @@
         "headline": "Confidence first. Grades follow.",
         "subheadline": "One-to-one tutoring that finds the gap, fills it and shows a child what they can do. In your home or online.",
         "primaryButton": { "label": "Book a session", "target": "#contact" },
-        "secondaryButton": { "label": "How tutoring works", "target": "#process" }
+        "secondaryButton": { "label": "How tutoring works", "target": "#process" },
+        "photo": {
+          "sample": "teaching-1",
+          "alt": "A teacher pointing at a child's workbook at a classroom table",
+          "focus": { "x": 60, "y": 50 }
+        }
       },
       "cta": {
         "heading": "Let us find out what they really need.",
@@ -48,7 +53,8 @@
           { "title": "Find the gap", "text": "We go back to where it stopped making sense." },
           { "title": "Small steps", "text": "Progress you can see, week by week." },
           { "title": "Parents in the loop", "text": "A short note after every session." }
-        ]
+        ],
+        "photo": { "sample": "teaching-4", "alt": "A tutor showing a student something on a laptop" }
       },
       "process": {
         "heading": "How tutoring works",

@@ -53,7 +53,8 @@
           { "title": "All bodies welcome", "text": "Every pose comes with an easier way to do it." },
           { "title": "Small classes", "text": "Room to move, and a teacher who knows your name." },
           { "title": "No performance", "text": "Nobody is watching. Everyone is busy breathing." }
-        ]
+        ],
+        "photo": { "sample": "health-3", "alt": "A yoga class sitting on mats in a bright wooden studio" }
       },
       "cta-2": {
         "heading": "New to yoga? Start here.",
@@ -76,7 +77,8 @@
           { "title": "Tell us you are coming", "text": "Book your mat so we know to expect you." },
           { "title": "Just turn up", "text": "We have mats and blocks you can borrow." }
         ],
-        "successText": "Thank you for writing. Your mat is saved and we will see you there."
+        "successText": "Thank you for writing. Your mat is saved and we will see you there.",
+        "photo": { "sample": "health-4", "alt": "A bright studio with a row of yoga mats on the floor" }
       },
       "footer": { "tagline": "Yoga for every body." }
     }

@@ -8,7 +8,8 @@ import type { ApiConfig } from '../../shared/api';
 import { blankDesign, ruleExamples } from '../blank';
 import { builderMarks } from '../marks';
 import { rulesOf, stepOfIssue } from '../content/rules';
-import { addSection, applyStarter } from './actions';
+import { keepSamples } from '../photos/store';
+import { addSection, applyStarter, withoutPhotos, type SampleUse } from './actions';
 
 /** The start page, then the four steps: the design, the wording, the photos (issue #234), and the review. The tests look the steps up by their headings: "Design", "Your wording", "Your photos", "Review and send". */
 export type Step = 'start' | 'design' | 'wording' | 'photos' | 'review';
@@ -157,11 +158,17 @@ export function addSectionWithWording(type: SectionType): SectionInstance {
   return added;
 }
 
-/** Starts from a starting design: its design and its example wording. */
-export function startFromStarter(starter: Starter): void {
+/**
+ * Starts from a starting design: its design and its example wording. Its sample photographs are kept in the photo
+ * store first (issue #350), as a draft's are before a visit is brought back, so that the preview never names a photo
+ * the browser does not hold and the draft that is kept at once holds their files. A sample that could not be loaded
+ * is left out of the wording: its slot is empty, with its mark, as a slot the visitor never filled.
+ */
+export async function startFromStarter(starter: Starter, keep: (uses: readonly SampleUse[]) => Promise<readonly string[]> = keepSamples): Promise<void> {
   const applied = applyStarter(starter);
+  const lost = await keep(applied.samples);
   design.value = applied.design;
-  content.value = applied.content;
+  content.value = lost.length === 0 ? applied.content : withoutPhotos(applied.content, lost);
   examples.value = applied.examples;
   starterId.value = starter.id;
   industry.value = starter.industry;

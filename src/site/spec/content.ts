@@ -16,6 +16,21 @@ export interface PhotoRef {
   focus?: { x: number; y: number };
 }
 
+/**
+ * A sample photograph of the library's sample set (issue #350), as the examples of a starting design name it in a
+ * photo slot, wherever the content wants a photograph: `photo`, `logo`, `photos` and `team[].photo`. It stands in the
+ * examples alone: when a visitor chooses the design, the builder gives it an id of its own and keeps it as a photo the
+ * visitor added, so the wording of a design always holds a `PhotoRef`.
+ */
+export interface SampleRef {
+  /** The photograph's name in the sample set: "<industry>-<n>", for example "home-services-1". */
+  sample: string;
+  /** Says what the photograph shows, for people who cannot see it. */
+  alt: string;
+  /** The point that stays in frame, as percentages from the left and from the top. 50 and 50 when left out. */
+  focus?: { x: number; y: number };
+}
+
 export interface Button {
   label: string;
   /** A section ("#contact"), a phone number, an email address or a web address. */
