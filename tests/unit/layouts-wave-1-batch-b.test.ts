@@ -116,11 +116,11 @@ const DRAWS: Record<Key, { draws: string[]; leaves: string[] }> = {
     draws: ['heading', 'paragraphs.*', 'pullQuote.text', 'pullQuote.attribution'],
     leaves: ['dates.*', 'ownerName', 'photo', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
   },
-  // The story, one quotation and the people with their photographs (issue #367, the garage): no photo of the section,
-  // figures, values or badges.
+  // The story, one quotation and the people with their photographs, and the photograph of the section where the wording
+  // holds one (issue #367, the garage): no figures, values or badges.
   'about-3': {
-    draws: ['heading', 'paragraphs.*', 'pullQuote.text', 'pullQuote.attribution', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo'],
-    leaves: ['dates.*', 'ownerName', 'photo', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'badges.*'],
+    draws: ['heading', 'paragraphs.*', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo'],
+    leaves: ['dates.*', 'ownerName', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'badges.*'],
   },
   // The story and the values, with a tick the layout gives them: no photo.
   'about-4': {

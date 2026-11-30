@@ -18,6 +18,8 @@ export default function About3({ section, content, ctx }: LayoutProps) {
       <Container class="s-about-3-grid">
         <div class="s-about-3-head" data-reveal="">
           <SectionHeading id={section.id} section={section} ctx={ctx} heading={about.heading} />
+          {/* The photograph of the section, where the wording holds one: the place itself, under the heading. */}
+          {about.photo ? <Photo ctx={ctx} photo={about.photo} slot={meta.slots[1]} class="s-about-3-photo" /> : null}
         </div>
         <div class="s-about-3-story" data-reveal="">
           {paragraphs.map((paragraph, index) => (

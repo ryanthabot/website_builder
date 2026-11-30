@@ -75,8 +75,7 @@
         "photos": [
           { "sample": "auto-11", "alt": "A green ute raised on a two-post lift in a cluttered workshop", "focus": { "x": 55, "y": 40 } },
           { "sample": "auto-14", "alt": "A mechanic's dirty hands holding a worn brake shoe", "focus": { "x": 45, "y": 50 } },
-          { "sample": "auto-2", "alt": "A mechanic in overalls checking a car's engine", "focus": { "x": 22, "y": 50 } },
-          { "sample": "auto-13", "alt": "A mechanic's hands at work on a small part on a workbench, a disc in the foreground", "focus": { "x": 50, "y": 50 } }
+          { "sample": "auto-2", "alt": "A mechanic in overalls checking a car's engine", "focus": { "x": 22, "y": 50 } }
         ]
       },
       "about": {
@@ -86,6 +85,7 @@
           "We work on every make. The year it was built matters less than how it has been looked after, and if a repair is not worth the money we tell you so."
         ],
         "pullQuote": { "text": "They showed me the old pad next to the new one. The bill was the estimate to the cent." },
+        "photo": { "sample": "auto-9", "alt": "A black car with its hood open in a cluttered garage beside a blue lift", "focus": { "x": 70, "y": 50 } },
         "team": [
           {
             "bio": "Started it. Brakes, steering, and the cars nobody else will touch. First in, last to leave.",
@@ -115,7 +115,7 @@
         "heading": "Book a service",
         "intro": "Tell us what the car is doing. We call back with a time and a price.",
         "fields": { "phone": true, "service": true, "date": false, "time": false, "partySize": false, "message": true },
-        "successText": "Received. We will call you with a time, or with one more question."
+        "successText": "Message in. We will call you with a time, or with one more question."
       },
       "footer": {
         "tagline": "The old part on the counter. The bill as promised.",

@@ -104,13 +104,13 @@ describe('the picture of a card shows the photographs of its design (issue #350)
   it('holds, for each design whose hero shows a sample photograph, well more distinct colours than its picture with no photograph', async () => {
     const read: Record<string, number> = {};
     for (const starter of STARTERS) read[starter.id] = await colours(pictureOf(starter));
-    // Twelve designs show a photograph in their hero; the reading is made of each.
-    expect(STARTERS.filter(heroShows).map((starter) => starter.id).sort()).toEqual(['auto/1', 'auto/2', 'beauty/1', 'creative-events/1', 'food/2', 'health/1', 'home-services/2', 'pets/2', 'professional/1', 'professional/2', 'retail/2', 'teaching/2']);
+    // Thirteen designs show a photograph in their hero; the reading is made of each. Since the redesign of the barbershop (issue #357) its hero-8 shows one.
+    expect(STARTERS.filter(heroShows).map((starter) => starter.id).sort()).toEqual(['auto/1', 'auto/2', 'beauty/1', 'beauty/2', 'creative-events/1', 'food/2', 'health/1', 'home-services/2', 'pets/2', 'professional/1', 'professional/2', 'retail/2', 'teaching/2']);
     expect(faultsIn(STARTERS, read)).toEqual([]);
     for (const starter of STARTERS.filter(heroShows)) console.log(`${starter.id}: ${read[starter.id]} distinct colours, ${ON_MAIN[starter.id]} with no photograph, rise ${(read[starter.id]! / ON_MAIN[starter.id]!).toFixed(2)}`);
-    // Known-bad for the rise: main's own counts, put back in memory as the pictures, are reported for the twelve.
+    // Known-bad for the rise: main's own counts, put back in memory as the pictures, are reported for the thirteen.
     const reported = faultsIn(STARTERS, ON_MAIN);
-    expect(reported).toHaveLength(12);
+    expect(reported).toHaveLength(13);
     expect(reported[0]).toBe('home-services/2: its card holds 223 distinct colours, under 246, a tenth more than the 223 of its picture with no photograph');
   }, 60_000);
 

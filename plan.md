@@ -26029,7 +26029,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 |---|---|---|---|
 | 1 | Portrait over tint block | page | A portrait with an offset block in the tint colour, the heading, the story and the figures |
 | 2 | Story columns | surface | The story in two columns, with a quotation pulled out |
-| 3 | The people | page | The story beside its heading, one quotation, then the people in a row: a photograph, a name, a role and a line. Redesigned in place for the garage (issue #367) |
+| 3 | The people | page | The heading with the section's photograph where the wording holds one, the story, one quotation, then the people in a row: a photograph, a name, a role and a line. Redesigned in place for the garage (issue #367) |
 | 4 | Split with values | page | The story on one side and the values with icons on the other |
 | 5 | Timeline | page | The story as three to five dated moments on a vertical line |
 | 6 | Big photo band | surface | A photo the full width, with a text card over one corner |
