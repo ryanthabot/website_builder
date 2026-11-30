@@ -11,6 +11,7 @@ import { applyStarter, withoutPhotos, type SampleUse } from '../../src/builder/s
 import { content, design, industry, startFromStarter, starterId, step } from '../../src/builder/state';
 import { previewDocument } from '../../src/shared/preview/context';
 import { PHOTO_SHAPES } from '../../src/site/contract/section';
+import type { Content } from '../../src/site/spec/content';
 import { generateProject, type ProjectFile } from '../../src/site/generator/project';
 import { STARTERS, type Starter } from '../../src/site/starters';
 import { sampleSet } from '../../src/site/starters/samples';
@@ -30,24 +31,25 @@ import { textOf, writeProject } from '../helpers/project';
  * Each reading is given a known-bad: a copy of a design with the fault put in memory, which it must report.
  *
  * Which designs are still without their photographs is named here, so that whoever redesigns them knows whose turn
- * it is. On this branch four carry none and eight show none in their hero. The lists are held to the designs and the
- * designs to the lists: a redesign that gives a design its photographs takes it off the list it was on.
+ * it is. On this branch three carry none and seven show none in their hero (issue #352 took the Plumber, `home-services/1`,
+ * off both lists: it names five photographs of plumbing). The lists are held to the designs and the designs to the lists: a
+ * redesign that gives a design its photographs takes it off the list it was on.
  */
 
 /**
  * The designs that carry no photograph at all, each left to whoever redesigns it. Their layouts draw none, but for
- * the hero of `home-services/1` and the avatar of `food/1`, whose empty slots are left to their designers.
+ * the avatar of `food/1`, whose empty slot is left to its designer.
  */
-const CARRYING_NONE = ['food/1', 'home-services/1', 'pets/1', 'retail/1'];
+const CARRYING_NONE = ['food/1', 'pets/1', 'retail/1'];
 /**
- * The designs that show no photograph in their hero: those four, and four whose hero is hero-3 or hero-10, which
+ * The designs that show no photograph in their hero: those three, and four whose hero is hero-3 or hero-10, which
  * draw no photograph at all. The event planner's (`creative-events/2`) stand lower, in its steps.
  */
-const NONE_IN_THE_HERO = ['beauty/2', 'creative-events/2', 'food/1', 'health/2', 'home-services/1', 'pets/1', 'retail/1', 'teaching/1'];
+const NONE_IN_THE_HERO = ['beauty/2', 'creative-events/2', 'food/1', 'health/2', 'pets/1', 'retail/1', 'teaching/1'];
 /** The layouts of a hero that draw no photograph. */
 const HEROES_WITHOUT_A_PHOTO = [3, 10];
 /** The designs whose empty slots are left to their designers, who give them their photographs from this set: the reading that every slot is filled leaves them out. */
-const LEFT_TO_THEIR_DESIGNERS = ['home-services/1', 'food/1'];
+const LEFT_TO_THEIR_DESIGNERS = ['food/1'];
 const GIVEN = STARTERS.filter((starter) => !LEFT_TO_THEIR_DESIGNERS.includes(starter.id));
 const ROOT = process.cwd();
 const one = (id: string): Starter => STARTERS.find((starter) => starter.id === id)!;
@@ -82,10 +84,14 @@ function samplesIn(examples: unknown): { sectionId: string; path: string; sample
   return out;
 }
 
-/** The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo". */
+/**
+ * The rule a path of the wording answers to, as the validation reaches it: "steps.0.photo" is the rule "steps.*.photo". An item of a
+ * list ends the path too ("photos.0" is "photos.*", issue #352: the gallery of the Plumber): read by no rule before, a sample or a gap
+ * there was neither held to its rule nor reported.
+ */
 function ruleOf(starter: Starter, sectionId: string, path: string): FieldRule | undefined {
   const rules = sectionId === 'site' ? SITE_RULES : SECTION_RULES[starter.design.sections.find((section) => section.id === sectionId)!.type].fields;
-  return rules.find((rule) => rule.path === path.replace(/\.\d+\./g, '.*.'));
+  return rules.find((rule) => rule.path === path.replace(/\.\d+(?=\.|$)/g, '.*'));
 }
 
 /** What a layout's `Photo` part is given, as the path of its section's wording that it reads. */
@@ -209,7 +215,7 @@ const remember = (ids: readonly string[]): void => {
 describe('the format: a starting design may carry sample photographs (issue #350)', () => {
   it('names a sample only where the rules want a photograph, each of its own industry and with the set\'s description, and gives one to every photo slot its layouts draw', async () => {
     expect(await sampleFaults(GIVEN)).toEqual([]);
-    // The two left to their designers carry none on this branch: their empty slots are theirs to fill from this set.
+    // The one left to its designer carries none on this branch: its empty slot is its designer's to fill from this set.
     for (const starter of STARTERS.filter((design) => LEFT_TO_THEIR_DESIGNERS.includes(design.id))) expect(samplesIn(starter.examples), starter.id).toEqual([]);
 
     // Known-bad: a sample put on a headline.
@@ -223,20 +229,24 @@ describe('the format: a starting design may carry sample photographs (issue #350
     ]);
     // Known-bad: a slot the layout draws, left empty.
     expect(await sampleFaults([withExamples(one('home-services/2'), (sections) => void delete sections.hero!.photo)])).toEqual(['home-services/2 hero:photo: the layout draws a photograph and the design gives none']);
+    // Known-bad for the rule of an item of a list (issue #352): a sample on the name of an offer of the Plumber stands at "items.0.name", and is read by the rule of the list.
+    const onAName = withExamples(one('home-services/1'), (sections) => void (sections.offers!.items = [{ name: { sample: 'home-services-9', alt: "A person's hands tightening the waste pipe under a white basin by hand" } }]));
+    expect(await sampleFaults([onAName])).toEqual(['home-services/1 offers:items.0.name: a sample stands where the rules want no photograph']);
   });
 
-  it('names the designs still without their photographs, so that whoever redesigns them knows whose turn it is: four carry none, and eight show none in their hero', () => {
+  it('names the designs still without their photographs, so that whoever redesigns them knows whose turn it is: three carry none, and seven show none in their hero', () => {
     expect(listFaults(STARTERS)).toEqual([]);
-    // Sixteen carry photographs; the list is spelled out, so a design that loses them or gains them is seen here too.
-    expect(STARTERS.filter(carries).map((starter) => starter.id).sort()).toEqual(['auto/1', 'auto/2', 'beauty/1', 'beauty/2', 'creative-events/1', 'creative-events/2', 'food/2', 'health/1', 'health/2', 'home-services/2', 'pets/2', 'professional/1', 'professional/2', 'retail/2', 'teaching/1', 'teaching/2']);
+    // Seventeen carry photographs; the list is spelled out, so a design that loses them or gains them is seen here too.
+    expect(STARTERS.filter(carries).map((starter) => starter.id).sort()).toEqual(['auto/1', 'auto/2', 'beauty/1', 'beauty/2', 'creative-events/1', 'creative-events/2', 'food/2', 'health/1', 'health/2', 'home-services/1', 'home-services/2', 'pets/2', 'professional/1', 'professional/2', 'retail/2', 'teaching/1', 'teaching/2']);
     expect(STARTERS.filter((starter) => !carries(starter)).map((starter) => starter.id).sort()).toEqual(CARRYING_NONE);
     expect(STARTERS.filter((starter) => !heroShows(starter)).map((starter) => starter.id).sort()).toEqual(NONE_IN_THE_HERO);
     // Known-bad: a design that has its photograph loses it.
     const lost = withExamples(one('home-services/2'), (sections) => void delete sections.hero!.photo);
     expect(listFaults(insteadOf(lost))).toEqual(['home-services/2 carries no photograph and is not named among those that carry none', 'home-services/2 shows no photograph in its hero and is not named among those that show none']);
-    // Known-bad: a design named as carrying none is given one. It must come off both lists, and the reading says so.
-    const given = withExamples(one('home-services/1'), (sections) => void (sections.hero!.photo = { sample: 'home-services-1', alt: 'A plumber at work' }));
-    expect(listFaults(insteadOf(given))).toEqual(['home-services/1 carries a photograph now: take it off CARRYING_NONE', 'home-services/1 shows a photograph in its hero now: take it off NONE_IN_THE_HERO']);
+    // Known-bad: a design named as carrying none is given one. It must come off both lists, and the reading says so. (Until issue #352 this was the Plumber,
+    // `home-services/1`, which now carries its photographs; the restaurant, still left to its designer, stands in its place.)
+    const given = withExamples(one('food/1'), (sections) => void (sections.hero!.photo = { sample: 'food-1', alt: 'Wine glasses, cutlery and menus on a restaurant table in warm evening light' }));
+    expect(listFaults(insteadOf(given))).toEqual(['food/1 carries a photograph now: take it off CARRYING_NONE', 'food/1 shows a photograph in its hero now: take it off NONE_IN_THE_HERO']);
   });
 
   it('changes nothing for a wording that carries no sample: the rules read a photograph by its id as before, and read no sample in a client\'s wording', () => {
@@ -253,6 +263,34 @@ describe('the format: a starting design may carry sample photographs (issue #350
 });
 
 describe('applyStarter', () => {
+  /**
+   * The uses of the samples of a wording, slot by slot: the n-th slot that names a photograph is the n-th use that names it, for
+   * `withSamples` walks the examples as `samplesIn` does. One photograph may stand in two slots of a design (the Plumber names
+   * `home-services-11` in its hero and in its note, issue #352), and the two are two photos with an id each: matched by name and
+   * description alone, both slots found the first use and read as sharing its id.
+   */
+  const usesInOrder = (applied: ReturnType<typeof applyStarter>, starter: Starter): SampleUse[] => {
+    const taken = new Map<string, number>();
+    return samplesIn(starter.examples).map(({ sample }) => {
+      const key = `${String(sample.sample)}\u0000${String(sample.alt)}`;
+      const nth = taken.get(key) ?? 0;
+      taken.set(key, nth + 1);
+      return applied.samples.filter((use) => use.sample === sample.sample && use.alt === sample.alt)[nth]!;
+    });
+  };
+
+  /** Where two slots of a wording share the id of a photograph: each slot after the first that holds an id already read. Nothing wrong gives an empty list. */
+  const sharedIds = (applied: ReturnType<typeof applyStarter>, starter: Starter): string[] => {
+    const first = new Map<string, string>();
+    const out: string[] = [];
+    for (const [at, { sectionId, path }] of samplesIn(starter.examples).entries()) {
+      const id = usesInOrder(applied, starter)[at]!.photoId;
+      if (first.has(id)) out.push(`${starter.id} ${sectionId}:${path} shares the id of ${first.get(id)}`);
+      else first.set(id, `${sectionId}:${path}`);
+    }
+    return out;
+  };
+
   it('gives every sample an id of its own, writes it down for the builder, and makes the wording hold it as any photograph', () => {
     for (const starter of GIVEN) {
       const before = JSON.stringify(starter.examples);
@@ -261,12 +299,9 @@ describe('applyStarter', () => {
       expect(JSON.stringify(starter.examples), starter.id).toBe(before);
       const named = samplesIn(starter.examples);
       expect(applied.samples, starter.id).toHaveLength(named.length);
-      const ids = new Set<string>();
-      for (const { sample } of named) {
-        const use = applied.samples.find((candidate) => candidate.sample === sample.sample && candidate.alt === sample.alt)!;
-        expect(use, starter.id).toBeDefined();
-        expect(ids.has(use.photoId), `${starter.id}: two slots share one id`).toBe(false);
-        ids.add(use.photoId);
+      expect(sharedIds(applied, starter), starter.id).toEqual([]);
+      for (const [at, { sample }] of named.entries()) {
+        const use = usesInOrder(applied, starter)[at]!;
         // The wording and the examples hold the photograph under that id, with its description; its point in frame is kept.
         expect(JSON.stringify(applied.content).includes(`"photoId":"${use.photoId}","alt":"${use.alt}"`), `${starter.id} ${use.sample}`).toBe(true);
         expect(JSON.stringify(applied.examples).includes(`"photoId":"${use.photoId}"`), `${starter.id} ${use.sample}`).toBe(true);
@@ -281,6 +316,18 @@ describe('applyStarter', () => {
     const { photoId } = applied.samples[0]!;
     expect(JSON.stringify(withoutPhotos(applied.content, [photoId])).includes(`"photoId":"${photoId}"`)).toBe(false);
     expect(JSON.stringify(applied.content).includes(`"photoId":"${photoId}"`)).toBe(true);
+    // Known-bad, for one photograph in two slots: the Plumber's use for its note given the id of the use for its hero. The two slots then share one id, and the reading says so.
+    const plumber = one('home-services/1');
+    const whole = applyStarter(plumber);
+    const [hero, note] = usesInOrder(whole, plumber);
+    expect([hero!.sample, note!.sample]).toEqual(['home-services-11', 'home-services-11']);
+    expect(hero!.photoId).not.toBe(note!.photoId);
+    const shared = { ...whole, samples: whole.samples.map((use) => (use.photoId === note!.photoId ? { ...use, photoId: hero!.photoId } : use)) };
+    expect(sharedIds(shared, plumber)).toEqual(['home-services/1 about:photo shares the id of hero:photo']);
+    // Known-bad, for the rule of an item that ends a path: a photograph of the Plumber's gallery missing from its wording is a gap of a photo slot, read by the rule of the list ("photos.*"). By no rule before, the wording read as complete.
+    const gallery = whole.content.sections.gallery as unknown as { photos: unknown[] };
+    const gap = { ...whole.content, sections: { ...whole.content.sections, gallery: { ...gallery, photos: [undefined, ...gallery.photos.slice(1)] } } } as unknown as Content;
+    expect(validateContent(gap, whole.design).filter((issue) => ruleOf(plumber, issue.sectionId, issue.path)?.type === 'photo').map((issue) => `${issue.sectionId}:${issue.path}`)).toEqual(['gallery:photos.0']);
   });
 
   it('changes nothing for a design that carries no sample', () => {
@@ -418,6 +465,31 @@ describe('choosing a starting design', () => {
     await startFromStarter(gardener, async (uses) => uses.map((use) => use.photoId));
     expect(photosIn(content.value)).toEqual([]);
     expect(content.value.sections['hero']).toEqual({ ...applyStarter(gardener).content.sections['hero'], photo: undefined });
+  });
+
+  it('leaves out a photograph of a gallery that could not be kept too: its place stays in the list, empty, as the photo picker leaves one it empties (issue #352)', async () => {
+    // The Plumber's third photograph is the first of its gallery: an item of a list, not a field of a section. The ids are the ones `startFromStarter` gives, which it hands to the keep.
+    const plumber = one('home-services/1');
+    let uses: readonly SampleUse[] = [];
+    await startFromStarter(plumber, async (given) => {
+      uses = given;
+      return [given[2]!.photoId];
+    });
+    const lost = uses[2]!;
+    const others = uses.filter((use) => use.photoId !== lost.photoId);
+    expect(lost.sample).toBe('home-services-9');
+    const photos = (content.value.sections['gallery'] as unknown as { photos: unknown[] }).photos;
+    expect(photos).toHaveLength(3);
+    expect(photos[0]).toBeUndefined();
+    // The wording names the four others and not the lost one (its sections stand in the order of the design, so the ids are compared as a set).
+    expect(photosIn(content.value).map((ref) => ref.photoId).sort()).toEqual(others.map((use) => use.photoId).sort());
+    // The other slots of the design, the hero's photograph and the one its note names, are as they were.
+    expect((content.value.sections['hero'] as unknown as { photo: { photoId: string } }).photo.photoId).toBe(uses[0]!.photoId);
+    expect((content.value.sections['about'] as unknown as { photo: { photoId: string } }).photo.photoId).toBe(uses[1]!.photoId);
+    // Known-bad: the same wording with the photograph nobody kept put back in its place in the gallery. The reading, which asks whether the wording names it, says it does.
+    const putBack = { ...content.value, sections: { ...content.value.sections, gallery: { ...content.value.sections['gallery'], photos: [{ photoId: lost.photoId, alt: lost.alt }, ...photos.slice(1)] } } } as unknown as Content;
+    expect(photosIn(putBack).map((ref) => ref.photoId)).toContain(lost.photoId);
+    expect(photosIn(content.value).map((ref) => ref.photoId)).not.toContain(lost.photoId);
   });
 
   it('starts a design without samples as it did before', async () => {

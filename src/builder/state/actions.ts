@@ -104,13 +104,18 @@ function withSamples(given: Examples, samples: SampleUse[]): Content {
   return walk(given) as Content;
 }
 
-/** A copy of the wording without the photographs whose ids are given: each slot that held one is left empty, as a slot the visitor never filled. */
+/**
+ * A copy of the wording without the photographs whose ids are given: each slot that held one is left empty, as a slot the visitor never filled.
+ * A photograph may be the item of a list itself, as the photos of a gallery are (issue #352): its place in the list is left as the
+ * photo picker leaves one it empties, and the list keeps its length, so the wording asks for it there.
+ */
 export function withoutPhotos(given: Content, ids: readonly string[]): Content {
   const lost = new Set(ids);
+  const isLost = (value: unknown): boolean => isObject(value) && typeof value.photoId === 'string' && lost.has(value.photoId);
   const walk = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(walk);
+    if (Array.isArray(value)) return value.map((item) => (isLost(item) ? undefined : walk(item)));
     if (!isObject(value)) return value;
-    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, isObject(inner) && typeof inner.photoId === 'string' && lost.has(inner.photoId) ? undefined : walk(inner)]));
+    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, isLost(inner) ? undefined : walk(inner)]));
   };
   return walk(given) as Content;
 }
